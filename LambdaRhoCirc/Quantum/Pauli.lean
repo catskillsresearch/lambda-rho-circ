@@ -79,60 +79,10 @@ def pauliEig (P : Pauli) (l : Fin 2) : ℝ :=
   | .I => 1
   | _ => if l.val = 0 then 1 else -1
 
-/-- All lists of length `n` with entries in `{I, X, Y, Z}`. -/
-def pauliStrings : (n : Nat) → List (List Pauli)
-  | 0 => [[]]
-  | n + 1 =>
-      (pauliStrings n).flatMap fun s =>
-        [Pauli.I :: s, Pauli.X :: s, Pauli.Y :: s, Pauli.Z :: s]
-
-/-- All choice vectors `l ∈ {0,1}^n`, representing `{1,2}^n` of
-Proposition 3.1. -/
-def choiceVectors : (n : Nat) → List (List (Fin 2))
-  | 0 => [[]]
-  | n + 1 =>
-      (choiceVectors n).flatMap fun v =>
-        [(0 : Fin 2) :: v, (1 : Fin 2) :: v]
-
-/-- Tensor product of a list of single-qubit operators, in qubit order. -/
-noncomputable def kronList : (ops : List (Op 1)) → Op ops.length
-  | [] =>
-      -- 0-qubit operator: the 1×1 identity.
-      (1 : Op 0)
-  | A :: As =>
-      castOp (Nat.add_comm 1 As.length) (kronOp A (kronList As))
-
-/-- Length of every Pauli string of size `n`. -/
-theorem pauliStrings_length : ∀ n : Nat, ∀ s ∈ pauliStrings n, s.length = n
-  | 0, s, hs => by
-      simp [pauliStrings] at hs
-      simp [hs]
-  | n + 1, s, hs => by
-      simp [pauliStrings] at hs
-      obtain ⟨t, ht, hs⟩ := hs
-      have ih := pauliStrings_length n t ht
-      rcases hs with h | h | h | h <;> simp [h, ih]
-
-/-- Pauli string as an `n`-qubit operator. Strings produced by
-`pauliStrings n` have length `n`; otherwise the zero matrix is returned. -/
-noncomputable def pauliStringOpN (n : Nat) (s : List Pauli) : Op n :=
-  if h : s.length = n then
-    have hmap : (s.map pauliMat).length = n := by simp [h]
-    castOp hmap (kronList (s.map pauliMat))
-  else
-    0
-
 /-- Coefficient `α = 2^{-n} tr(P ρ)` of Equation (1). The paper notes that
 `α` is real because `ρ` and `P` are Hermitian; we take the real part. -/
 noncomputable def pauliCoeff {n : Nat} (P ρ : Op n) : ℝ :=
   ((P * ρ).trace.re) / (2 ^ n : ℝ)
-
-/-- One summand of the combined decomposition: a coefficient and `n`
-single-qubit operators. -/
-structure CombinedTerm (n : Nat) where
-  coeff : ℝ
-  factors : List (Op 1)
-  length_eq : factors.length = n
 
 /-- Cast an `(1+n)`-qubit operator to an `(n+1)`-qubit operator. -/
 def castSuccOp (n : Nat) (A : Op (1 + n)) : Op (n + 1) :=

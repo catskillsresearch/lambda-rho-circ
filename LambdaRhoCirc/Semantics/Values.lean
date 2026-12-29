@@ -15,9 +15,9 @@ pairwise distinct hat-values are themselves hat-values.
 namespace LambdaRhoCirc
 
 mutual
-  /-- Hat-values `ŵ := λx.t | π^m ρ^n | ∑ p_i ŵ_i` of Definition 2.2. -/
+  /-- Hat-values `ŵ := λ.t | π^m ρ^n | ∑ p_i ŵ_i` of Definition 2.2. -/
   inductive HatValue : Term → Prop where
-    | lam (x : Name) (t : Term) : HatValue (.lam x t)
+    | lam (t : Term) : HatValue (.lam t)
     | measDens (m n : Nat) (ρ : Op n) : HatValue (.meas m (.dens n ρ))
     | sum {xs : List (ℝ × Term)} :
         xs ≠ [] →

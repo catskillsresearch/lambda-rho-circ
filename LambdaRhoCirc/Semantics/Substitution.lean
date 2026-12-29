@@ -3,19 +3,15 @@ module
 public import LambdaRhoCirc.Syntax.Terms
 
 /-!
-# Capture-avoiding substitution
+# De Bruijn substitution
 
-The paper writes `t[r/x]` for capture-avoiding substitution and uses
-Barendregt's convention (arXiv:2608.29380, Section 2.2). We implement the
-same operation on named terms by renaming binders that would capture free
-names of the substituted term.
+The paper writes `t[r/x]` for capture-avoiding substitution
+(arXiv:2608.29380, Section 2.2). With de Bruijn indices the same operation
+is index substitution: free indices at or above the substitution point are
+shifted, and the substituted term is lifted under binders.
 
-The implementation is structurally recursive on a fuel parameter equal to
-the size of the term, which is enough for every subterm substitution and
-for the intermediate renaming of binders.
-
-Simultaneous substitution of closed density-matrix constants, as in the
-`let` and `letcase^∘` rules, is the fold of single substitutions.
+The `let` and `letcase^∘` rules substitute closed density-matrix constants.
+Those terms have no free indices, so lifting leaves them unchanged.
 -/
 
 @[expose] public section
@@ -24,87 +20,79 @@ namespace LambdaRhoCirc
 namespace Term
 
 mutual
-  /-- Constructor size of a term, used as substitution fuel. -/
-  def size : Term → Nat
-    | var _ => 1
-    | lam _ body => size body + 1
-    | app fn arg => size fn + size arg + 1
-    | dens _ _ => 1
-    | unitary _ _ t => size t + 1
-    | meas _ t => size t + 1
-    | tensor t r => size t + size r + 1
-    | sum xs => sizeSum xs + 1
-    | letcase _ _ scrut branches => size scrut + sizeList branches + 1
-    | qlet _ src body => size src + size body + 1
+  /-- Raise free indices that are at least `cutoff` by `d`. -/
+  def shift (d cutoff : Nat) : Term → Term
+    | var i => if i < cutoff then var i else var (i + d)
+    | lam body => lam (shift d (cutoff + 1) body)
+    | app fn arg => app (shift d cutoff fn) (shift d cutoff arg)
+    | dens n ρ => dens n ρ
+    | unitary m U t => unitary m U (shift d cutoff t)
+    | meas m t => meas m (shift d cutoff t)
+    | tensor t r => tensor (shift d cutoff t) (shift d cutoff r)
+    | sum xs => sum (shiftSum d cutoff xs)
+    | letcase m scrut branches =>
+        letcase m (shift d cutoff scrut) (shiftList d (cutoff + 1) branches)
+    | qlet n src body =>
+        qlet n (shift d cutoff src) (shift d (cutoff + n) body)
 
-  /-- Constructor size of a list of terms. -/
-  def sizeList : List Term → Nat
-    | [] => 0
-    | t :: ts => size t + sizeList ts
+  /-- Shift every term in a list. -/
+  def shiftList (d cutoff : Nat) : List Term → List Term
+    | [] => []
+    | t :: ts => shift d cutoff t :: shiftList d cutoff ts
 
-  /-- Constructor size of a linear combination. -/
-  def sizeSum : List (ℝ × Term) → Nat
-    | [] => 0
-    | p :: ps => size p.2 + sizeSum ps
+  /-- Shift every term in a linear combination. -/
+  def shiftSum (d cutoff : Nat) : List (ℝ × Term) → List (ℝ × Term)
+    | [] => []
+    | p :: ps => (p.1, shift d cutoff p.2) :: shiftSum d cutoff ps
 end
 
-/-- Fresh names for a list of binders, avoiding names in `body` and `r`. -/
-def renameBinders (xs : List Name) (body r : Term) : List Name :=
-  xs.foldl (fun acc _ =>
-    let used := acc ++ occurringNames body ++ freeNames r
-    acc ++ [used.foldr max 0 + 1]) []
+/-- Lift a term under one binder. -/
+def lift (t : Term) : Term :=
+  shift 1 0 t
 
-/-- Fuel-driven capture-avoiding substitution. -/
-def substFuel : Nat → Term → Name → Term → Term
-  | 0, t, _, _ => t
-  | fuel + 1, t, x, r =>
-    match t with
-    | var y => if y = x then r else var y
-    | lam y body =>
-        if y = x then
-          lam y body
-        else if y ∈ freeNames r then
-          let y' := freshName [body, r]
-          lam y' (substFuel fuel (substFuel fuel body y (var y')) x r)
-        else
-          lam y (substFuel fuel body x r)
-    | app fn arg => app (substFuel fuel fn x r) (substFuel fuel arg x r)
+mutual
+  /-- Substitute `s` for the variable of index `k`. Indices above `k` are
+  decreased by one, and `s` is lifted by `k` so that its own free indices
+  remain free. -/
+  def subst (k : Nat) (s : Term) : Term → Term
+    | var i =>
+        if i < k then var i
+        else if i = k then shift k 0 s
+        else var (i - 1)
+    | lam body => lam (subst (k + 1) s body)
+    | app fn arg => app (subst k s fn) (subst k s arg)
     | dens n ρ => dens n ρ
-    | unitary m U t => unitary m U (substFuel fuel t x r)
-    | meas m t => meas m (substFuel fuel t x r)
-    | tensor t u => tensor (substFuel fuel t x r) (substFuel fuel u x r)
-    | sum xs => sum (xs.map fun p => (p.1, substFuel fuel p.2 x r))
-    | letcase y m scrut branches =>
-        let scrut' := substFuel fuel scrut x r
-        if y = x then
-          letcase y m scrut' branches
-        else if y ∈ freeNames r then
-          let y' := freshName (scrut :: r :: branches)
-          let branches' := branches.map fun b => substFuel fuel b y (var y')
-          letcase y' m scrut' (branches'.map fun b => substFuel fuel b x r)
-        else
-          letcase y m scrut' (branches.map fun b => substFuel fuel b x r)
-    | qlet xs src body =>
-        let src' := substFuel fuel src x r
-        if x ∈ xs then
-          qlet xs src' body
-        else if xs.any (fun y => y ∈ freeNames r) then
-          let ys := renameBinders xs body r
-          let bodyRen :=
-            (xs.zip ys).foldl (fun acc p => substFuel fuel acc p.1 (var p.2)) body
-          qlet ys src' (substFuel fuel bodyRen x r)
-        else
-          qlet xs src' (substFuel fuel body x r)
+    | unitary m U t => unitary m U (subst k s t)
+    | meas m t => meas m (subst k s t)
+    | tensor t r => tensor (subst k s t) (subst k s r)
+    | sum xs => sum (substSum k s xs)
+    | letcase m scrut branches =>
+        letcase m (subst k s scrut) (substList (k + 1) s branches)
+    | qlet n src body =>
+        qlet n (subst k s src) (subst (k + n) s body)
 
-/-- Capture-avoiding substitution `t[r/x]`. -/
-def subst (t : Term) (x : Name) (r : Term) : Term :=
-  substFuel (size t + 1) t x r
+  /-- Substitute in every term of a list. -/
+  def substList (k : Nat) (s : Term) : List Term → List Term
+    | [] => []
+    | t :: ts => subst k s t :: substList k s ts
 
-/-- Substitute a list of terms for a list of names. Extra names or terms are
-ignored. The substituted terms in the `let` rule are closed density
-matrices, so capture does not arise from those terms. -/
-def substList (t : Term) (xs : List Name) (rs : List Term) : Term :=
-  (xs.zip rs).foldl (fun acc p => subst acc p.1 p.2) t
+  /-- Substitute in every term of a linear combination. -/
+  def substSum (k : Nat) (s : Term) : List (ℝ × Term) → List (ℝ × Term)
+    | [] => []
+    | p :: ps => (p.1, subst k s p.2) :: substSum k s ps
+end
+
+/-- Substitute `s` for index `0`, then drop that binder. -/
+def subst0 (s t : Term) : Term :=
+  subst 0 s t
+
+/-- Substitute closed terms for indices `0, …, rs.length - 1`. After each
+substitution the next bound index becomes `0`. This is the simultaneous
+substitution used by the `let` rule when every substituted term is a closed
+density matrix. -/
+def substMany : List Term → Term → Term
+  | [], t => t
+  | r :: rs, t => substMany rs (subst0 r t)
 
 end Term
 end LambdaRhoCirc

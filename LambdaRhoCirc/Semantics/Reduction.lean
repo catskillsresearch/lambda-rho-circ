@@ -34,6 +34,9 @@ with the projection rules of Appendix C.4, rather than changing `sumApp`.
 When a Born probability vanishes, the post-measurement matrix in the paper
 is undefined. The corresponding coefficient is then zero, so the branch is
 filled with the maximally mixed state.
+
+Binders are de Bruijn indices, so the beta, `letcase^∘`, and `let` rules
+use index substitution.
 -/
 
 @[expose] public section
@@ -42,9 +45,9 @@ namespace LambdaRhoCirc
 
 /-- One-step reduction `t → r` of the extended calculus. -/
 inductive Step : Term → Term → Prop where
-  /-- Beta rule of Table 2: `(λx.t) r → t[r/x]`. -/
-  | beta (x : Name) (t r : Term) :
-      Step (.app (.lam x t) r) (Term.subst t x r)
+  /-- Beta rule of Table 2: `(λ.t) r → t[r/x]`. -/
+  | beta (t r : Term) :
+      Step (.app (.lam t) r) (Term.subst0 r t)
   /-- Unitary rule of Table 2: `U^m ρ^n → ρ'^n` with `ρ' = Ū ρ Ū†`. -/
   | unitaryDens {m n : Nat} (h : m ≤ n) (U : Op m) (ρ : Op n) :
       Step (.unitary m U (.dens n ρ))
@@ -70,29 +73,27 @@ inductive Step : Term → Term → Prop where
   | sumApp (xs : List (ℝ × Term)) (r : Term) :
       Step (.app (.sum xs) r) (.sum (xs.map fun p => (p.1, .app p.2 r)))
   /-- Main `letcase^∘` rule of Table 2. -/
-  | letcaseMeas (x : Name) (m n : Nat) (h : m ≤ n) (ρ : Op n)
+  | letcaseMeas (m n : Nat) (h : m ≤ n) (ρ : Op n)
       (branches : List Term) :
       branches.length = 2 ^ m →
-      Step (.letcase x m (.meas m (.dens n ρ)) branches)
+      Step (.letcase m (.meas m (.dens n ρ)) branches)
         (.sum ((List.finRange (2 ^ m)).map fun i =>
           let π := padRight h (basisProj m i)
           let p := bornProb π ρ
           let ρi := postMeas π ρ
-          (p, Term.subst (branches.getD i.val (.dens n ρi)) x (.dens n ρi))))
+          (p, Term.subst0 (.dens n ρi) (branches.getD i.val (.dens n ρi)))))
   /-- Distributivity of `letcase^∘` over a linear combination of hat-values,
   Table 2. -/
-  | letcaseSum (x : Name) (m : Nat) (xs : List (ℝ × Term))
+  | letcaseSum (m : Nat) (xs : List (ℝ × Term))
       (branches : List Term) :
       (∀ p ∈ xs, HatValue p.2) →
-      Step (.letcase x m (.sum xs) branches)
-        (.sum (xs.map fun p => (p.1, .letcase x m p.2 branches)))
-  /-- Main `let` rule of Table 4. The source is an `n`-qubit density matrix
-  and the binder list has length `n`. -/
-  | qletDens (xs : List Name) (n : Nat) (ρ : Op n) (body : Term) :
-      xs.length = n →
-      Step (.qlet xs (.dens n ρ) body)
+      Step (.letcase m (.sum xs) branches)
+        (.sum (xs.map fun p => (p.1, .letcase m p.2 branches)))
+  /-- Main `let` rule of Table 4. The source is an `n`-qubit density matrix. -/
+  | qletDens (n : Nat) (ρ : Op n) (body : Term) :
+      Step (.qlet n (.dens n ρ) body)
         (.sum ((combinedDecomposition n ρ).map fun p =>
-          (p.1, Term.substList body xs (p.2.map fun σ => .dens 1 σ))))
+          (p.1, Term.substMany (p.2.map fun σ => .dens 1 σ) body)))
   /-- Congruence in the function position, Table 2. -/
   | appL {t t' r : Term} : Step t t' → Step (.app t r) (.app t' r)
   /-- Congruence in the argument position, Table 2. -/
@@ -113,11 +114,11 @@ inductive Step : Term → Term → Prop where
       Step t t' →
       Step (.sum (pref ++ (p, t) :: suff)) (.sum (pref ++ (p, t') :: suff))
   /-- Congruence in the scrutinee of `letcase^∘`, Table 2. -/
-  | letcaseScrut {x : Name} {m : Nat} {r r' : Term} {branches : List Term} :
-      Step r r' → Step (.letcase x m r branches) (.letcase x m r' branches)
+  | letcaseScrut {m : Nat} {r r' : Term} {branches : List Term} :
+      Step r r' → Step (.letcase m r branches) (.letcase m r' branches)
   /-- Congruence in the source of `let`, Table 4. -/
-  | qletSrc {xs : List Name} {t t' body : Term} :
-      Step t t' → Step (.qlet xs t body) (.qlet xs t' body)
+  | qletSrc {n : Nat} {t t' body : Term} :
+      Step t t' → Step (.qlet n t body) (.qlet n t' body)
 
 /-- Multi-step reduction. -/
 abbrev Steps := Relation.ReflTransGen Step

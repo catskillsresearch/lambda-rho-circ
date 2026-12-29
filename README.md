@@ -25,7 +25,8 @@ Mathlib is a pinned Lake dependency. Credit for that library belongs to the Math
 
 * Types are the paper's `n`, `(m, n)`, and `A ⊸ B`.
 * Terms follow Table 1, plus `let x^{⊗n} = t in s`. Lambda abstractions are untyped.
-* Variables are natural-number names. Substitution is capture-avoiding and renames binders when needed.
+* Variables are de Bruijn indices. Index `0` is the innermost binder. This changes the representation, not the calculus: the paper's named syntax and Barendregt convention are replaced by index substitution.
+* Contexts are lists of optional types. `none` is an unused slot, so weakening does not renumber later indices. Binary rules split a context pointwise, and both premises keep the same length as the result. Exchange is unnecessary for Subject Reduction and Progress because the de Bruijn order is fixed.
 * Linear combinations are lists of real coefficient-term pairs. The paper treats sums as associative and commutative.
 * Density-matrix constants are raw `2^n × 2^n` complex matrices. The typing rule `ax_ρ` requires the density-matrix predicate of Definition 2.1.
 * The `let` rule uses an explicit combined Pauli decomposition. Proposition 3.1 is proved: the decomposition reconstructs a Hermitian matrix, and the coefficients of a density matrix sum to one. No axiom is used.
@@ -39,7 +40,7 @@ Each item is a revision of the sketch toward the paper.
 2. Contexts. The sketch splits contexts so that bits and `!A` may be duplicated. The paper's system is affine for every type. Variables may be discarded and may not be duplicated.
 3. Measurement. The sketch reduces `meas ρ` to a convex sum of `true ⊗ ρ_0` and `false ⊗ ρ_1`. In the paper, `π^m ρ^n` is a value. The Born-rule split happens only under `letcase^∘`.
 4. Coefficients. The sketch uses convex weights. The 2026 extension allows negative real coefficients whose sum is still one, because the Pauli spectral decomposition of an entangled state is not a convex combination.
-5. Binders. The sketch annotates lambdas with types and uses de Bruijn indices. The paper uses untyped `λx.t` and named variables.
+5. Binders. The sketch annotates lambdas with types and uses de Bruijn indices. The paper uses untyped `λx.t` and named variables. The formalization keeps the paper's untyped abstractions and uses de Bruijn indices, so substitution does not rename binders.
 6. Extra sketch constructors. Bits, conditionals, a zero term, and a separate scalar multiplication former are absent from Table 1.
 7. Adequacy. The sketch asks for reduction of a closed `qbit_n` term to a single density matrix equal to its denotation. The paper states adequacy as observational equivalence of denotationally equal closed terms, because function types admit distinct normal forms with the same denotation.
 8. Trace preservation. The sketch asks that a closed term of type `qbit_n` have trace one. The paper's ground type `n` is interpreted as density matrices, and the metatheorems proved in the paper are Subject Reduction, Progress, Strong Normalisation, Soundness, and Adequacy, together with discard as partial trace.
@@ -52,9 +53,11 @@ Two further revisions follow the paper's own proofs rather than the sketch.
 
 ## Representation check before the later proofs
 
-Named capture-avoiding substitution is kept for this stage. The matrix and Pauli lemmas do not depend on binding. De Bruijn indices would make the coming substitution lemma cheaper than the current named, fuel-driven substitution, and that change belongs immediately before the substitution-lemma stage. Intrinsically typed terms would make the untyped reduction relation and the open-term Progress argument harder, so the syntax stays untyped.
+The syntax now uses de Bruijn indices. Named capture-avoiding substitution needed fuel and binder renaming, which would make the substitution lemma and the later Subject Reduction proof heavier. Intrinsically typed terms would make the untyped reduction relation and the open-term Progress argument harder, so the syntax stays untyped.
 
-Sequential `substList` is enough for the `let` rule, because the substituted matrices are closed. A simultaneous substitution can be added with the substitution lemma if the sequential fold becomes costly.
+Contexts are optional-type lists rather than named association lists. A named context makes exchange and disjoint union easy to state, but Subject Reduction then has to rename and reorder contexts. With de Bruijn indices, a pointwise split keeps every premise at the same length, and unused slots stay in place.
+
+The `let` rule substitutes closed density matrices by iterating index-zero substitution. The substitution lemma of Appendix C.1 is the next proof obligation.
 
 `sumApp` duplicates the argument, as in Table 2. Remark 5.2 records that this replication is why a simple decreasing measure is not obvious. Strong normalisation will follow the paper and add the projection rules of Appendix C.4.
 
@@ -63,9 +66,9 @@ Sequential `substList` is enough for the `let` rule, because the substituted mat
 | # | Result | Status |
 | --- | --- | --- |
 | 1 | Lake project with pinned Mathlib | Implemented |
-| 2 | Syntax of types and terms, Tables 1 and 3 | Implemented |
-| 3 | Affine typing, Table 3 and the `let` rule | Implemented |
-| 4 | Capture-avoiding substitution | Implemented |
+| 2 | Syntax of types and terms, Tables 1 and 3, with de Bruijn indices | Implemented |
+| 3 | Affine typing, Table 3 and the `let` rule, with optional-type contexts | Implemented |
+| 4 | De Bruijn substitution | Implemented |
 | 5 | Values, Definition 2.2 | Implemented |
 | 6 | Reduction, Tables 2 and 4 | Implemented |
 | 7 | Combined Pauli decomposition as a computation | Implemented |
@@ -96,8 +99,8 @@ Finished theorems will be marked Proved.
 * [`LambdaRhoCirc/Quantum/MatrixLemmas.lean`](LambdaRhoCirc/Quantum/MatrixLemmas.lean) density preservation for the matrix rewrite rules
 * [`LambdaRhoCirc/Quantum/PauliLemmas.lean`](LambdaRhoCirc/Quantum/PauliLemmas.lean) Pauli spectral facts used by Proposition 3.1
 * [`LambdaRhoCirc/Quantum/PauliProp.lean`](LambdaRhoCirc/Quantum/PauliProp.lean) Proposition 3.1, reconstruction and coefficient sum
-* [`LambdaRhoCirc/Semantics/Substitution.lean`](LambdaRhoCirc/Semantics/Substitution.lean) substitution
-* [`LambdaRhoCirc/Semantics/Typing.lean`](LambdaRhoCirc/Semantics/Typing.lean) affine typing
+* [`LambdaRhoCirc/Semantics/Substitution.lean`](LambdaRhoCirc/Semantics/Substitution.lean) de Bruijn substitution
+* [`LambdaRhoCirc/Semantics/Typing.lean`](LambdaRhoCirc/Semantics/Typing.lean) affine typing with optional-type contexts
 * [`LambdaRhoCirc/Semantics/Values.lean`](LambdaRhoCirc/Semantics/Values.lean) values
 * [`LambdaRhoCirc/Semantics/Reduction.lean`](LambdaRhoCirc/Semantics/Reduction.lean) reduction
 
