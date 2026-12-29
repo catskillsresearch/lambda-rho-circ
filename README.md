@@ -46,7 +46,7 @@ Each item is a revision of the sketch toward the paper.
 
 Two further revisions follow the paper's own proofs rather than the sketch.
 
-* Combining two identical summands is included in the rewrite system because the Progress argument of Appendix C.3 uses it. Adjacent transposition is included so that equal summands can be brought together, matching the paper's commutative treatment of sums.
+* Combining two identical summands is included in the rewrite system because the Progress argument of Appendix C.3 uses it. The merge applies at arbitrary positions, matching the paper's commutative treatment of sums. Adjacent transposition is not a rewrite rule, because swapping two summands twice is a loop and would defeat strong normalisation.
 * The typing rules for `U^m` and `π^m` record the side condition `m ≤ n` from the type grammar.
 * A real combination of density matrices with negative coefficients need not be positive semidefinite. The collapse lemmas therefore separate the convex case, which always yields a density matrix, from the general case, which is Hermitian and has trace one.
 
@@ -70,8 +70,10 @@ Sequential `substList` is enough for the `let` rule, because the substituted mat
 | 6 | Reduction, Tables 2 and 4 | Implemented |
 | 7 | Combined Pauli decomposition as a computation | Implemented |
 | 8 | Proposition 3.1, reconstruction and coefficient sum | Pending |
+| 8a | Combined-decomposition components are single-qubit density matrices | Proved |
+| 8b | One-qubit Pauli expansion, Equation (1) for `n = 1` | Proved |
 | 9 | Matrix lemmas for unitary evolution, tensor, weighted sums, and measurement | Proved |
-| 9a | Pauli Hermitian matrices, computational-basis projectors, and spectral decomposition of each Pauli matrix | Proved |
+| 9a | Pauli Hermitian matrices, all eigenprojectors, and spectral decomposition of each Pauli matrix | Proved |
 | 10 | Substitution lemma, Appendix C.1 | Pending |
 | 11 | Subject Reduction, Theorem 5.1 | Pending |
 | 12 | Progress, Theorem 5.2 | Pending |
@@ -93,6 +95,7 @@ Finished theorems will be marked Proved.
 * [`LambdaRhoCirc/Quantum/Pauli.lean`](LambdaRhoCirc/Quantum/Pauli.lean) Pauli decomposition used by `let`
 * [`LambdaRhoCirc/Quantum/MatrixLemmas.lean`](LambdaRhoCirc/Quantum/MatrixLemmas.lean) density preservation for the matrix rewrite rules
 * [`LambdaRhoCirc/Quantum/PauliLemmas.lean`](LambdaRhoCirc/Quantum/PauliLemmas.lean) Pauli spectral facts started for Proposition 3.1
+* [`LambdaRhoCirc/Quantum/PauliProp.lean`](LambdaRhoCirc/Quantum/PauliProp.lean) density of combined-decomposition components and the one-qubit Pauli expansion
 * [`LambdaRhoCirc/Semantics/Substitution.lean`](LambdaRhoCirc/Semantics/Substitution.lean) substitution
 * [`LambdaRhoCirc/Semantics/Typing.lean`](LambdaRhoCirc/Semantics/Typing.lean) affine typing
 * [`LambdaRhoCirc/Semantics/Values.lean`](LambdaRhoCirc/Semantics/Values.lean) values
