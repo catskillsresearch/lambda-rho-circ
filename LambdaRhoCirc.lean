@@ -9,6 +9,7 @@ public import LambdaRhoCirc.Quantum.PauliLemmas
 public import LambdaRhoCirc.Quantum.PauliProp
 public import LambdaRhoCirc.Semantics.Substitution
 public import LambdaRhoCirc.Semantics.Typing
+public import LambdaRhoCirc.Semantics.SubstitutionLemma
 public import LambdaRhoCirc.Semantics.Values
 public import LambdaRhoCirc.Semantics.Reduction
 

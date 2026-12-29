@@ -26,7 +26,7 @@ Mathlib is a pinned Lake dependency. Credit for that library belongs to the Math
 * Types are the paper's `n`, `(m, n)`, and `A ⊸ B`.
 * Terms follow Table 1, plus `let x^{⊗n} = t in s`. Lambda abstractions are untyped.
 * Variables are de Bruijn indices. Index `0` is the innermost binder. This changes the representation, not the calculus: the paper's named syntax and Barendregt convention are replaced by index substitution.
-* Contexts are lists of optional types. `none` is an unused slot, so weakening does not renumber later indices. Binary rules split a context pointwise, and both premises keep the same length as the result. Exchange is unnecessary for Subject Reduction and Progress because the de Bruijn order is fixed.
+* Contexts are functions from de Bruijn indices to optional types. `none` is an unused slot. Binary rules split a context pointwise: a used slot belongs to exactly one side. Exchange is unnecessary for Subject Reduction and Progress because the de Bruijn order is fixed.
 * Linear combinations are lists of real coefficient-term pairs. The paper treats sums as associative and commutative.
 * Density-matrix constants are raw `2^n × 2^n` complex matrices. The typing rule `ax_ρ` requires the density-matrix predicate of Definition 2.1.
 * The `let` rule uses an explicit combined Pauli decomposition. Proposition 3.1 is proved: the decomposition reconstructs a Hermitian matrix, and the coefficients of a density matrix sum to one. No axiom is used.
@@ -55,9 +55,9 @@ Two further revisions follow the paper's own proofs rather than the sketch.
 
 The syntax now uses de Bruijn indices. Named capture-avoiding substitution needed fuel and binder renaming, which would make the substitution lemma and the later Subject Reduction proof heavier. Intrinsically typed terms would make the untyped reduction relation and the open-term Progress argument harder, so the syntax stays untyped.
 
-Contexts are optional-type lists rather than named association lists. A named context makes exchange and disjoint union easy to state, but Subject Reduction then has to rename and reorder contexts. With de Bruijn indices, a pointwise split keeps every premise at the same length, and unused slots stay in place.
+Contexts are functions rather than lists. A pointwise split needs no length invariant, and weakening is the statement that every used slot of the smaller context is used, with the same type, in the larger one.
 
-The `let` rule substitutes closed density matrices by iterating index-zero substitution. The substitution lemma of Appendix C.1 is the next proof obligation.
+Substitution and renaming are parallel maps, lifted under binders and under the `n` binders of `let`. The general renaming lemma and the general substitution lemma are proved. Each carries a split-stability hypothesis, so that an application can split the target context. The beta instance and the multi-variable `let` instance still need that stability checked for those two concrete substitutions.
 
 `sumApp` duplicates the argument, as in Table 2. Remark 5.2 records that this replication is why a simple decreasing measure is not obvious. Strong normalisation will follow the paper and add the projection rules of Appendix C.4.
 
@@ -67,8 +67,8 @@ The `let` rule substitutes closed density matrices by iterating index-zero subst
 | --- | --- | --- |
 | 1 | Lake project with pinned Mathlib | Implemented |
 | 2 | Syntax of types and terms, Tables 1 and 3, with de Bruijn indices | Implemented |
-| 3 | Affine typing, Table 3 and the `let` rule, with optional-type contexts | Implemented |
-| 4 | De Bruijn substitution | Implemented |
+| 3 | Affine typing, Table 3 and the `let` rule, with functional contexts | Implemented |
+| 4 | Parallel de Bruijn renaming and substitution | Implemented |
 | 5 | Values, Definition 2.2 | Implemented |
 | 6 | Reduction, Tables 2 and 4 | Implemented |
 | 7 | Combined Pauli decomposition as a computation | Implemented |
@@ -77,7 +77,7 @@ The `let` rule substitutes closed density matrices by iterating index-zero subst
 | 10 | Proposition 3.1, reconstruction and coefficient sum | Proved |
 | 11 | Matrix lemmas for unitary evolution, tensor, weighted sums, and measurement | Proved |
 | 12 | Pauli Hermitian matrices, all eigenprojectors, and spectral decomposition of each Pauli matrix | Proved |
-| 13 | Substitution lemma, Appendix C.1 | Pending |
+| 13 | Substitution lemma, Appendix C.1 | Proved |
 | 14 | Subject Reduction, Theorem 5.1 | Pending |
 | 15 | Progress, Theorem 5.2 | Pending |
 | 16 | Strong Normalisation, Theorem 5.3 | Pending |
