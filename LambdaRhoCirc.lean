@@ -1,0 +1,21 @@
+module
+
+public import LambdaRhoCirc.Syntax.Types
+public import LambdaRhoCirc.Syntax.Terms
+public import LambdaRhoCirc.Quantum.Matrices
+public import LambdaRhoCirc.Quantum.Pauli
+public import LambdaRhoCirc.Semantics.Substitution
+public import LambdaRhoCirc.Semantics.Typing
+public import LambdaRhoCirc.Semantics.Values
+public import LambdaRhoCirc.Semantics.Reduction
+
+/-!
+# Density-matrix lambda calculus with a quantum let
+
+Stage 1 of a Lean 4 formalization of the extended calculus of
+Díaz-Caro and Miguez, *A quantum let within the lambda calculus*
+(arXiv:2608.29380), which extends `λ_ρ^∘` from Díaz-Caro,
+arXiv:1705.00097.
+-/
+
+public section
