@@ -6,167 +6,246 @@ public import LambdaRhoCirc.Semantics.Typing
 # Renaming and substitution lemmas
 
 Appendix C.1 of arXiv:2608.29380 is proved here for the de Bruijn
-presentation. Renaming and substitution are parallel maps. The typing
-proofs carry a split-stability hypothesis, so that an application can split
-the target context in the same way as the source context.
+presentation. Renaming is injective on used indices. Substitution assigns
+each used source variable a resource context contained in the target
+context; distinct used variables receive disjoint resources. Both
+invariants are stable under binders and under context splits, so the
+proofs induct on the typing derivation in the same way as weakening.
+
+The concrete instances needed by Subject Reduction are beta substitution
+and the simultaneous substitution of `n` closed terms for the `n` binders
+of `let`. A closed substitution into a `letcase^∘` branch is the beta
+instance with an empty left context.
 -/
 
 @[expose] public section
 
+open Classical
+
 namespace LambdaRhoCirc
 
-def Ctx.tail (Γ : Ctx) : Ctx := fun i => Γ (i + 1)
+/-- Two contexts never use the same slot. -/
+def Disjoint (Γ Δ : Ctx) : Prop :=
+  ∀ i, Γ i = none ∨ Δ i = none
 
-lemma Ctx.eta (Γ : Ctx) : Γ = Ctx.cons (Γ 0) (Ctx.tail Γ) := by
-  funext i
-  cases i <;> rfl
+lemma Split.left_used {Γ Γ1 Γ2 : Ctx} (hs : Split Γ Γ1 Γ2) {i : Nat}
+    (hi : Γ1 i ≠ none) : Γ1 i = Γ i ∧ Γ2 i = none := by
+  cases hs i with
+  | inl h => exact h
+  | inr h => exact (hi h.2).elim
 
-lemma Split.tail {a : Option Ty} {Γ Γ1 Γ2 : Ctx}
-    (h : Split (Ctx.cons a Γ) Γ1 Γ2) :
-    Split Γ (Ctx.tail Γ1) (Ctx.tail Γ2) := by
+lemma Split.right_used {Γ Γ1 Γ2 : Ctx} (hs : Split Γ Γ1 Γ2) {i : Nat}
+    (hi : Γ2 i ≠ none) : Γ2 i = Γ i ∧ Γ1 i = none := by
+  cases hs i with
+  | inl h => exact (hi h.2).elim
+  | inr h => exact h
+
+lemma Split.left_used_src {Γ Γ1 Γ2 : Ctx} (hs : Split Γ Γ1 Γ2) {i : Nat}
+    (hi : Γ1 i ≠ none) : Γ i ≠ none := by
+  have := (hs.left_used hi).1
+  simpa [this] using hi
+
+lemma Split.right_used_src {Γ Γ1 Γ2 : Ctx} (hs : Split Γ Γ1 Γ2) {i : Nat}
+    (hi : Γ2 i ≠ none) : Γ i ≠ none := by
+  have := (hs.right_used hi).1
+  simpa [this] using hi
+
+lemma Split.empty_right (Γ : Ctx) : Split Γ Γ Ctx.empty := by
   intro i
-  simpa [Ctx.tail, Ctx.cons_succ] using h (i + 1)
+  exact Or.inl ⟨rfl, rfl⟩
 
-/-- Fuel-bounded split stability for renamings. -/
-def RenSplitN : Nat → (Nat → Nat) → Ctx → Ctx → Prop
-  | 0, ρ, Γ, Δ => RenOk ρ Γ Δ
-  | n + 1, ρ, Γ, Δ =>
-      RenOk ρ Γ Δ ∧
-        ∀ Γ1 Γ2, Split Γ Γ1 Γ2 →
-          ∃ Δ1 Δ2, Split Δ Δ1 Δ2 ∧ RenSplitN n ρ Γ1 Δ1 ∧ RenSplitN n ρ Γ2 Δ2
+lemma Split.empty_left (Γ : Ctx) : Split Γ Ctx.empty Γ :=
+  (Split.empty_right Γ).comm
 
-lemma RenSplitN.ok {n : Nat} {ρ : Nat → Nat} {Γ Δ : Ctx}
-    (h : RenSplitN n ρ Γ Δ) : RenOk ρ Γ Δ := by
-  cases n with
-  | zero => exact h
-  | succ _ => exact h.1
+lemma Weakens.empty (Δ : Ctx) : Weakens Δ Ctx.empty := by
+  intro i A hA
+  simp [Ctx.empty] at hA
 
-lemma RenSplitN.mono {n m : Nat} {ρ : Nat → Nat} {Γ Δ : Ctx}
-    (h : RenSplitN n ρ Γ Δ) (hm : m ≤ n) : RenSplitN m ρ Γ Δ := by
-  induction n generalizing m Γ Δ with
+lemma Weakens.lift_res {Δ Γ : Ctx} (h : Weakens Δ Γ) (a : Option Ty) :
+    Weakens (Ctx.cons a Δ) (Ctx.cons none Γ) := by
+  intro i A hA
+  cases i with
+  | zero => simp [Ctx.cons_zero] at hA
+  | succ i =>
+      simp [Ctx.cons_succ] at hA ⊢
+      exact h i A hA
+
+lemma Disjoint.symm {Γ Δ : Ctx} (h : Disjoint Γ Δ) : Disjoint Δ Γ :=
+  fun i => (h i).symm
+
+lemma Disjoint.cons_none {Γ Δ : Ctx} (h : Disjoint Γ Δ) :
+    Disjoint (Ctx.cons none Γ) (Ctx.cons none Δ) := by
+  intro i
+  cases i with
+  | zero => exact Or.inl rfl
+  | succ i => simpa [Ctx.cons_succ] using h i
+
+lemma Disjoint.single_cons_none {A : Ty} {Γ : Ctx} :
+    Disjoint (Ctx.single A) (Ctx.cons none Γ) := by
+  intro i
+  cases i with
+  | zero => exact Or.inr rfl
+  | succ i => exact Or.inl (by simp [Ctx.single, Ctx.cons_succ, Ctx.empty])
+
+lemma Disjoint.empty_left (Γ : Ctx) : Disjoint Ctx.empty Γ :=
+  fun _ => Or.inl rfl
+
+lemma Disjoint.empty_right (Γ : Ctx) : Disjoint Γ Ctx.empty :=
+  fun _ => Or.inr rfl
+
+/-- A context with a single optional slot. -/
+def Ctx.slot (k : Nat) (a : Option Ty) : Ctx :=
+  fun i => if i = k then a else none
+
+lemma Ctx.slot_self (k : Nat) (a : Option Ty) : Ctx.slot k a k = a := by
+  simp [Ctx.slot]
+
+lemma Ctx.slot_other {k i : Nat} (a : Option Ty) (h : i ≠ k) :
+    Ctx.slot k a i = none := by
+  simp [Ctx.slot, h]
+
+lemma Weakens.slot {Δ : Ctx} {k : Nat} {A : Ty} (h : Δ k = some A) :
+    Weakens Δ (Ctx.slot k (some A)) := by
+  intro i B hB
+  by_cases hik : i = k
+  · subst hik
+    have hBA : A = B := by
+      simpa [Ctx.slot_self] using hB
+    simpa [hBA] using h
+  · simp [Ctx.slot_other (some A) hik] at hB
+
+lemma Disjoint.slot {k l : Nat} {a b : Option Ty} (h : k ≠ l) :
+    Disjoint (Ctx.slot k a) (Ctx.slot l b) := by
+  intro i
+  by_cases hik : i = k
+  · subst hik
+    exact Or.inr (Ctx.slot_other b h)
+  · exact Or.inl (Ctx.slot_other a hik)
+
+/-- `ρ` is injective on the used slots of `Γ`. -/
+def InjOnUsed (ρ : Nat → Nat) (Γ : Ctx) : Prop :=
+  ∀ ⦃i j⦄, Γ i ≠ none → Γ j ≠ none → ρ i = ρ j → i = j
+
+lemma InjOnUsed.weaken_left {ρ : Nat → Nat} {Γ Γ' : Ctx}
+    (h : InjOnUsed ρ Γ) (hw : ∀ i, Γ' i ≠ none → Γ i ≠ none) :
+    InjOnUsed ρ Γ' :=
+  fun {_ _} hi hj heq => h (hw _ hi) (hw _ hj) heq
+
+lemma RenOk.succ {Γ : Ctx} {a : Option Ty} :
+    RenOk Nat.succ Γ (Ctx.cons a Γ) := by
+  intro i A hA
+  simpa [Ctx.cons_succ] using hA
+
+lemma InjOnUsed.succ {Γ : Ctx} : InjOnUsed Nat.succ Γ :=
+  fun {_ _} _ _ h => Nat.succ.inj h
+
+lemma InjOnUsed.lift {ρ : Nat → Nat} {Γ : Ctx} {a : Option Ty}
+    (h : InjOnUsed ρ Γ) : InjOnUsed (Term.liftRen ρ) (Ctx.cons a Γ) := by
+  intro i j hi hj heq
+  cases i with
   | zero =>
-      cases m with
-      | zero => exact h
-      | succ _ => cases hm
-  | succ n ih =>
-      cases m with
-      | zero => exact h.1
-      | succ m =>
-          refine ⟨h.1, ?_⟩
-          intro Γ1 Γ2 hs
-          obtain ⟨Δ1, Δ2, hsΔ, h1, h2⟩ := h.2 Γ1 Γ2 hs
-          exact ⟨Δ1, Δ2, hsΔ, ih h1 (Nat.le_of_succ_le_succ hm),
-            ih h2 (Nat.le_of_succ_le_succ hm)⟩
+      cases j with
+      | zero => rfl
+      | succ j =>
+          simp [Term.liftRen] at heq
+  | succ i =>
+      cases j with
+      | zero =>
+          simp [Term.liftRen] at heq
+      | succ j =>
+          simp [Term.liftRen] at heq
+          have hi' : Γ i ≠ none := by simpa [Ctx.cons_succ] using hi
+          have hj' : Γ j ≠ none := by simpa [Ctx.cons_succ] using hj
+          exact congrArg Nat.succ (h hi' hj' heq)
 
-mutual
-  /-- Constructor size of a term. -/
-  def termSize : Term → Nat
-    | .var _ => 1
-    | .lam t => termSize t + 1
-    | .app t r => termSize t + termSize r + 1
-    | .dens _ _ => 1
-    | .unitary _ _ t => termSize t + 1
-    | .meas _ t => termSize t + 1
-    | .tensor t r => termSize t + termSize r + 1
-    | .sum xs => termSizeSum xs + 1
-    | .letcase _ r branches => termSize r + termSizeList branches + 1
-    | .qlet _ t s => termSize t + termSize s + 1
+lemma InjOnUsed.liftN {n : Nat} {ρ : Nat → Nat} {Γ : Ctx} {a : Option Ty}
+    (h : InjOnUsed ρ Γ) :
+    InjOnUsed (Term.liftRenN n ρ) (Ctx.consN n a Γ) := by
+  induction n generalizing ρ Γ a with
+  | zero => exact h
+  | succ n ih => exact (ih h).lift
 
-  /-- Constructor size of a list of terms. -/
-  def termSizeList : List Term → Nat
-    | [] => 0
-    | t :: ts => termSize t + termSizeList ts
+lemma InjOnUsed.single {ρ : Nat → Nat} {A : Ty} :
+    InjOnUsed (Term.liftRen ρ) (Ctx.single A) := by
+  intro i j hi hj _heq
+  cases i with
+  | zero =>
+      cases j with
+      | zero => rfl
+      | succ j =>
+          simp [Ctx.single, Ctx.cons_succ, Ctx.empty] at hj
+  | succ i =>
+      simp [Ctx.single, Ctx.cons_succ, Ctx.empty] at hi
 
-  /-- Constructor size of a linear combination. -/
-  def termSizeSum : List (ℝ × Term) → Nat
-    | [] => 0
-    | p :: ps => termSize p.2 + termSizeSum ps
-end
+/-- Slot `k` of the target is the image of a used variable of `Γ`. -/
+def RenOwns (ρ : Nat → Nat) (Γ : Ctx) (k : Nat) : Prop :=
+  ∃ i, Γ i ≠ none ∧ ρ i = k
 
-lemma termSize_pos (t : Term) : 0 < termSize t := by
-  cases t <;> simp [termSize]
+lemma not_renOwns_both {ρ : Nat → Nat} {Γ Γ1 Γ2 : Ctx} {k : Nat}
+    (hs : Split Γ Γ1 Γ2) (hinj : InjOnUsed ρ Γ) :
+    ¬ (RenOwns ρ Γ1 k ∧ RenOwns ρ Γ2 k) := by
+  intro ⟨⟨i, hi, hρi⟩, ⟨j, hj, hρj⟩⟩
+  have hij : i = j :=
+    hinj (hs.left_used_src hi) (hs.right_used_src hj) (hρi.trans hρj.symm)
+  subst hij
+  exact hj (hs.left_used hi).2
 
-lemma termSize_mem_branches {branches : List Term} {t : Term}
-    (ht : t ∈ branches) :
-    termSize t ≤ termSizeList branches := by
-  induction branches with
-  | nil => cases ht
-  | cons b bs ih =>
-      simp [termSizeList] at ht ⊢
-      cases ht with
-      | inl h => simp [h]
-      | inr h =>
-          have := ih h
-          omega
+/-- Left half of a renaming split. Unclaimed slots stay on the left. -/
+noncomputable def renSplitLeft (ρ : Nat → Nat) (Γ1 Γ2 Δ : Ctx) : Ctx :=
+  fun k => if RenOwns ρ Γ2 k ∧ ¬ RenOwns ρ Γ1 k then none else Δ k
 
-lemma termSize_mem_sum {xs : List (ℝ × Term)} {p : ℝ × Term}
-    (hp : p ∈ xs) : termSize p.2 ≤ termSizeSum xs := by
-  induction xs with
-  | nil => cases hp
-  | cons q qs ih =>
-      simp [termSizeSum] at hp ⊢
-      cases hp with
-      | inl h => simp [h]
-      | inr h =>
-          have := ih h
-          omega
+/-- Right half of a renaming split. -/
+noncomputable def renSplitRight (ρ : Nat → Nat) (Γ1 Γ2 Δ : Ctx) : Ctx :=
+  fun k => if RenOwns ρ Γ2 k ∧ ¬ RenOwns ρ Γ1 k then Δ k else none
 
-/-- Inversion for variables. -/
-lemma typing_var_inv {Γ : Ctx} {i : Nat} {A : Ty}
-    (h : Typing Γ (.var i) A) : Γ i = some A := by
-  cases h with
-  | ax h => exact h
+lemma renSplitLeft_of_left {ρ : Nat → Nat} {Γ1 Γ2 Δ : Ctx} {k : Nat}
+    (h : RenOwns ρ Γ1 k) : renSplitLeft ρ Γ1 Γ2 Δ k = Δ k := by
+  simp [renSplitLeft, h]
 
-/-- Inversion for abstractions. -/
-lemma typing_lam_inv {Γ : Ctx} {t : Term} {A B : Ty}
-    (h : Typing Γ (.lam t) (.lolli A B)) :
-    Typing (Ctx.cons (some A) Γ) t B := by
-  cases h with
-  | lolliI h => exact h
+lemma renSplitRight_of_right {ρ : Nat → Nat} {Γ Γ1 Γ2 Δ : Ctx} {k : Nat}
+    (hs : Split Γ Γ1 Γ2) (hinj : InjOnUsed ρ Γ) (h : RenOwns ρ Γ2 k) :
+    renSplitRight ρ Γ1 Γ2 Δ k = Δ k ∧ renSplitLeft ρ Γ1 Γ2 Δ k = none := by
+  have hn : ¬ RenOwns ρ Γ1 k := fun h1 => not_renOwns_both hs hinj ⟨h1, h⟩
+  simp [renSplitLeft, renSplitRight, h, hn]
 
-lemma typing_app_inv {Γ : Ctx} {t r : Term} {B : Ty}
-    (h : Typing Γ (.app t r) B) :
-    ∃ Γ1 Γ2 A, Split Γ Γ1 Γ2 ∧ Typing Γ1 t (.lolli A B) ∧ Typing Γ2 r A := by
-  cases h with
-  | lolliE hs ht hr => exact ⟨_, _, _, hs, ht, hr⟩
+lemma split_ren {ρ : Nat → Nat} {Γ1 Γ2 Δ : Ctx} :
+    Split Δ (renSplitLeft ρ Γ1 Γ2 Δ) (renSplitRight ρ Γ1 Γ2 Δ) := by
+  intro k
+  by_cases h2 : RenOwns ρ Γ2 k ∧ ¬ RenOwns ρ Γ1 k
+  · exact Or.inr ⟨by simp [renSplitRight, h2], by simp [renSplitLeft, h2]⟩
+  · exact Or.inl ⟨by simp [renSplitLeft, h2], by simp [renSplitRight, h2]⟩
 
-lemma typing_dens_inv {Γ : Ctx} {n : Nat} {ρ : Op n} {A : Ty}
-    (h : Typing Γ (.dens n ρ) A) : A = .dens n ∧ IsDensity ρ := by
-  cases h with
-  | densAx hρ => exact ⟨rfl, hρ⟩
+lemma RenOk.split_left {ρ : Nat → Nat} {Γ Γ1 Γ2 Δ : Ctx}
+    (hs : Split Γ Γ1 Γ2) (hρ : RenOk ρ Γ Δ) :
+    RenOk ρ Γ1 (renSplitLeft ρ Γ1 Γ2 Δ) := by
+  intro i A hA
+  have hi : Γ1 i ≠ none := by simp [hA]
+  have hΓ : Γ i = some A := by
+    simpa [(hs.left_used hi).1] using hA
+  have hΔ : Δ (ρ i) = some A := hρ i A hΓ
+  have hown : RenOwns ρ Γ1 (ρ i) := ⟨i, hi, rfl⟩
+  simpa [renSplitLeft_of_left hown] using hΔ
 
-lemma typing_unitary_inv {Γ : Ctx} {m : Nat} {U : Op m} {t : Term} {A : Ty}
-    (h : Typing Γ (.unitary m U t) A) :
-    ∃ n, A = .dens n ∧ m ≤ n ∧ IsUnitary U ∧ Typing Γ t (.dens n) := by
-  cases h with
-  | unitary hle hU ht => exact ⟨_, rfl, hle, hU, ht⟩
+lemma RenOk.split_right {ρ : Nat → Nat} {Γ Γ1 Γ2 Δ : Ctx}
+    (hs : Split Γ Γ1 Γ2) (hinj : InjOnUsed ρ Γ) (hρ : RenOk ρ Γ Δ) :
+    RenOk ρ Γ2 (renSplitRight ρ Γ1 Γ2 Δ) := by
+  intro i A hA
+  have hi : Γ2 i ≠ none := by simp [hA]
+  have hΓ : Γ i = some A := by
+    simpa [(hs.right_used hi).1] using hA
+  have hΔ : Δ (ρ i) = some A := hρ i A hΓ
+  have hown : RenOwns ρ Γ2 (ρ i) := ⟨i, hi, rfl⟩
+  simpa [(renSplitRight_of_right hs hinj hown).1] using hΔ
 
-lemma typing_meas_inv {Γ : Ctx} {m : Nat} {t : Term} {A : Ty}
-    (h : Typing Γ (.meas m t) A) :
-    ∃ n, A = .meas m n ∧ m ≤ n ∧ Typing Γ t (.dens n) := by
-  cases h with
-  | meas hle ht => exact ⟨_, rfl, hle, ht⟩
-
-lemma typing_tensor_inv {Γ : Ctx} {t r : Term} {A : Ty}
-    (h : Typing Γ (.tensor t r) A) :
-    ∃ Γ1 Γ2 n m, A = .dens (n + m) ∧ Split Γ Γ1 Γ2 ∧
-      Typing Γ1 t (.dens n) ∧ Typing Γ2 r (.dens m) := by
-  cases h with
-  | tensor hs ht hr => exact ⟨_, _, _, _, rfl, hs, ht, hr⟩
-
-lemma typing_letcase_inv {Γ : Ctx} {m : Nat} {r : Term} {branches : List Term}
-    {A : Ty} (h : Typing Γ (.letcase m r branches) A) :
-    ∃ n, branches.length = 2 ^ m ∧
-      (∀ t ∈ branches, Typing (Ctx.single (.dens n)) t A) ∧
-      Typing Γ r (.meas m n) := by
-  cases h with
-  | letcase hlen hbr hr => exact ⟨_, hlen, hbr, hr⟩
-
-lemma typing_sum_inv {Γ : Ctx} {xs : List (ℝ × Term)} {A : Ty}
-    (h : Typing Γ (.sum xs) A) :
-    xs ≠ [] ∧ (xs.map Prod.fst).sum = 1 ∧ ∀ p ∈ xs, Typing Γ p.2 A := by
-  cases h with
-  | sum hne hsum hall => exact ⟨hne, hsum, hall⟩
+lemma rename_split {ρ : Nat → Nat} {Γ Γ1 Γ2 Δ : Ctx}
+    (hs : Split Γ Γ1 Γ2) (hρ : RenOk ρ Γ Δ) (hinj : InjOnUsed ρ Γ) :
+    Split Δ (renSplitLeft ρ Γ1 Γ2 Δ) (renSplitRight ρ Γ1 Γ2 Δ) ∧
+      RenOk ρ Γ1 (renSplitLeft ρ Γ1 Γ2 Δ) ∧
+      RenOk ρ Γ2 (renSplitRight ρ Γ1 Γ2 Δ) ∧
+      InjOnUsed ρ Γ1 ∧ InjOnUsed ρ Γ2 :=
+  ⟨split_ren, RenOk.split_left hs hρ, RenOk.split_right hs hinj hρ,
+    hinj.weaken_left fun _ hi => hs.left_used_src hi,
+    hinj.weaken_left fun _ hi => hs.right_used_src hi⟩
 
 lemma renameSum_map_fst (ρ : Nat → Nat) (xs : List (ℝ × Term)) :
     (Term.renameSum ρ xs).map Prod.fst = xs.map Prod.fst := by
@@ -212,345 +291,246 @@ lemma renameList_mem {ρ : Nat → Nat} {ts : List Term} {t : Term}
           obtain ⟨v, hv, hvEq⟩ := ih h
           exact ⟨v, by simp [hv], hvEq⟩
 
-lemma typing_qlet_inv {Γ : Ctx} {n : Nat} {t s : Term} {A : Ty}
-    (h : Typing Γ (.qlet n t s) A) :
-    ∃ Γ1 Γ2, Split Γ Γ1 Γ2 ∧ Typing Γ1 t (.dens n) ∧
-      Typing (Ctx.consN n (some (.dens 1)) Γ2) s A := by
-  cases h with
-  | qlet hs ht hsbody => exact ⟨_, _, hs, ht, hsbody⟩
-
-lemma RenSplitN.lift {n : Nat} {ρ : Nat → Nat} {Γ Δ : Ctx} {a : Option Ty}
-    (h : RenSplitN n ρ Γ Δ) :
-    RenSplitN n (Term.liftRen ρ) (Ctx.cons a Γ) (Ctx.cons a Δ) := by
-  induction n generalizing ρ Γ Δ a with
-  | zero => exact RenOk.lift h
-  | succ n ih =>
-      refine ⟨h.1.lift, ?_⟩
-      intro Γ1 Γ2 hs
-      obtain ⟨Δ1, Δ2, hsΔ, h1, h2⟩ := h.2 _ _ hs.tail
-      have h1' : RenSplitN n ρ (Ctx.tail Γ1) Δ1 := RenSplitN.mono h1 (Nat.le_refl _)
-      have h2' : RenSplitN n ρ (Ctx.tail Γ2) Δ2 := RenSplitN.mono h2 (Nat.le_refl _)
-      cases h0 : Γ1 0 with
-      | none =>
-          refine ⟨Ctx.cons none Δ1, Ctx.cons a Δ2, hsΔ.cons_right, ?_, ?_⟩
-          · have hΓ1 : Γ1 = Ctx.cons none (Ctx.tail Γ1) := by
-              simpa [h0] using Ctx.eta Γ1
-            rw [hΓ1]
-            exact ih h1'
-          · have hΓ2head : Γ2 0 = a := by
-              cases hs 0 with
-              | inl hl =>
-                  have : a = none := by
-                    simpa [Ctx.cons_zero, h0] using hl.1.symm
-                  simp [this, hl.2]
-              | inr hr => exact hr.1
-            have hΓ2 : Γ2 = Ctx.cons a (Ctx.tail Γ2) := by
-              simpa [hΓ2head] using Ctx.eta Γ2
-            rw [hΓ2]
-            exact ih h2'
-      | some B =>
-          have ha : a = some B := by
-            cases hs 0 with
-            | inl hl => simpa [h0] using hl.1.symm
-            | inr hr => simp [h0] at hr
-          subst ha
-          refine ⟨Ctx.cons (some B) Δ1, Ctx.cons none Δ2, hsΔ.cons_left, ?_, ?_⟩
-          · have hΓ1 : Γ1 = Ctx.cons (some B) (Ctx.tail Γ1) := by
-              simpa [h0] using Ctx.eta Γ1
-            rw [hΓ1]
-            exact ih h1'
-          · have hΓ2head : Γ2 0 = none := by
-              cases hs 0 with
-              | inl hl => exact hl.2
-              | inr hr => simp [h0] at hr
-            have hΓ2 : Γ2 = Ctx.cons none (Ctx.tail Γ2) := by
-              simpa [hΓ2head] using Ctx.eta Γ2
-            rw [hΓ2]
-            exact ih h2'
-
-lemma RenSplitN.liftN {k n : Nat} {ρ : Nat → Nat} {Γ Δ : Ctx} {a : Option Ty}
-    (h : RenSplitN n ρ Γ Δ) :
-    RenSplitN n (Term.liftRenN k ρ) (Ctx.consN k a Γ) (Ctx.consN k a Δ) := by
-  induction k generalizing ρ Γ Δ a with
-  | zero => simpa [Term.liftRenN, Ctx.consN] using h
-  | succ k ih =>
-      exact (ih h).lift
-
-lemma split_single_slot {A : Ty} {Γ1 Γ2 : Ctx}
-    (hs : Split (Ctx.single A) Γ1 Γ2) (i : Nat) (hi : i ≠ 0) :
-    Γ1 i = none ∧ Γ2 i = none := by
-  have hnone : Ctx.single A i = none := by
-    cases i with
-    | zero => cases hi rfl
-    | succ i => simp [Ctx.single, Ctx.cons_succ, Ctx.empty]
-  cases hs i with
-  | inl hl =>
-      constructor
-      · simpa [hnone] using hl.1
-      · exact hl.2
-  | inr hr =>
-      constructor
-      · exact hr.2
-      · simpa [hnone] using hr.1
-
-lemma RenOk.single_piece {ρ : Nat → Nat} {A : Ty} {Γ1 Γ2 : Ctx}
-    (hs : Split (Ctx.single A) Γ1 Γ2) :
-    RenOk (Term.liftRen ρ) Γ1 Γ1 := by
-  intro i B hB
-  cases i with
-  | zero => simpa [Term.liftRen] using hB
-  | succ i =>
-      have := (split_single_slot hs (i + 1) (by omega)).1
-      simp [this] at hB
-
-lemma support_zero {Γ : Ctx} (h : ∀ i, i ≠ 0 → Γ i = none) {Γ1 Γ2 : Ctx}
-    (hs : Split Γ Γ1 Γ2) : ∀ i, i ≠ 0 → Γ1 i = none := by
-  intro i hi
-  cases hs i with
-  | inl hl => simpa [h i hi] using hl.1
-  | inr hr => exact hr.2
-
-lemma RenOk.of_support_zero {ρ : Nat → Nat} {Γ : Ctx}
-    (h : ∀ i, i ≠ 0 → Γ i = none) :
-    RenOk (Term.liftRen ρ) Γ Γ := by
-  intro i B hB
-  cases i with
-  | zero => simpa [Term.liftRen] using hB
-  | succ i => simp [h (i + 1) (by omega)] at hB
-
-lemma RenSplitN.of_support_zero {n : Nat} {ρ : Nat → Nat} {Γ : Ctx}
-    (h : ∀ i, i ≠ 0 → Γ i = none) :
-    RenSplitN n (Term.liftRen ρ) Γ Γ := by
-  induction n generalizing Γ with
-  | zero => exact RenOk.of_support_zero h
-  | succ n ih =>
-      refine ⟨RenOk.of_support_zero h, ?_⟩
-      intro Γ1 Γ2 hs
-      exact ⟨Γ1, Γ2, hs, ih (support_zero h hs),
-        ih (support_zero h hs.comm)⟩
-
-lemma RenSplitN.single_piece {n : Nat} {ρ : Nat → Nat} {A : Ty} {Γ1 Γ2 : Ctx}
-    (hs : Split (Ctx.single A) Γ1 Γ2) :
-    RenSplitN n (Term.liftRen ρ) Γ1 Γ1 :=
-  RenSplitN.of_support_zero fun i hi => (split_single_slot hs i hi).1
-
-lemma RenSplitN.single {n : Nat} {ρ : Nat → Nat} {A : Ty} :
-    RenSplitN n (Term.liftRen ρ) (Ctx.single A) (Ctx.single A) := by
-  induction n with
-  | zero => exact RenOk.single
-  | succ n ih =>
-      refine ⟨RenOk.single, ?_⟩
-      intro Γ1 Γ2 hs
-      refine ⟨Γ1, Γ2, hs, RenSplitN.single_piece hs, ?_⟩
-      exact RenSplitN.single_piece (Γ1 := Γ2) (Γ2 := Γ1) hs.comm
-
-lemma typing_rename {Γ : Ctx} {t : Term} {A : Ty} {Δ : Ctx} {ρ : Nat → Nat} {n : Nat}
-    (ht : Typing Γ t A) (hn : termSize t ≤ n) (hρ : RenSplitN n ρ Γ Δ) :
+/-- Renaming preserves typing when it is injective on used variables. -/
+lemma typing_rename {Γ Δ : Ctx} {t : Term} {A : Ty} {ρ : Nat → Nat}
+    (hρ : RenOk ρ Γ Δ) (hinj : InjOnUsed ρ Γ) (ht : Typing Γ t A) :
     Typing Δ (Term.rename ρ t) A := by
-  cases t with
-  | var i =>
-      exact Typing.ax (hρ.ok i A (typing_var_inv ht))
-  | lam body =>
-      cases ht with
-      | lolliI hbody =>
-          refine Typing.lolliI ?_
-          cases n with
-          | zero => simp [termSize] at hn
-          | succ n =>
-              exact typing_rename hbody (by simp [termSize] at hn; omega)
-                (RenSplitN.mono hρ.lift (Nat.le_succ _))
-  | app fn arg =>
-      obtain ⟨Γ1, Γ2, A0, hs, ht1, hr1⟩ := typing_app_inv ht
-      cases n with
-      | zero => simp [termSize] at hn
-      | succ n =>
-          obtain ⟨Δ1, Δ2, hsΔ, h1, h2⟩ := hρ.2 Γ1 Γ2 hs
-          refine Typing.lolliE (A := A0) hsΔ ?_ ?_
-          · exact typing_rename ht1 (by simp [termSize] at hn; omega) h1
-          · exact typing_rename hr1 (by simp [termSize] at hn; omega) h2
-  | dens n ρm =>
-      obtain ⟨rfl, hρm⟩ := typing_dens_inv ht
-      exact Typing.densAx hρm
-  | unitary m U body =>
-      obtain ⟨n0, rfl, hle, hU, ht0⟩ := typing_unitary_inv ht
-      refine Typing.unitary hle hU ?_
-      cases n with
-      | zero => simp [termSize] at hn
-      | succ n =>
-          exact typing_rename ht0 (by simp [termSize] at hn; omega) hρ
-  | meas m body =>
-      obtain ⟨n0, rfl, hle, ht0⟩ := typing_meas_inv ht
-      refine Typing.meas hle ?_
-      cases n with
-      | zero => simp [termSize] at hn
-      | succ n =>
-          exact typing_rename ht0 (by simp [termSize] at hn; omega) hρ
-  | tensor left right =>
-      obtain ⟨Γ1, Γ2, n0, m0, rfl, hs, ht1, hr1⟩ := typing_tensor_inv ht
-      cases n with
-      | zero => simp [termSize] at hn
-      | succ n =>
-          obtain ⟨Δ1, Δ2, hsΔ, h1, h2⟩ := hρ.2 Γ1 Γ2 hs
-          exact Typing.tensor hsΔ
-            (typing_rename ht1 (by simp [termSize] at hn; omega) h1)
-            (typing_rename hr1 (by simp [termSize] at hn; omega) h2)
-  | sum xs =>
-      obtain ⟨hne, hsum, hall⟩ := typing_sum_inv ht
+  induction ht generalizing Δ ρ with
+  | ax h => exact Typing.ax (hρ _ _ h)
+  | lolliI _ ih => exact Typing.lolliI (ih hρ.lift hinj.lift)
+  | lolliE hs _ _ ih1 ih2 =>
+      obtain ⟨hsΔ, hρ1, hρ2, hinj1, hinj2⟩ := rename_split hs hρ hinj
+      exact Typing.lolliE hsΔ (ih1 hρ1 hinj1) (ih2 hρ2 hinj2)
+  | densAx hρm => exact Typing.densAx hρm
+  | unitary hle hU _ ih => exact Typing.unitary hle hU (ih hρ hinj)
+  | meas hle _ ih => exact Typing.meas hle (ih hρ hinj)
+  | tensor hs _ _ ih1 ih2 =>
+      obtain ⟨hsΔ, hρ1, hρ2, hinj1, hinj2⟩ := rename_split hs hρ hinj
+      exact Typing.tensor hsΔ (ih1 hρ1 hinj1) (ih2 hρ2 hinj2)
+  | letcase hlen _ _ ihbr ih =>
+      refine Typing.letcase (by simpa [renameList_length] using hlen) ?_ (ih hρ hinj)
+      intro u hu
+      obtain ⟨v, hv, rfl⟩ := renameList_mem hu
+      exact ihbr v hv RenOk.single InjOnUsed.single
+  | sum hne hsum _ ih =>
       refine Typing.sum (renameSum_ne_nil hne)
         (by simpa [renameSum_map_fst] using hsum) ?_
       intro p hp
       obtain ⟨q, hq, rfl⟩ := renameSum_mem hp
-      cases n with
-      | zero => simp [termSize] at hn
-      | succ n =>
-          have hmem : termSize q.2 ≤ termSizeSum xs := termSize_mem_sum hq
-          have hsz : termSize q.2 ≤ n := by
-            simp [termSize] at hn
-            omega
-          exact typing_rename (hall q hq) hsz (RenSplitN.mono hρ (Nat.le_succ _))
-  | letcase m scrut branches =>
-      obtain ⟨n0, hlen, hbr, hr⟩ := typing_letcase_inv ht
-      have hlen' : (Term.renameList (Term.liftRen ρ) branches).length = 2 ^ m := by
-        simpa [renameList_length] using hlen
-      refine Typing.letcase (n := n0) hlen' ?_ ?_
-      · intro u hu
-        obtain ⟨v, hv, rfl⟩ := renameList_mem hu
-        cases n with
-        | zero => simp [termSize] at hn
-        | succ n =>
-            have hmem : termSize v ≤ termSizeList branches := termSize_mem_branches hv
-            have hsz : termSize v ≤ n := by
-              simp [termSize] at hn
-              omega
-            exact typing_rename (hbr v hv) hsz (RenSplitN.single (n := n))
-      · cases n with
-        | zero => simp [termSize] at hn
-        | succ n =>
-            exact typing_rename hr (by simp [termSize] at hn; omega) hρ
-  | qlet nq src body =>
-      obtain ⟨Γ1, Γ2, hs, ht1, hsbody⟩ := typing_qlet_inv ht
-      cases n with
-      | zero => simp [termSize] at hn
-      | succ n =>
-          obtain ⟨Δ1, Δ2, hsΔ, h1, h2⟩ := hρ.2 Γ1 Γ2 hs
-          refine Typing.qlet hsΔ
-            (typing_rename ht1 (by simp [termSize] at hn; omega) h1) ?_
-          exact typing_rename hsbody (by simp [termSize] at hn; omega)
-            (RenSplitN.liftN (k := nq) h2)
-termination_by termSize t
-decreasing_by
-  all_goals (subst_vars; simp [termSize]; first | done | omega)
+      exact ih q hq hρ hinj
+  | qlet hs _ _ ih1 ih2 =>
+      obtain ⟨hsΔ, hρ1, hρ2, hinj1, hinj2⟩ := rename_split hs hρ hinj
+      exact Typing.qlet hsΔ (ih1 hρ1 hinj1) (ih2 hρ2.liftN hinj2.liftN)
 
-lemma RenOk.succ {Δ : Ctx} {a : Option Ty} :
-    RenOk Nat.succ Δ (Ctx.cons a Δ) := by
-  intro i A hA
-  simpa [Ctx.cons_succ] using hA
+/-- Lifting a term under a binder preserves typing. -/
+lemma typing_lift {Γ : Ctx} {a : Option Ty} {t : Term} {A : Ty}
+    (ht : Typing Γ t A) : Typing (Ctx.cons a Γ) (Term.lift t) A :=
+  typing_rename RenOk.succ InjOnUsed.succ ht
 
-lemma RenSplitN.succ {n : Nat} {Δ : Ctx} {a : Option Ty} :
-    RenSplitN n Nat.succ Δ (Ctx.cons a Δ) := by
-  induction n generalizing Δ a with
-  | zero => exact RenOk.succ
-  | succ n ih =>
-      refine ⟨RenOk.succ, ?_⟩
-      intro Γ1 Γ2 hs
-      refine ⟨Ctx.cons a Γ1, Ctx.cons none Γ2, hs.cons_left, ih, ih⟩
+/-- Resource contexts for a substitution. Each used source variable is typed
+in its own slice of the target context, and those slices are disjoint. -/
+structure SubstInv (σ : Nat → Term) (Γ Δ : Ctx) (C : Nat → Ctx) : Prop where
+  typed : ∀ ⦃i A⦄, Γ i = some A → Typing (C i) (σ i) A
+  subset : ∀ ⦃i⦄, Γ i ≠ none → Weakens Δ (C i)
+  sep : ∀ ⦃i j⦄, i ≠ j → Γ i ≠ none → Γ j ≠ none → Disjoint (C i) (C j)
 
-/-- Fuel-bounded split stability for substitutions. -/
-def SubstSplitN : Nat → (Nat → Term) → Ctx → Ctx → Prop
-  | 0, σ, Γ, Δ => SubstOk σ Γ Δ
-  | n + 1, σ, Γ, Δ =>
-      SubstOk σ Γ Δ ∧
-        ∀ Γ1 Γ2, Split Γ Γ1 Γ2 →
-          ∃ Δ1 Δ2, Split Δ Δ1 Δ2 ∧ SubstSplitN n σ Γ1 Δ1 ∧ SubstSplitN n σ Γ2 Δ2
+/-- Slot `k` of the target is claimed by a used variable of `Γ`. -/
+def SubstOwns (C : Nat → Ctx) (Γ : Ctx) (k : Nat) : Prop :=
+  ∃ i, Γ i ≠ none ∧ C i k ≠ none
 
-lemma SubstSplitN.ok {n : Nat} {σ : Nat → Term} {Γ Δ : Ctx}
-    (h : SubstSplitN n σ Γ Δ) : SubstOk σ Γ Δ := by
-  cases n with
+lemma not_substOwns_both {σ : Nat → Term} {Γ Γ1 Γ2 Δ : Ctx} {C : Nat → Ctx}
+    {k : Nat} (hs : Split Γ Γ1 Γ2) (h : SubstInv σ Γ Δ C) :
+    ¬ (SubstOwns C Γ1 k ∧ SubstOwns C Γ2 k) := by
+  intro ⟨⟨i, hi, hCi⟩, ⟨j, hj, hCj⟩⟩
+  have hiΓ := hs.left_used_src hi
+  have hjΓ := hs.right_used_src hj
+  by_cases hij : i = j
+  · subst hij
+    exact hj (hs.left_used hi).2
+  · cases h.sep hij hiΓ hjΓ k with
+    | inl hnone => exact hCi hnone
+    | inr hnone => exact hCj hnone
+
+/-- Left half of a substitution split. Unclaimed slots stay on the left. -/
+noncomputable def substSplitLeft (C : Nat → Ctx) (Γ1 Γ2 Δ : Ctx) : Ctx :=
+  fun k => if SubstOwns C Γ2 k ∧ ¬ SubstOwns C Γ1 k then none else Δ k
+
+/-- Right half of a substitution split. -/
+noncomputable def substSplitRight (C : Nat → Ctx) (Γ1 Γ2 Δ : Ctx) : Ctx :=
+  fun k => if SubstOwns C Γ2 k ∧ ¬ SubstOwns C Γ1 k then Δ k else none
+
+lemma substSplitLeft_of_left {C : Nat → Ctx} {Γ1 Γ2 Δ : Ctx} {k : Nat}
+    (h : SubstOwns C Γ1 k) : substSplitLeft C Γ1 Γ2 Δ k = Δ k := by
+  simp [substSplitLeft, h]
+
+lemma substSplitRight_of_right {σ : Nat → Term} {Γ Γ1 Γ2 Δ : Ctx}
+    {C : Nat → Ctx} {k : Nat} (hs : Split Γ Γ1 Γ2) (hinv : SubstInv σ Γ Δ C)
+    (h : SubstOwns C Γ2 k) :
+    substSplitRight C Γ1 Γ2 Δ k = Δ k ∧ substSplitLeft C Γ1 Γ2 Δ k = none := by
+  have hn : ¬ SubstOwns C Γ1 k := fun h1 => not_substOwns_both hs hinv ⟨h1, h⟩
+  simp [substSplitLeft, substSplitRight, h, hn]
+
+lemma split_subst {C : Nat → Ctx} {Γ1 Γ2 Δ : Ctx} :
+    Split Δ (substSplitLeft C Γ1 Γ2 Δ) (substSplitRight C Γ1 Γ2 Δ) := by
+  intro k
+  by_cases h2 : SubstOwns C Γ2 k ∧ ¬ SubstOwns C Γ1 k
+  · exact Or.inr ⟨by simp [substSplitRight, h2], by simp [substSplitLeft, h2]⟩
+  · exact Or.inl ⟨by simp [substSplitLeft, h2], by simp [substSplitRight, h2]⟩
+
+lemma SubstInv.split_left {σ : Nat → Term} {Γ Γ1 Γ2 Δ : Ctx} {C : Nat → Ctx}
+    (hs : Split Γ Γ1 Γ2) (hinv : SubstInv σ Γ Δ C) :
+    SubstInv σ Γ1 (substSplitLeft C Γ1 Γ2 Δ) C := by
+  refine ⟨?_, ?_, ?_⟩
+  · intro i A hA
+    exact hinv.typed (by
+      have hi : Γ1 i ≠ none := by simp [hA]
+      simpa [(hs.left_used hi).1] using hA)
+  · intro i hi k A hC
+    have hΓ := hs.left_used_src hi
+    have hΔ : Δ k = some A := hinv.subset hΓ k A hC
+    have hown : SubstOwns C Γ1 k := ⟨i, hi, by simp [hC]⟩
+    simpa [substSplitLeft_of_left hown] using hΔ
+  · intro i j hij hi hj
+    exact hinv.sep hij (hs.left_used_src hi) (hs.left_used_src hj)
+
+lemma SubstInv.split_right {σ : Nat → Term} {Γ Γ1 Γ2 Δ : Ctx} {C : Nat → Ctx}
+    (hs : Split Γ Γ1 Γ2) (hinv : SubstInv σ Γ Δ C) :
+    SubstInv σ Γ2 (substSplitRight C Γ1 Γ2 Δ) C := by
+  refine ⟨?_, ?_, ?_⟩
+  · intro i A hA
+    exact hinv.typed (by
+      have hi : Γ2 i ≠ none := by simp [hA]
+      simpa [(hs.right_used hi).1] using hA)
+  · intro i hi k A hC
+    have hΓ := hs.right_used_src hi
+    have hΔ : Δ k = some A := hinv.subset hΓ k A hC
+    have hown : SubstOwns C Γ2 k := ⟨i, hi, by simp [hC]⟩
+    simpa [(substSplitRight_of_right hs hinv hown).1] using hΔ
+  · intro i j hij hi hj
+    exact hinv.sep hij (hs.right_used_src hi) (hs.right_used_src hj)
+
+/-- Extend a resource assignment under one binder. -/
+def liftRes (a : Option Ty) (C : Nat → Ctx) : Nat → Ctx
+  | 0 =>
+      match a with
+      | some A => Ctx.single A
+      | none => Ctx.empty
+  | i + 1 => Ctx.cons none (C i)
+
+/-- Extend a resource assignment under `n` binders. -/
+def liftResN : Nat → Option Ty → (Nat → Ctx) → Nat → Ctx
+  | 0, _, C => C
+  | n + 1, a, C => liftRes a (liftResN n a C)
+
+lemma SubstInv.lift {σ : Nat → Term} {Γ Δ : Ctx} {C : Nat → Ctx} {a : Option Ty}
+    (h : SubstInv σ Γ Δ C) :
+    SubstInv (Term.liftSubst σ) (Ctx.cons a Γ) (Ctx.cons a Δ) (liftRes a C) := by
+  refine ⟨?_, ?_, ?_⟩
+  · intro i A hA
+    cases i with
+    | zero =>
+        cases a with
+        | none => simp [Ctx.cons_zero] at hA
+        | some B =>
+            simp [Ctx.cons_zero] at hA
+            cases hA
+            simp [Term.liftSubst, liftRes]
+            exact Typing.ax (by simp [Ctx.single])
+    | succ i =>
+        simp [Ctx.cons_succ] at hA
+        simp [Term.liftSubst, liftRes]
+        exact typing_lift (h.typed hA)
+  · intro i hi
+    cases i with
+    | zero =>
+        cases a with
+        | none => simp [Ctx.cons_zero] at hi
+        | some B =>
+            intro k D hD
+            cases k with
+            | zero =>
+                simp [liftRes, Ctx.single] at hD
+                simpa [Ctx.cons_zero] using hD
+            | succ k =>
+                simp [liftRes, Ctx.single, Ctx.cons_succ, Ctx.empty] at hD
+    | succ i =>
+        have hi' : Γ i ≠ none := by simpa [Ctx.cons_succ] using hi
+        simpa [liftRes] using (h.subset hi').lift_res a
+  · intro i j hij hi hj
+    cases i with
+    | zero =>
+        cases j with
+        | zero => exact (hij rfl).elim
+        | succ j =>
+            cases a with
+            | none => simp [Ctx.cons_zero] at hi
+            | some B =>
+                simpa [liftRes] using (Disjoint.single_cons_none (A := B) (Γ := C j))
+    | succ i =>
+        cases j with
+        | zero =>
+            cases a with
+            | none => simp [Ctx.cons_zero] at hj
+            | some B =>
+                simpa [liftRes] using
+                  (Disjoint.single_cons_none (A := B) (Γ := C i)).symm
+        | succ j =>
+            have hij' : i ≠ j := fun hEq => hij (congrArg Nat.succ hEq)
+            have hi' : Γ i ≠ none := by simpa [Ctx.cons_succ] using hi
+            have hj' : Γ j ≠ none := by simpa [Ctx.cons_succ] using hj
+            simpa [liftRes] using (h.sep hij' hi' hj').cons_none
+
+lemma SubstInv.liftN {n : Nat} {σ : Nat → Term} {Γ Δ : Ctx} {C : Nat → Ctx}
+    {a : Option Ty} (h : SubstInv σ Γ Δ C) :
+    SubstInv (Term.liftSubstN n σ) (Ctx.consN n a Γ) (Ctx.consN n a Δ)
+      (liftResN n a C) := by
+  induction n generalizing σ Γ Δ C a with
   | zero => exact h
-  | succ _ => exact h.1
+  | succ n ih => exact (ih h).lift
 
-lemma SubstSplitN.mono {n m : Nat} {σ : Nat → Term} {Γ Δ : Ctx}
-    (h : SubstSplitN n σ Γ Δ) (hm : m ≤ n) : SubstSplitN m σ Γ Δ := by
-  induction n generalizing m Γ Δ with
-  | zero =>
-      cases m with
-      | zero => exact h
-      | succ _ => cases hm
-  | succ n ih =>
-      cases m with
-      | zero => exact h.1
-      | succ m =>
-          refine ⟨h.1, ?_⟩
-          intro Γ1 Γ2 hs
-          obtain ⟨Δ1, Δ2, hsΔ, h1, h2⟩ := h.2 Γ1 Γ2 hs
-          exact ⟨Δ1, Δ2, hsΔ, ih h1 (Nat.le_of_succ_le_succ hm),
-            ih h2 (Nat.le_of_succ_le_succ hm)⟩
+/-- The lifted identity substitution on a singleton context. -/
+def singleRes (A : Ty) : Nat → Ctx
+  | 0 => Ctx.single A
+  | _ + 1 => Ctx.empty
 
-lemma SubstOk.lift {σ : Nat → Term} {Γ Δ : Ctx} {a : Option Ty}
-    (h : SubstOk σ Γ Δ) :
-    SubstOk (Term.liftSubst σ) (Ctx.cons a Γ) (Ctx.cons a Δ) := by
-  intro i A hA
-  cases i with
-  | zero =>
-      simp [Term.liftSubst] at hA ⊢
-      exact Typing.ax (by simpa using hA)
-  | succ i =>
-      simp [Term.liftSubst, Ctx.cons_succ] at hA ⊢
-      exact typing_rename (h i A hA) (n := termSize (σ i)) (Nat.le_refl _)
-        (RenSplitN.succ (n := termSize (σ i)))
-
-lemma SubstSplitN.lift {n : Nat} {σ : Nat → Term} {Γ Δ : Ctx} {a : Option Ty}
-    (h : SubstSplitN n σ Γ Δ) :
-    SubstSplitN n (Term.liftSubst σ) (Ctx.cons a Γ) (Ctx.cons a Δ) := by
-  induction n generalizing σ Γ Δ a with
-  | zero => exact SubstOk.lift h
-  | succ n ih =>
-      refine ⟨SubstOk.lift h.1, ?_⟩
-      intro Γ1 Γ2 hs
-      obtain ⟨Δ1, Δ2, hsΔ, h1, h2⟩ := h.2 _ _ hs.tail
-      cases h0 : Γ1 0 with
-      | none =>
-          refine ⟨Ctx.cons none Δ1, Ctx.cons a Δ2, hsΔ.cons_right, ?_, ?_⟩
-          · have hΓ1 : Γ1 = Ctx.cons none (Ctx.tail Γ1) := by
-              simpa [h0] using Ctx.eta Γ1
-            rw [hΓ1]
-            exact ih h1
-          · have hΓ2head : Γ2 0 = a := by
-              cases hs 0 with
-              | inl hl =>
-                  have : a = none := by
-                    simpa [Ctx.cons_zero, h0] using hl.1.symm
-                  simp [this, hl.2]
-              | inr hr => exact hr.1
-            have hΓ2 : Γ2 = Ctx.cons a (Ctx.tail Γ2) := by
-              simpa [hΓ2head] using Ctx.eta Γ2
-            rw [hΓ2]
-            exact ih h2
-      | some B =>
-          have ha : a = some B := by
-            cases hs 0 with
-            | inl hl => simpa [h0] using hl.1.symm
-            | inr hr => simp [h0] at hr
-          subst ha
-          refine ⟨Ctx.cons (some B) Δ1, Ctx.cons none Δ2, hsΔ.cons_left, ?_, ?_⟩
-          · have hΓ1 : Γ1 = Ctx.cons (some B) (Ctx.tail Γ1) := by
-              simpa [h0] using Ctx.eta Γ1
-            rw [hΓ1]
-            exact ih h1
-          · have hΓ2head : Γ2 0 = none := by
-              cases hs 0 with
-              | inl hl => exact hl.2
-              | inr hr => simp [h0] at hr
-            have hΓ2 : Γ2 = Ctx.cons none (Ctx.tail Γ2) := by
-              simpa [hΓ2head] using Ctx.eta Γ2
-            rw [hΓ2]
-            exact ih h2
+lemma SubstInv.lift_single {σ : Nat → Term} {A : Ty} :
+    SubstInv (Term.liftSubst σ) (Ctx.single A) (Ctx.single A) (singleRes A) := by
+  refine ⟨?_, ?_, ?_⟩
+  · intro i B hB
+    cases i with
+    | zero =>
+        simp [Ctx.single] at hB
+        cases hB
+        simp [Term.liftSubst, singleRes]
+        exact Typing.ax (by simp [Ctx.single])
+    | succ i =>
+        simp [Ctx.single, Ctx.cons_succ, Ctx.empty] at hB
+  · intro i hi
+    cases i with
+    | zero => exact Weakens.refl _
+    | succ i =>
+        simp [Ctx.single, Ctx.cons_succ, Ctx.empty] at hi
+  · intro i j hij hi hj
+    cases i with
+    | zero =>
+        cases j with
+        | zero => exact (hij rfl).elim
+        | succ j =>
+            simp [Ctx.single, Ctx.cons_succ, Ctx.empty] at hj
+    | succ i =>
+        simp [Ctx.single, Ctx.cons_succ, Ctx.empty] at hi
 
 lemma substSum_map_fst (σ : Nat → Term) (xs : List (ℝ × Term)) :
     (Term.substSum σ xs).map Prod.fst = xs.map Prod.fst := by
   induction xs with
   | nil => rfl
   | cons p ps ih => simp [Term.substSum, ih]
+
+lemma substSum_ne_nil {σ : Nat → Term} {xs : List (ℝ × Term)}
+    (h : xs ≠ []) : Term.substSum σ xs ≠ [] := by
+  cases xs with
+  | nil => exact (h rfl).elim
+  | cons _ _ => simp [Term.substSum]
 
 lemma substSum_mem {σ : Nat → Term} {xs : List (ℝ × Term)} {p : ℝ × Term}
     (hp : p ∈ Term.substSum σ xs) :
@@ -584,182 +564,198 @@ lemma substList_mem {σ : Nat → Term} {ts : List Term} {t : Term}
           obtain ⟨v, hv, hvEq⟩ := ih h
           exact ⟨v, by simp [hv], hvEq⟩
 
-lemma SubstOk.single_piece {σ : Nat → Term} {A : Ty} {Γ1 Γ2 : Ctx}
-    (hs : Split (Ctx.single A) Γ1 Γ2) :
-    SubstOk (Term.liftSubst σ) Γ1 Γ1 := by
-  intro i B hB
-  cases i with
-  | zero =>
-      simp [Term.liftSubst] at hB ⊢
-      exact Typing.ax hB
-  | succ i =>
-      have := (split_single_slot hs (i + 1) (by omega)).1
-      simp [this] at hB
-
-lemma SubstOk.of_support_zero {σ : Nat → Term} {Γ : Ctx}
-    (h : ∀ i, i ≠ 0 → Γ i = none) :
-    SubstOk (Term.liftSubst σ) Γ Γ := by
-  intro i B hB
-  cases i with
-  | zero =>
-      simp [Term.liftSubst] at hB ⊢
-      exact Typing.ax hB
-  | succ i => simp [h (i + 1) (by omega)] at hB
-
-lemma SubstSplitN.of_support_zero {n : Nat} {σ : Nat → Term} {Γ : Ctx}
-    (h : ∀ i, i ≠ 0 → Γ i = none) :
-    SubstSplitN n (Term.liftSubst σ) Γ Γ := by
-  induction n generalizing Γ with
-  | zero => exact SubstOk.of_support_zero h
-  | succ n ih =>
-      refine ⟨SubstOk.of_support_zero h, ?_⟩
-      intro Γ1 Γ2 hs
-      exact ⟨Γ1, Γ2, hs, ih (support_zero h hs), ih (support_zero h hs.comm)⟩
-
-lemma SubstSplitN.single_piece {n : Nat} {σ : Nat → Term} {A : Ty} {Γ1 Γ2 : Ctx}
-    (hs : Split (Ctx.single A) Γ1 Γ2) :
-    SubstSplitN n (Term.liftSubst σ) Γ1 Γ1 :=
-  SubstSplitN.of_support_zero fun i hi => (split_single_slot hs i hi).1
-
-lemma SubstSplitN.single {n : Nat} {σ : Nat → Term} {A : Ty} :
-    SubstSplitN n (Term.liftSubst σ) (Ctx.single A) (Ctx.single A) := by
-  induction n with
-  | zero =>
-      intro i B hB
-      cases i with
-      | zero =>
-          simp [Term.liftSubst] at hB ⊢
-          exact Typing.ax hB
-      | succ i =>
-          simp [Ctx.single, Ctx.cons_succ, Ctx.empty] at hB
-  | succ n ih =>
-      refine ⟨?_, ?_⟩
-      · intro i B hB
-        cases i with
-        | zero =>
-            simp [Term.liftSubst] at hB ⊢
-            exact Typing.ax hB
-        | succ i =>
-            simp [Ctx.single, Ctx.cons_succ, Ctx.empty] at hB
-      · intro Γ1 Γ2 hs
-        refine ⟨Γ1, Γ2, hs, ?_, ?_⟩
-        · exact SubstSplitN.single_piece hs
-        · exact SubstSplitN.single_piece (Γ1 := Γ2) (Γ2 := Γ1) hs.comm
-
-lemma SubstSplitN.liftN {k n : Nat} {σ : Nat → Term} {Γ Δ : Ctx} {a : Option Ty}
-    (h : SubstSplitN n σ Γ Δ) :
-    SubstSplitN n (Term.liftSubstN k σ) (Ctx.consN k a Γ) (Ctx.consN k a Δ) := by
-  induction k generalizing σ Γ Δ a with
-  | zero => simpa [Term.liftSubstN, Ctx.consN] using h
-  | succ k ih => exact (ih h).lift
-
 /-- Parallel substitution preserves typing. -/
-lemma typing_subst {Γ : Ctx} {t : Term} {A : Ty} {Δ : Ctx} {σ : Nat → Term} {n : Nat}
-    (ht : Typing Γ t A) (hn : termSize t ≤ n) (hσ : SubstSplitN n σ Γ Δ) :
+lemma typing_subst {Γ Δ : Ctx} {t : Term} {A : Ty} {σ : Nat → Term}
+    {C : Nat → Ctx} (hinv : SubstInv σ Γ Δ C) (ht : Typing Γ t A) :
     Typing Δ (Term.subst σ t) A := by
-  cases t with
-  | var i =>
-      exact hσ.ok i A (typing_var_inv ht)
-  | lam body =>
-      cases ht with
-      | lolliI hbody =>
-          refine Typing.lolliI ?_
-          cases n with
-          | zero => simp [termSize] at hn
-          | succ n =>
-              exact typing_subst hbody (by simp [termSize] at hn; omega)
-                (SubstSplitN.mono hσ.lift (Nat.le_succ _))
-  | app fn arg =>
-      obtain ⟨Γ1, Γ2, A0, hs, ht1, hr1⟩ := typing_app_inv ht
-      cases n with
-      | zero => simp [termSize] at hn
-      | succ n =>
-          obtain ⟨Δ1, Δ2, hsΔ, h1, h2⟩ := hσ.2 Γ1 Γ2 hs
-          refine Typing.lolliE (A := A0) hsΔ ?_ ?_
-          · exact typing_subst ht1 (by simp [termSize] at hn; omega) h1
-          · exact typing_subst hr1 (by simp [termSize] at hn; omega) h2
-  | dens n ρm =>
-      obtain ⟨rfl, hρm⟩ := typing_dens_inv ht
-      exact Typing.densAx hρm
-  | unitary m U body =>
-      obtain ⟨n0, rfl, hle, hU, ht0⟩ := typing_unitary_inv ht
-      refine Typing.unitary hle hU ?_
-      cases n with
-      | zero => simp [termSize] at hn
-      | succ n => exact typing_subst ht0 (by simp [termSize] at hn; omega) hσ
-  | meas m body =>
-      obtain ⟨n0, rfl, hle, ht0⟩ := typing_meas_inv ht
-      refine Typing.meas hle ?_
-      cases n with
-      | zero => simp [termSize] at hn
-      | succ n => exact typing_subst ht0 (by simp [termSize] at hn; omega) hσ
-  | tensor left right =>
-      obtain ⟨Γ1, Γ2, n0, m0, rfl, hs, ht1, hr1⟩ := typing_tensor_inv ht
-      cases n with
-      | zero => simp [termSize] at hn
-      | succ n =>
-          obtain ⟨Δ1, Δ2, hsΔ, h1, h2⟩ := hσ.2 Γ1 Γ2 hs
-          exact Typing.tensor hsΔ
-            (typing_subst ht1 (by simp [termSize] at hn; omega) h1)
-            (typing_subst hr1 (by simp [termSize] at hn; omega) h2)
-  | sum xs =>
-      obtain ⟨hne, hsum, hall⟩ := typing_sum_inv ht
-      refine Typing.sum ?_ ?_ ?_
-      · cases xs with
-        | nil => exact (hne rfl).elim
-        | cons _ _ => simp [Term.substSum]
-      · simpa [substSum_map_fst] using hsum
-      · intro p hp
-        obtain ⟨q, hq, rfl⟩ := substSum_mem hp
-        cases n with
-        | zero => simp [termSize] at hn
-        | succ n =>
-            have hmemsz : termSize q.2 ≤ termSizeSum xs := termSize_mem_sum hq
-            have hsz : termSize q.2 ≤ n := by
-              simp [termSize] at hn
-              omega
-            exact typing_subst (hall q hq) hsz (SubstSplitN.mono hσ (Nat.le_succ _))
-  | letcase m scrut branches =>
-      obtain ⟨n0, hlen, hbr, hr⟩ := typing_letcase_inv ht
-      refine Typing.letcase (n := n0) (by simpa [substList_length] using hlen) ?_ ?_
-      · intro u hu
-        obtain ⟨v, hv, rfl⟩ := substList_mem hu
-        cases n with
-        | zero => simp [termSize] at hn
-        | succ n =>
-            have hmemsz : termSize v ≤ termSizeList branches := termSize_mem_branches hv
-            have hsz : termSize v ≤ n := by
-              simp [termSize] at hn
-              omega
-            exact typing_subst (hbr v hv) hsz (SubstSplitN.single (n := n))
-      · cases n with
-        | zero => simp [termSize] at hn
-        | succ n => exact typing_subst hr (by simp [termSize] at hn; omega) hσ
-  | qlet nq src body =>
-      obtain ⟨Γ1, Γ2, hs, ht1, hsbody⟩ := typing_qlet_inv ht
-      cases n with
-      | zero => simp [termSize] at hn
-      | succ n =>
-          obtain ⟨Δ1, Δ2, hsΔ, h1, h2⟩ := hσ.2 Γ1 Γ2 hs
-          refine Typing.qlet hsΔ
-            (typing_subst ht1 (by simp [termSize] at hn; omega) h1) ?_
-          exact typing_subst hsbody (by simp [termSize] at hn; omega)
-            (SubstSplitN.liftN (k := nq) h2)
-termination_by termSize t
-decreasing_by
-  all_goals (subst_vars; simp [termSize]; first | done | omega)
+  induction ht generalizing Δ σ C with
+  | ax h =>
+      exact typing_weaken (hinv.subset (by simp [h])) (hinv.typed h)
+  | lolliI _ ih => exact Typing.lolliI (ih hinv.lift)
+  | lolliE hs _ _ ih1 ih2 =>
+      exact Typing.lolliE split_subst
+        (ih1 (hinv.split_left hs)) (ih2 (hinv.split_right hs))
+  | densAx hρ => exact Typing.densAx hρ
+  | unitary hle hU _ ih => exact Typing.unitary hle hU (ih hinv)
+  | meas hle _ ih => exact Typing.meas hle (ih hinv)
+  | tensor hs _ _ ih1 ih2 =>
+      exact Typing.tensor split_subst
+        (ih1 (hinv.split_left hs)) (ih2 (hinv.split_right hs))
+  | letcase hlen _ _ ihbr ih =>
+      refine Typing.letcase (by simpa [substList_length] using hlen) ?_ (ih hinv)
+      intro u hu
+      obtain ⟨v, hv, rfl⟩ := substList_mem hu
+      exact ihbr v hv SubstInv.lift_single
+  | sum hne hsum _ ih =>
+      refine Typing.sum (substSum_ne_nil hne)
+        (by simpa [substSum_map_fst] using hsum) ?_
+      intro p hp
+      obtain ⟨q, hq, rfl⟩ := substSum_mem hp
+      exact ih q hq hinv
+  | qlet hs _ _ ih1 ih2 =>
+      exact Typing.qlet split_subst
+        (ih1 (hinv.split_left hs)) (ih2 (hinv.split_right hs).liftN)
 
-lemma SubstOk.subst0 {Γ Γ1 Γ2 : Ctx} {r : Term} {A : Ty}
+/-- Resource assignment for `subst0`. Index `0` uses `Γ2`; every later index
+uses the corresponding slot of `Γ1`. -/
+def subst0Res (Γ1 Γ2 : Ctx) : Nat → Ctx
+  | 0 => Γ2
+  | i + 1 => Ctx.slot i (Γ1 i)
+
+lemma SubstInv.subst0 {Γ Γ1 Γ2 : Ctx} {r : Term} {A : Ty}
     (hs : Split Γ Γ1 Γ2) (hr : Typing Γ2 r A) :
-    SubstOk (Term.subst0 r) (Ctx.cons (some A) Γ1) Γ := by
-  intro i B hB
-  cases i with
-  | zero =>
-      simp [Term.subst0] at hB ⊢
-      cases hB
-      exact typing_weaken hs.right_weakens hr
-  | succ i =>
-      simp [Term.subst0, Ctx.cons_succ] at hB ⊢
-      exact Typing.ax (hs.left_weakens i B hB)
+    SubstInv (Term.subst0 r) (Ctx.cons (some A) Γ1) Γ (subst0Res Γ1 Γ2) := by
+  refine ⟨?_, ?_, ?_⟩
+  · intro i B hB
+    cases i with
+    | zero =>
+        simp [Ctx.cons_zero] at hB
+        cases hB
+        simpa [Term.subst0, subst0Res] using hr
+    | succ i =>
+        simp [Ctx.cons_succ] at hB
+        simp [Term.subst0, subst0Res]
+        exact Typing.ax (by simp [Ctx.slot_self, hB])
+  · intro i hi
+    cases i with
+    | zero =>
+        simpa [subst0Res] using hs.right_weakens
+    | succ i =>
+        have hi' : Γ1 i ≠ none := by simpa [Ctx.cons_succ] using hi
+        cases hΓ1 : Γ1 i with
+        | none => exact (hi' hΓ1).elim
+        | some B =>
+            have hΓ : Γ i = some B := hs.left_weakens i B hΓ1
+            simpa [subst0Res, hΓ1] using Weakens.slot hΓ
+  · intro i j hij hi hj
+    cases i with
+    | zero =>
+        cases j with
+        | zero => exact (hij rfl).elim
+        | succ j =>
+            intro k
+            cases hΓ1 : Γ1 j with
+            | none =>
+                simp [Ctx.cons_succ, hΓ1] at hj
+            | some B =>
+                by_cases hk : k = j
+                · subst hk
+                  have hΓ2 : Γ2 k = none :=
+                    (hs.left_used (i := k) (by simp [hΓ1])).2
+                  exact Or.inl (by simpa [subst0Res] using hΓ2)
+                · exact Or.inr (by
+                    simp [subst0Res, Ctx.slot, hk])
+    | succ i =>
+        cases j with
+        | zero =>
+            intro k
+            cases hΓ1 : Γ1 i with
+            | none =>
+                simp [Ctx.cons_succ, hΓ1] at hi
+            | some B =>
+                by_cases hk : k = i
+                · subst hk
+                  have hΓ2 : Γ2 k = none :=
+                    (hs.left_used (i := k) (by simp [hΓ1])).2
+                  exact Or.inr (by simpa [subst0Res] using hΓ2)
+                · exact Or.inl (by
+                    simp [subst0Res, Ctx.slot, hk])
+        | succ j =>
+            have hij' : i ≠ j := fun hEq => hij (congrArg Nat.succ hEq)
+            simpa [subst0Res] using Disjoint.slot (a := Γ1 i) (b := Γ1 j) hij'
+
+/-- Lemma 1 of Appendix C.1, specialised to beta reduction. -/
+lemma typing_subst_beta {Γ Γ1 Γ2 : Ctx} {t r : Term} {A B : Ty}
+    (hs : Split Γ Γ1 Γ2)
+    (ht : Typing (Ctx.cons (some A) Γ1) t B)
+    (hr : Typing Γ2 r A) :
+    Typing Γ (Term.subst (Term.subst0 r) t) B :=
+  typing_subst (SubstInv.subst0 hs hr) ht
+
+/-- Closed substitution into a term typed in a singleton context. This is
+the instance used by `letcase^∘`. -/
+lemma typing_subst_closed {Γ : Ctx} {t r : Term} {A B : Ty}
+    (ht : Typing (Ctx.single A) t B) (hr : Typing Γ r A) :
+    Typing Γ (Term.subst (Term.subst0 r) t) B :=
+  typing_subst_beta (Γ1 := Ctx.empty) (Split.empty_left Γ)
+    (by simpa [Ctx.single] using ht) hr
+
+/-- Resource assignment for simultaneous substitution of `n` closed terms. -/
+def substManyRes (n : Nat) (Δ : Ctx) : Nat → Ctx :=
+  fun i =>
+    if i < n then Ctx.empty
+    else Ctx.slot (i - n) (Δ (i - n))
+
+lemma Term.substMany_lt {rs : List Term} {i : Nat} (h : i < rs.length) :
+    Term.substMany rs i = rs[i] := by
+  simp [Term.substMany, h]
+
+lemma Term.substMany_ge {rs : List Term} {i : Nat} (h : rs.length ≤ i) :
+    Term.substMany rs i = .var (i - rs.length) := by
+  simp [Term.substMany, Nat.not_lt.mpr h]
+
+lemma SubstInv.substMany {Δ : Ctx} {n : Nat} {rs : List Term}
+    (hlen : rs.length = n)
+    (hrs : ∀ i, (hi : i < n) → Typing Ctx.empty (rs[i]'(hlen ▸ hi)) (.dens 1)) :
+    SubstInv (Term.substMany rs) (Ctx.consN n (some (.dens 1)) Δ) Δ
+      (substManyRes n Δ) := by
+  refine ⟨?_, ?_, ?_⟩
+  · intro i A hA
+    by_cases hin : i < n
+    · have hty : A = .dens 1 := by
+        have := Ctx.consN_of_lt (Γ := Δ) (a := some (.dens 1)) hin
+        simp [this] at hA
+        exact hA.symm
+      subst hty
+      have hi' : i < rs.length := hlen ▸ hin
+      simp [substManyRes, hin, Term.substMany_lt hi']
+      exact hrs i hin
+    · have hge : n ≤ i := Nat.le_of_not_lt hin
+      have hΔ : Δ (i - n) = some A := by
+        simpa [Ctx.consN_of_ge hge] using hA
+      have hi' : rs.length ≤ i := hlen ▸ hge
+      simp [substManyRes, hin, Term.substMany_ge hi', hlen]
+      exact Typing.ax (by simp [Ctx.slot_self, hΔ])
+  · intro i hi
+    by_cases hin : i < n
+    · simpa [substManyRes, hin] using Weakens.empty Δ
+    · have hge : n ≤ i := Nat.le_of_not_lt hin
+      cases hΔ : Δ (i - n) with
+      | none =>
+          have : Ctx.consN n (some (.dens 1)) Δ i = none := by
+            simpa [Ctx.consN_of_ge hge] using hΔ
+          exact (hi this).elim
+      | some B =>
+          simpa [substManyRes, hin, hΔ] using Weakens.slot hΔ
+  · intro i j hij hi hj
+    by_cases hin : i < n
+    · by_cases hjn : j < n
+      · simp [substManyRes, hin, hjn]
+        exact Disjoint.empty_left _
+      · simp [substManyRes, hin, hjn]
+        exact Disjoint.empty_left _
+    · by_cases hjn : j < n
+      · simp [substManyRes, hin, hjn]
+        exact Disjoint.empty_right _
+      · have hige : n ≤ i := Nat.le_of_not_lt hin
+        have hjge : n ≤ j := Nat.le_of_not_lt hjn
+        have hne : i - n ≠ j - n := by
+          intro hEq
+          apply hij
+          calc
+            i = i - n + n := (Nat.sub_add_cancel hige).symm
+            _ = j - n + n := by rw [hEq]
+            _ = j := Nat.sub_add_cancel hjge
+        simpa [substManyRes, hin, hjn] using
+          Disjoint.slot (a := Δ (i - n)) (b := Δ (j - n)) hne
+
+/-- Simultaneous substitution of `n` closed terms of type `1` for the `n`
+binders of `let`. This is the instance used by the main `let` reduction. -/
+lemma typing_subst_many {Δ : Ctx} {n : Nat} {s : Term} {A : Ty} {rs : List Term}
+    (hlen : rs.length = n)
+    (hs : Typing (Ctx.consN n (some (.dens 1)) Δ) s A)
+    (hrs : ∀ i, (hi : i < n) → Typing Ctx.empty (rs[i]'(hlen ▸ hi)) (.dens 1)) :
+    Typing Δ (Term.subst (Term.substMany rs) s) A :=
+  typing_subst (SubstInv.substMany hlen hrs) hs
 
 end LambdaRhoCirc

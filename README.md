@@ -57,7 +57,7 @@ The syntax now uses de Bruijn indices. Named capture-avoiding substitution neede
 
 Contexts are functions rather than lists. A pointwise split needs no length invariant, and weakening is the statement that every used slot of the smaller context is used, with the same type, in the larger one.
 
-Substitution and renaming are parallel maps, lifted under binders and under the `n` binders of `let`. The general renaming lemma and the general substitution lemma are proved. Each carries a split-stability hypothesis, so that an application can split the target context. The beta instance and the multi-variable `let` instance still need that stability checked for those two concrete substitutions.
+Substitution and renaming are parallel maps, lifted under binders and under the `n` binders of `let`. The general renaming lemma and the general substitution lemma are proved. Renaming is injective on used indices. Substitution assigns each used source variable a resource context contained in the target, and those resource contexts are disjoint. The beta instance and the simultaneous substitution of `n` closed terms for the binders of `let` follow from that invariant, with no leftover side hypotheses.
 
 `sumApp` duplicates the argument, as in Table 2. Remark 5.2 records that this replication is why a simple decreasing measure is not obvious. Strong normalisation will follow the paper and add the projection rules of Appendix C.4.
 
@@ -77,7 +77,7 @@ Substitution and renaming are parallel maps, lifted under binders and under the 
 | 10 | Proposition 3.1, reconstruction and coefficient sum | Proved |
 | 11 | Matrix lemmas for unitary evolution, tensor, weighted sums, and measurement | Proved |
 | 12 | Pauli Hermitian matrices, all eigenprojectors, and spectral decomposition of each Pauli matrix | Proved |
-| 13 | Substitution lemma, Appendix C.1, general parallel form | Proved |
+| 13 | Substitution lemma, Appendix C.1 | Proved |
 | 14 | Subject Reduction, Theorem 5.1 | Pending |
 | 15 | Progress, Theorem 5.2 | Pending |
 | 16 | Strong Normalisation, Theorem 5.3 | Pending |

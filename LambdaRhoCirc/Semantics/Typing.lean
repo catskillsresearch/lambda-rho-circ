@@ -20,7 +20,8 @@ revises this: coefficients are real, may be negative, and still sum to one.
 
 The substitution lemma is Appendix C.1. It is proved first for parallel
 renaming and parallel substitution, then specialised to beta reduction and
-to the multi-variable substitution of the `let` rule.
+to the simultaneous substitution of `n` closed terms for the binders of
+`let`.
 -/
 
 @[expose] public section
@@ -248,18 +249,6 @@ inductive Typing : Ctx → Term → Ty → Prop where
 /-- A renaming sends every used slot of `Γ` to a slot of `Δ` with the same type. -/
 def RenOk (ρ : Nat → Nat) (Γ Δ : Ctx) : Prop :=
   ∀ i A, Γ i = some A → Δ (ρ i) = some A
-
-/-- A substitution sends every used slot of `Γ` to a term of that type in `Δ`. -/
-def SubstOk (σ : Nat → Term) (Γ Δ : Ctx) : Prop :=
-  ∀ i A, Γ i = some A → Typing Δ (σ i) A
-
-lemma RenOk.weaken_left {ρ : Nat → Nat} {Γ Γ' Δ : Ctx}
-    (h : RenOk ρ Γ Δ) (hw : Weakens Γ Γ') : RenOk ρ Γ' Δ :=
-  fun i A hA => h i A (hw i A hA)
-
-lemma SubstOk.weaken_left {σ : Nat → Term} {Γ Γ' Δ : Ctx}
-    (h : SubstOk σ Γ Δ) (hw : Weakens Γ Γ') : SubstOk σ Γ' Δ :=
-  fun i A hA => h i A (hw i A hA)
 
 lemma RenOk.lift {ρ : Nat → Nat} {Γ Δ : Ctx} {a : Option Ty}
     (h : RenOk ρ Γ Δ) : RenOk (Term.liftRen ρ) (Ctx.cons a Γ) (Ctx.cons a Δ) := by
