@@ -77,7 +77,7 @@ Substitution and renaming are parallel maps, lifted under binders and under the 
 | 10 | Proposition 3.1, reconstruction and coefficient sum | Proved |
 | 11 | Matrix lemmas for unitary evolution, tensor, weighted sums, and measurement | Proved |
 | 12 | Pauli Hermitian matrices, all eigenprojectors, and spectral decomposition of each Pauli matrix | Proved |
-| 13 | Substitution lemma, Appendix C.1 | Proved |
+| 13 | Substitution lemma, Appendix C.1, general parallel form | Proved |
 | 14 | Subject Reduction, Theorem 5.1 | Pending |
 | 15 | Progress, Theorem 5.2 | Pending |
 | 16 | Strong Normalisation, Theorem 5.3 | Pending |
@@ -100,7 +100,8 @@ Finished theorems will be marked Proved.
 * [`LambdaRhoCirc/Quantum/PauliLemmas.lean`](LambdaRhoCirc/Quantum/PauliLemmas.lean) Pauli spectral facts used by Proposition 3.1
 * [`LambdaRhoCirc/Quantum/PauliProp.lean`](LambdaRhoCirc/Quantum/PauliProp.lean) Proposition 3.1, reconstruction and coefficient sum
 * [`LambdaRhoCirc/Semantics/Substitution.lean`](LambdaRhoCirc/Semantics/Substitution.lean) de Bruijn substitution
-* [`LambdaRhoCirc/Semantics/Typing.lean`](LambdaRhoCirc/Semantics/Typing.lean) affine typing with optional-type contexts
+* [`LambdaRhoCirc/Semantics/Typing.lean`](LambdaRhoCirc/Semantics/Typing.lean) affine typing with functional contexts
+* [`LambdaRhoCirc/Semantics/SubstitutionLemma.lean`](LambdaRhoCirc/Semantics/SubstitutionLemma.lean) renaming and substitution lemmas
 * [`LambdaRhoCirc/Semantics/Values.lean`](LambdaRhoCirc/Semantics/Values.lean) values
 * [`LambdaRhoCirc/Semantics/Reduction.lean`](LambdaRhoCirc/Semantics/Reduction.lean) reduction
 
