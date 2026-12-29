@@ -40,8 +40,4 @@ def WellFormed : Ty → Prop
 
 end Ty
 
-/-- Variable names. The paper uses names with Barendregt's convention; we use
-natural numbers and capture-avoiding substitution. -/
-abbrev Name := Nat
-
 end LambdaRhoCirc

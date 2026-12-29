@@ -20,17 +20,6 @@ open scoped Kronecker ComplexOrder ComplexConjugate BigOperators
 
 namespace LambdaRhoCirc
 
-/-- Length of every choice vector of size `n`. -/
-theorem choiceVectors_length : ∀ n : Nat, ∀ v ∈ choiceVectors n, v.length = n
-  | 0, v, hv => by
-      simp [choiceVectors] at hv
-      simp [hv]
-  | n + 1, v, hv => by
-      simp [choiceVectors] at hv
-      obtain ⟨w, hw, hv⟩ := hv
-      have ih := choiceVectors_length n w hw
-      rcases hv with h | h <;> simp [h, ih]
-
 /-- The matrix reconstructed from one combined-decomposition summand.
 The factors are tensored in list order, matching `kronFun`. -/
 noncomputable def combinedMatrix (n : Nat) (factors : List (Op 1)) : Op n :=
