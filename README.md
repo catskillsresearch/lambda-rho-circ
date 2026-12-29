@@ -28,7 +28,7 @@ Mathlib is a pinned Lake dependency. Credit for that library belongs to the Math
 * Variables are natural-number names. Substitution is capture-avoiding and renames binders when needed.
 * Linear combinations are lists of real coefficient-term pairs. The paper treats sums as associative and commutative.
 * Density-matrix constants are raw `2^n × 2^n` complex matrices. The typing rule `ax_ρ` requires the density-matrix predicate of Definition 2.1.
-* The `let` rule uses an explicit combined Pauli decomposition. Proposition 3.1, that this decomposition reconstructs the matrix and that the coefficients sum to one, is left for a later stage. No axiom is used.
+* The `let` rule uses an explicit combined Pauli decomposition. Proposition 3.1 is proved: the decomposition reconstructs a Hermitian matrix, and the coefficients of a density matrix sum to one. No axiom is used.
 * When a Born probability vanishes, the post-measurement formula of the paper is undefined. The rewrite rule still multiplies that branch by zero, and the implementation fills the branch with the maximally mixed state.
 
 ## Differences between the blueprint sketch and the paper
@@ -46,7 +46,7 @@ Each item is a revision of the sketch toward the paper.
 
 Two further revisions follow the paper's own proofs rather than the sketch.
 
-* Combining two identical summands is included in the rewrite system because the Progress argument of Appendix C.3 uses it. Adjacent transposition is included so that equal summands can be brought together, matching the paper's commutative treatment of sums.
+* Combining two identical summands is included in the rewrite system because the Progress argument of Appendix C.3 uses it. The merge applies at arbitrary positions, matching the paper's commutative treatment of sums. Adjacent transposition is not a rewrite rule, because swapping two summands twice is a loop and would defeat strong normalisation.
 * The typing rules for `U^m` and `π^m` record the side condition `m ≤ n` from the type grammar.
 * A real combination of density matrices with negative coefficients need not be positive semidefinite. The collapse lemmas therefore separate the convex case, which always yields a density matrix, from the general case, which is Hermitian and has trace one.
 
@@ -69,19 +69,21 @@ Sequential `substList` is enough for the `let` rule, because the substituted mat
 | 5 | Values, Definition 2.2 | Implemented |
 | 6 | Reduction, Tables 2 and 4 | Implemented |
 | 7 | Combined Pauli decomposition as a computation | Implemented |
-| 8 | Proposition 3.1, reconstruction and coefficient sum | Pending |
-| 9 | Matrix lemmas for unitary evolution, tensor, weighted sums, and measurement | Proved |
-| 9a | Pauli Hermitian matrices, computational-basis projectors, and spectral decomposition of each Pauli matrix | Proved |
-| 10 | Substitution lemma, Appendix C.1 | Pending |
-| 11 | Subject Reduction, Theorem 5.1 | Pending |
-| 12 | Progress, Theorem 5.2 | Pending |
-| 13 | Strong Normalisation, Theorem 5.3 | Pending |
-| 14 | Denotational semantics, Section 4 | Pending |
-| 15 | Soundness, Theorem 5.4 | Pending |
-| 16 | Adequacy, Theorem 5.5 | Pending |
-| 17 | Discard as partial trace, Proposition 5.1 | Pending |
-| 18 | Teleportation and bit-flip examples | Pending |
-| 19 | Qiskit compilation from the blueprint | Pending |
+| 8 | Combined-decomposition components are single-qubit density matrices | Proved |
+| 9 | Pauli expansion of an `n`-qubit matrix, Equation (1) | Proved |
+| 10 | Proposition 3.1, reconstruction and coefficient sum | Proved |
+| 11 | Matrix lemmas for unitary evolution, tensor, weighted sums, and measurement | Proved |
+| 12 | Pauli Hermitian matrices, all eigenprojectors, and spectral decomposition of each Pauli matrix | Proved |
+| 13 | Substitution lemma, Appendix C.1 | Pending |
+| 14 | Subject Reduction, Theorem 5.1 | Pending |
+| 15 | Progress, Theorem 5.2 | Pending |
+| 16 | Strong Normalisation, Theorem 5.3 | Pending |
+| 17 | Denotational semantics, Section 4 | Pending |
+| 18 | Soundness, Theorem 5.4 | Pending |
+| 19 | Adequacy, Theorem 5.5 | Pending |
+| 20 | Discard as partial trace, Proposition 5.1 | Pending |
+| 21 | Teleportation and bit-flip examples | Pending |
+| 22 | Qiskit compilation from the blueprint | Pending |
 
 Finished theorems will be marked Proved.
 
@@ -92,7 +94,8 @@ Finished theorems will be marked Proved.
 * [`LambdaRhoCirc/Quantum/Matrices.lean`](LambdaRhoCirc/Quantum/Matrices.lean) density matrices and quantum operations
 * [`LambdaRhoCirc/Quantum/Pauli.lean`](LambdaRhoCirc/Quantum/Pauli.lean) Pauli decomposition used by `let`
 * [`LambdaRhoCirc/Quantum/MatrixLemmas.lean`](LambdaRhoCirc/Quantum/MatrixLemmas.lean) density preservation for the matrix rewrite rules
-* [`LambdaRhoCirc/Quantum/PauliLemmas.lean`](LambdaRhoCirc/Quantum/PauliLemmas.lean) Pauli spectral facts started for Proposition 3.1
+* [`LambdaRhoCirc/Quantum/PauliLemmas.lean`](LambdaRhoCirc/Quantum/PauliLemmas.lean) Pauli spectral facts used by Proposition 3.1
+* [`LambdaRhoCirc/Quantum/PauliProp.lean`](LambdaRhoCirc/Quantum/PauliProp.lean) Proposition 3.1, reconstruction and coefficient sum
 * [`LambdaRhoCirc/Semantics/Substitution.lean`](LambdaRhoCirc/Semantics/Substitution.lean) substitution
 * [`LambdaRhoCirc/Semantics/Typing.lean`](LambdaRhoCirc/Semantics/Typing.lean) affine typing
 * [`LambdaRhoCirc/Semantics/Values.lean`](LambdaRhoCirc/Semantics/Values.lean) values

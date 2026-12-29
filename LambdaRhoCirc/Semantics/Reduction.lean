@@ -20,10 +20,11 @@ the observation that a sum of identical terms reduces to that term (the
 latter is already in Table 2). Combining equal summands is recorded as a
 revision needed to match the paper's Progress proof.
 
-The paper treats sums as associative and commutative. Adjacent transposition
-is included so that equal summands can be brought together and merged.
-Without it, a list such as `p·t + q·s + r·t` would be stuck even though two
-summands are identical.
+The paper treats sums as associative and commutative. Equal summands may
+therefore be merged at arbitrary positions. Adjacent transposition is not a
+rewrite rule: swapping two summands and swapping them back is a two-step
+loop, which would defeat strong normalisation. Merging any two equal
+summands decreases the length of the list, so that rule terminates.
 
 The rule `sumApp` duplicates the argument `r`, as in Table 2. Remark 5.2
 notes that this replication is why a simple decreasing measure is not
@@ -58,16 +59,13 @@ inductive Step : Term → Term → Prop where
   /-- Collapse of a linear combination of identical terms, Table 2. -/
   | sumSame (p : ℝ) (t : Term) (ps : List ℝ) :
       Step (.sum ((p, t) :: ps.map fun q => (q, t))) t
-  /-- Combine two adjacent identical summands. This rule is used in the
-  Progress argument of Appendix C.3. The prefix lets the rule apply at any
-  adjacent position. -/
-  | sumMerge (pref suff : List (ℝ × Term)) (p q : ℝ) (t : Term) :
-      Step (.sum (pref ++ (p, t) :: (q, t) :: suff))
-        (.sum (pref ++ (p + q, t) :: suff))
-  /-- Adjacent transposition of summands. The paper treats `∑` as
-  commutative, so this implements that quotient on lists. -/
-  | sumSwap (pref suff : List (ℝ × Term)) (a b : ℝ × Term) :
-      Step (.sum (pref ++ a :: b :: suff)) (.sum (pref ++ b :: a :: suff))
+  /-- Combine two identical summands at arbitrary positions. This rule is
+  used in the Progress argument of Appendix C.3. The middle list lets the
+  two occurrences be non-adjacent, matching the paper's commutative
+  treatment of sums. The list length decreases, so the rule cannot loop. -/
+  | sumMerge (pref mid suff : List (ℝ × Term)) (p q : ℝ) (t : Term) :
+      Step (.sum (pref ++ (p, t) :: mid ++ (q, t) :: suff))
+        (.sum (pref ++ (p + q, t) :: mid ++ suff))
   /-- Distributivity of application over a linear combination, Table 2. -/
   | sumApp (xs : List (ℝ × Term)) (r : Term) :
       Step (.app (.sum xs) r) (.sum (xs.map fun p => (p.1, .app p.2 r)))

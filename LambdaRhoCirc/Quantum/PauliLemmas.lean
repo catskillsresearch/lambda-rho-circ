@@ -12,8 +12,7 @@ basis projectors and the explicit eigenprojectors of Section 3.2 are
 single-qubit density matrices, and that each Pauli matrix is recovered
 from those projectors.
 
-Proposition 3.1, that the combined decomposition reconstructs an arbitrary
-density matrix, is continued after these local facts.
+Proposition 3.1 is proved in `PauliProp`, using these local facts.
 -/
 
 @[expose] public section
@@ -79,5 +78,46 @@ lemma isDensity_pauliProj_IZ (P : Pauli) (hP : P = .I ∨ P = .Z) (l : Fin 2) :
   · simpa [pauliProj, proj1] using isDensity_proj1
   · simpa [pauliProj, proj0] using isDensity_proj0
   · simpa [pauliProj, proj1] using isDensity_proj1
+
+/-- The unnormalised vector whose outer product is an `X` or `Y` eigenprojector. -/
+noncomputable def pauliKet (P : Pauli) (l : Fin 2) : Qubit 1 → ℂ
+  | i =>
+    match P, l.val, i.val with
+    | .X, 0, _ => 1
+    | .X, _, 0 => 1
+    | .X, _, _ => -1
+    | .Y, 0, 0 => 1
+    | .Y, 0, _ => Complex.I
+    | .Y, _, 0 => 1
+    | .Y, _, _ => -Complex.I
+    | _, _, _ => 0
+
+lemma pauliProj_eq_outer (P : Pauli) (hP : P = .X ∨ P = .Y) (l : Fin 2) :
+    pauliProj P l = ((((1 / 2 : ℝ) : ℂ)) • vecMulVec (pauliKet P l) (star (pauliKet P l))) := by
+  ext i j
+  rcases hP with hP | hP <;> subst hP <;> fin_cases l <;> fin_cases i <;> fin_cases j <;>
+    simp [pauliProj, pauliKet, vecMulVec_apply, Pi.star_apply] <;> ring
+
+lemma isDensity_pauliProj_XY (P : Pauli) (hP : P = .X ∨ P = .Y) (l : Fin 2) :
+    IsDensity (pauliProj P l) := by
+  have houter := pauliProj_eq_outer P hP l
+  have hpsd0 : (vecMulVec (pauliKet P l) (star (pauliKet P l))).PosSemidef :=
+    posSemidef_vecMulVec_self_star _
+  have hnn : (0 : ℂ) ≤ (((1 / 2 : ℝ) : ℂ)) :=
+    Complex.zero_le_real.mpr (by norm_num)
+  have hpsd : (pauliProj P l).PosSemidef := by
+    rw [houter]
+    exact hpsd0.smul hnn
+  refine ⟨hpsd.1, hpsd, ?_⟩
+  rcases hP with hP | hP <;> subst hP <;> fin_cases l <;>
+    simp [pauliProj, trace, diag]
+
+/-- Every explicit eigenprojector of Section 3.2 is a single-qubit density matrix. -/
+lemma isDensity_pauliProj (P : Pauli) (l : Fin 2) : IsDensity (pauliProj P l) := by
+  cases P
+  · exact isDensity_pauliProj_IZ .I (Or.inl rfl) l
+  · exact isDensity_pauliProj_XY .X (Or.inl rfl) l
+  · exact isDensity_pauliProj_XY .Y (Or.inr rfl) l
+  · exact isDensity_pauliProj_IZ .Z (Or.inr rfl) l
 
 end LambdaRhoCirc

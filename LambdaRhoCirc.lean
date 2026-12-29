@@ -6,6 +6,7 @@ public import LambdaRhoCirc.Quantum.Matrices
 public import LambdaRhoCirc.Quantum.Pauli
 public import LambdaRhoCirc.Quantum.MatrixLemmas
 public import LambdaRhoCirc.Quantum.PauliLemmas
+public import LambdaRhoCirc.Quantum.PauliProp
 public import LambdaRhoCirc.Semantics.Substitution
 public import LambdaRhoCirc.Semantics.Typing
 public import LambdaRhoCirc.Semantics.Values
