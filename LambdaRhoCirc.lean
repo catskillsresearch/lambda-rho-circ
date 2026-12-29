@@ -13,6 +13,7 @@ public import LambdaRhoCirc.Semantics.SubstitutionLemma
 public import LambdaRhoCirc.Semantics.Values
 public import LambdaRhoCirc.Semantics.Reduction
 public import LambdaRhoCirc.Semantics.SubjectReduction
+public import LambdaRhoCirc.Semantics.Denotational
 
 /-!
 # Density-matrix lambda calculus with a quantum let

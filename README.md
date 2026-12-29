@@ -61,6 +61,10 @@ Substitution and renaming are parallel maps, lifted under binders and under the 
 
 `sumApp` duplicates the argument, as in Table 2. Remark 5.2 records that this replication is why a simple decreasing measure is not obvious. Strong normalisation will follow the paper and add the projection rules of Appendix C.4.
 
+The guarded collapse stays in place. Negative coefficients are treated as arising from `let` reduction. Nested sums need a closer check than the earlier claim that flattening is unnecessary. The well-typed term `1/2 * (2 |0⟩⟨0| + (-1) |1⟩⟨1|) + 1/2 * |1⟩⟨1|` has a non-positive inner sum, while the outer combination is `|0⟩⟨0|`. Guarded collapse does not fire on the inner sum, and the outer summands are not density constants, so the term is stuck even though its denotation is a density matrix. That term uses a negative coefficient in the source. A convex source program can still produce a nested sum after `let x = ρ in ∑ p_j (f_j x)`, but if the inner coefficients are convex and each summand becomes a density matrix, the inner total is positive and collapses. A `letcase` whose branch discards its variable, applied to a signed sum of measurements, reduces to a signed combination of the branch result; when that combination is a density matrix, collapse can still fire. Progress and Adequacy wait on Soundness.
+
+The interpretation follows Section 4 over raw operators. Ground types are matrices and function types are plain functions, with pointwise sums. The environment is total and independent of the context. The denotation is the relation `Denotes θ Γ t A v`, covering every constructor. The context index is the smallest remedy for argument-type ambiguity: an untyped lookup lets a well-typed application receive two denotations. Application and tensor use one context on both sides, so the relation does not split contexts and does not use `Classical.choose`. Totality on well-typed terms is proved. Uniqueness and the semantic substitution lemma are not yet proved. Linearity, and preservation of affine combinations, are left for the next stage: they are needed for `letcaseSum` and for the positivity argument. Values that flow through variables operationally have trace one, so the relevant property there is preservation of affine combinations.
+
 ## Status
 
 | # | Result | Status |
@@ -105,6 +109,7 @@ Finished theorems will be marked Proved.
 * [`LambdaRhoCirc/Semantics/Values.lean`](LambdaRhoCirc/Semantics/Values.lean) values
 * [`LambdaRhoCirc/Semantics/Reduction.lean`](LambdaRhoCirc/Semantics/Reduction.lean) reduction
 * [`LambdaRhoCirc/Semantics/SubjectReduction.lean`](LambdaRhoCirc/Semantics/SubjectReduction.lean) Subject Reduction, Theorem 5.1
+* [`LambdaRhoCirc/Semantics/Denotational.lean`](LambdaRhoCirc/Semantics/Denotational.lean) relational denotational semantics over raw operators
 
 ## References
 
