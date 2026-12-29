@@ -46,8 +46,17 @@ Each item is a revision of the sketch toward the paper.
 
 Two further revisions follow the paper's own proofs rather than the sketch.
 
-* Combining two identical summands is included in the rewrite system because the Progress argument of Appendix C.3 uses it.
+* Combining two identical summands is included in the rewrite system because the Progress argument of Appendix C.3 uses it. Adjacent transposition is included so that equal summands can be brought together, matching the paper's commutative treatment of sums.
 * The typing rules for `U^m` and `π^m` record the side condition `m ≤ n` from the type grammar.
+* A real combination of density matrices with negative coefficients need not be positive semidefinite. The collapse lemmas therefore separate the convex case, which always yields a density matrix, from the general case, which is Hermitian and has trace one.
+
+## Representation check before the later proofs
+
+Named capture-avoiding substitution is kept for this stage. The matrix and Pauli lemmas do not depend on binding. De Bruijn indices would make the coming substitution lemma cheaper than the current named, fuel-driven substitution, and that change belongs immediately before the substitution-lemma stage. Intrinsically typed terms would make the untyped reduction relation and the open-term Progress argument harder, so the syntax stays untyped.
+
+Sequential `substList` is enough for the `let` rule, because the substituted matrices are closed. A simultaneous substitution can be added with the substitution lemma if the sequential fold becomes costly.
+
+`sumApp` duplicates the argument, as in Table 2. Remark 5.2 records that this replication is why a simple decreasing measure is not obvious. Strong normalisation will follow the paper and add the projection rules of Appendix C.4.
 
 ## Status
 
@@ -61,7 +70,8 @@ Two further revisions follow the paper's own proofs rather than the sketch.
 | 6 | Reduction, Tables 2 and 4 | Implemented |
 | 7 | Combined Pauli decomposition as a computation | Implemented |
 | 8 | Proposition 3.1, reconstruction and coefficient sum | Pending |
-| 9 | Matrix lemmas for unitary evolution, tensor, and measurement | Pending |
+| 9 | Matrix lemmas for unitary evolution, tensor, weighted sums, and measurement | Proved |
+| 9a | Pauli Hermitian matrices, computational-basis projectors, and spectral decomposition of each Pauli matrix | Proved |
 | 10 | Substitution lemma, Appendix C.1 | Pending |
 | 11 | Subject Reduction, Theorem 5.1 | Pending |
 | 12 | Progress, Theorem 5.2 | Pending |
@@ -81,6 +91,8 @@ Finished theorems will be marked Proved.
 * [`LambdaRhoCirc/Syntax/Terms.lean`](LambdaRhoCirc/Syntax/Terms.lean) terms
 * [`LambdaRhoCirc/Quantum/Matrices.lean`](LambdaRhoCirc/Quantum/Matrices.lean) density matrices and quantum operations
 * [`LambdaRhoCirc/Quantum/Pauli.lean`](LambdaRhoCirc/Quantum/Pauli.lean) Pauli decomposition used by `let`
+* [`LambdaRhoCirc/Quantum/MatrixLemmas.lean`](LambdaRhoCirc/Quantum/MatrixLemmas.lean) density preservation for the matrix rewrite rules
+* [`LambdaRhoCirc/Quantum/PauliLemmas.lean`](LambdaRhoCirc/Quantum/PauliLemmas.lean) Pauli spectral facts started for Proposition 3.1
 * [`LambdaRhoCirc/Semantics/Substitution.lean`](LambdaRhoCirc/Semantics/Substitution.lean) substitution
 * [`LambdaRhoCirc/Semantics/Typing.lean`](LambdaRhoCirc/Semantics/Typing.lean) affine typing
 * [`LambdaRhoCirc/Semantics/Values.lean`](LambdaRhoCirc/Semantics/Values.lean) values

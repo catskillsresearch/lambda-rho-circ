@@ -135,8 +135,10 @@ noncomputable def postMeas {n : Nat} (π ρ : Op n) : Op n :=
   if p = 0 then maximallyMixed n
   else ((p : ℂ)⁻¹) • (π * ρ * π.conjTranspose)
 
-/-- Weighted sum of matrices, used by the collapse rule `∑ p_i ρ_i → ρ'`. -/
+/-- Weighted sum of matrices, used by the collapse rule `∑ p_i ρ_i → ρ'`.
+The list sum is the same operator as the fold, and is the form used in the
+matrix lemmas. -/
 noncomputable def weightedSum {n : Nat} (xs : List (ℝ × Op n)) : Op n :=
-  xs.foldl (fun acc (p, ρ) => acc + (p : ℂ) • ρ) 0
+  (xs.map fun p => (p.1 : ℂ) • p.2).sum
 
 end LambdaRhoCirc
