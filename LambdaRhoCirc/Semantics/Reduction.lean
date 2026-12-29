@@ -20,6 +20,16 @@ the observation that a sum of identical terms reduces to that term (the
 latter is already in Table 2). Combining equal summands is recorded as a
 revision needed to match the paper's Progress proof.
 
+The paper treats sums as associative and commutative. Adjacent transposition
+is included so that equal summands can be brought together and merged.
+Without it, a list such as `p·t + q·s + r·t` would be stuck even though two
+summands are identical.
+
+The rule `sumApp` duplicates the argument `r`, as in Table 2. Remark 5.2
+notes that this replication is why a simple decreasing measure is not
+obvious. Strong normalisation will follow the paper and extend reduction
+with the projection rules of Appendix C.4, rather than changing `sumApp`.
+
 When a Born probability vanishes, the post-measurement matrix in the paper
 is undefined. The corresponding coefficient is then zero, so the branch is
 filled with the maximally mixed state.
@@ -48,10 +58,16 @@ inductive Step : Term → Term → Prop where
   /-- Collapse of a linear combination of identical terms, Table 2. -/
   | sumSame (p : ℝ) (t : Term) (ps : List ℝ) :
       Step (.sum ((p, t) :: ps.map fun q => (q, t))) t
-  /-- Combine two identical summands. This rule is used in the Progress
-  argument of Appendix C.3. -/
-  | sumMerge (p q : ℝ) (t : Term) (rest : List (ℝ × Term)) :
-      Step (.sum ((p, t) :: (q, t) :: rest)) (.sum ((p + q, t) :: rest))
+  /-- Combine two adjacent identical summands. This rule is used in the
+  Progress argument of Appendix C.3. The prefix lets the rule apply at any
+  adjacent position. -/
+  | sumMerge (pref suff : List (ℝ × Term)) (p q : ℝ) (t : Term) :
+      Step (.sum (pref ++ (p, t) :: (q, t) :: suff))
+        (.sum (pref ++ (p + q, t) :: suff))
+  /-- Adjacent transposition of summands. The paper treats `∑` as
+  commutative, so this implements that quotient on lists. -/
+  | sumSwap (pref suff : List (ℝ × Term)) (a b : ℝ × Term) :
+      Step (.sum (pref ++ a :: b :: suff)) (.sum (pref ++ b :: a :: suff))
   /-- Distributivity of application over a linear combination, Table 2. -/
   | sumApp (xs : List (ℝ × Term)) (r : Term) :
       Step (.app (.sum xs) r) (.sum (xs.map fun p => (p.1, .app p.2 r)))
