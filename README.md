@@ -49,7 +49,7 @@ Two further revisions follow the paper's own proofs rather than the sketch.
 
 * Combining two identical summands is included in the rewrite system because the Progress argument of Appendix C.3 uses it. The merge applies at arbitrary positions, matching the paper's commutative treatment of sums. Adjacent transposition is not a rewrite rule, because swapping two summands twice is a loop and would defeat strong normalisation.
 * The typing rules for `U^m` and `π^m` record the side condition `m ≤ n` from the type grammar.
-* A real combination of density matrices with negative coefficients need not be positive semidefinite. The collapse lemmas therefore separate the convex case, which always yields a density matrix, from the general case, which is Hermitian and has trace one.
+* A real combination of density matrices with negative coefficients need not be positive semidefinite. Appendix C.2 treats the collapse `∑ p_i ρ_i → ρ'` by rule `ax_ρ`, which requires `ρ'` to be a density matrix. The collapse rule therefore fires only when the weighted sum is a density matrix. A convex combination always satisfies that side condition. A well-typed sum of density matrices whose weighted sum is not positive semidefinite does not collapse; Progress will have to account for that normal form.
 
 ## Representation check before the later proofs
 
@@ -78,7 +78,7 @@ Substitution and renaming are parallel maps, lifted under binders and under the 
 | 11 | Matrix lemmas for unitary evolution, tensor, weighted sums, and measurement | Proved |
 | 12 | Pauli Hermitian matrices, all eigenprojectors, and spectral decomposition of each Pauli matrix | Proved |
 | 13 | Substitution lemma, Appendix C.1 | Proved |
-| 14 | Subject Reduction, Theorem 5.1 | Pending |
+| 14 | Subject Reduction, Theorem 5.1 | Proved |
 | 15 | Progress, Theorem 5.2 | Pending |
 | 16 | Strong Normalisation, Theorem 5.3 | Pending |
 | 17 | Denotational semantics, Section 4 | Pending |
@@ -104,6 +104,7 @@ Finished theorems will be marked Proved.
 * [`LambdaRhoCirc/Semantics/SubstitutionLemma.lean`](LambdaRhoCirc/Semantics/SubstitutionLemma.lean) renaming and substitution lemmas
 * [`LambdaRhoCirc/Semantics/Values.lean`](LambdaRhoCirc/Semantics/Values.lean) values
 * [`LambdaRhoCirc/Semantics/Reduction.lean`](LambdaRhoCirc/Semantics/Reduction.lean) reduction
+* [`LambdaRhoCirc/Semantics/SubjectReduction.lean`](LambdaRhoCirc/Semantics/SubjectReduction.lean) Subject Reduction, Theorem 5.1
 
 ## References
 
