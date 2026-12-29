@@ -12,8 +12,7 @@ basis projectors and the explicit eigenprojectors of Section 3.2 are
 single-qubit density matrices, and that each Pauli matrix is recovered
 from those projectors.
 
-Proposition 3.1, that the combined decomposition reconstructs an arbitrary
-density matrix, is continued after these local facts.
+Proposition 3.1 is proved in `PauliProp`, using these local facts.
 -/
 
 @[expose] public section

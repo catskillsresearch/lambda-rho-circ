@@ -1,5 +1,7 @@
 module
 
+public import Mathlib.Data.Fintype.Pi
+public import Mathlib.Data.Finset.Dedup
 public import LambdaRhoCirc.Quantum.Matrices
 
 /-!
@@ -10,10 +12,10 @@ arXiv:2608.29380: the Pauli operator basis (Definition 3.1), the spectral
 decomposition of each Pauli matrix (Section 3.2), and the combined
 decomposition of Proposition 3.1.
 
-The `let` rewrite rule of Table 4 needs this decomposition. Proposition 3.1
-itself, that the combination reconstructs `ρ` and that the coefficients sum
-to one, is left for a later stage. No axiom is introduced: the rewrite rule
-uses the explicit list computed here.
+The `let` rewrite rule of Table 4 needs this decomposition. The proofs that
+the combination reconstructs a Hermitian matrix and that the coefficients
+sum to one are in `PauliProp`. No axiom is introduced: the rewrite rule uses
+the explicit list computed here.
 -/
 
 @[expose] public section
@@ -27,6 +29,11 @@ namespace LambdaRhoCirc
 inductive Pauli where
   | I | X | Y | Z
   deriving DecidableEq, Repr
+
+/-- The Pauli labels form a finite type, so strings `Fin n → Pauli` can be summed. -/
+instance : Fintype Pauli where
+  elems := {.I, .X, .Y, .Z}
+  complete := fun x => by cases x <;> simp
 
 /-- Single-qubit Pauli matrices, Section 3.1. -/
 noncomputable def pauliMat : Pauli → Op 1
@@ -127,16 +134,44 @@ structure CombinedTerm (n : Nat) where
   factors : List (Op 1)
   length_eq : factors.length = n
 
+/-- Cast an `(1+n)`-qubit operator to an `(n+1)`-qubit operator. -/
+def castSuccOp (n : Nat) (A : Op (1 + n)) : Op (n + 1) :=
+  castOp (Nat.add_comm 1 n) A
+
+/-- Tensor product of a `Fin n`-indexed family of single-qubit operators.
+The leading qubit occupies the high bits, matching `prodIndexEquiv`. -/
+noncomputable def kronFun : (n : Nat) → (Fin n → Op 1) → Op n
+  | 0, _ => (1 : Op 0)
+  | n + 1, f =>
+      castSuccOp n (kronOp (f 0) (kronFun n fun i => f i.succ))
+
+/-- Pauli string `P_{s 0} ⊗ ⋯ ⊗ P_{s (n-1)}` as an `n`-qubit operator. -/
+noncomputable def pauliStringOp (n : Nat) (s : Fin n → Pauli) : Op n :=
+  kronFun n fun k => pauliMat (s k)
+
+/-- Tensor product of the eigenprojectors selected by a Pauli string and a
+choice function. -/
+noncomputable def projStringOp (n : Nat) (s : Fin n → Pauli) (ls : Fin n → Fin 2) :
+    Op n :=
+  kronFun n fun k => pauliProj (s k) (ls k)
+
+/-- Product of the selected Pauli eigenvalues. -/
+noncomputable def eigProdFun (n : Nat) (s : Fin n → Pauli) (ls : Fin n → Fin 2) : ℝ :=
+  ∏ k : Fin n, pauliEig (s k) (ls k)
+
+/-- The single-qubit factors of one combined-decomposition summand. -/
+noncomputable def combinedFactors (n : Nat) (s : Fin n → Pauli) (ls : Fin n → Fin 2) :
+    List (Op 1) :=
+  List.ofFn fun k => pauliProj (s k) (ls k)
+
 /-- Combined decomposition of Proposition 3.1, as an explicit list of
-`4^n * 2^n` terms (including those with coefficient zero). -/
+`4^n * 2^n` terms (including those with coefficient zero). Strings and
+choice vectors are the functions `Fin n → Pauli` and `Fin n → Fin 2`. -/
 noncomputable def combinedDecomposition (n : Nat) (ρ : Op n) :
     List (ℝ × List (Op 1)) :=
-  (pauliStrings n).flatMap fun s =>
-    let P := pauliStringOpN n s
-    let α := pauliCoeff P ρ
-    (choiceVectors n).map fun ls =>
-      let factors := List.zipWith pauliProj s ls
-      let eigProd := (List.zipWith pauliEig s ls).foldl (· * ·) 1
-      (α * eigProd, factors)
+  (Finset.univ : Finset (Fin n → Pauli)).toList.flatMap fun s =>
+    (Finset.univ : Finset (Fin n → Fin 2)).toList.map fun ls =>
+      let α := pauliCoeff (pauliStringOp n s) ρ
+      (α * eigProdFun n s ls, combinedFactors n s ls)
 
 end LambdaRhoCirc
