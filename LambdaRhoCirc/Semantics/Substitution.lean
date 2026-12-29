@@ -3,12 +3,12 @@ module
 public import LambdaRhoCirc.Syntax.Terms
 
 /-!
-# De Bruijn substitution
+# De Bruijn renaming and substitution
 
 The paper writes `t[r/x]` for capture-avoiding substitution
-(arXiv:2608.29380, Section 2.2). With de Bruijn indices the same operation
-is index substitution: free indices at or above the substitution point are
-shifted, and the substituted term is lifted under binders.
+(arXiv:2608.29380, Section 2.2). With de Bruijn indices, renaming and
+substitution are parallel maps on indices, lifted under binders. A `qlet`
+with `n` bound variables lifts the map under those `n` binders at once.
 
 The `let` and `letcase^∘` rules substitute closed density-matrix constants.
 Those terms have no free indices, so lifting leaves them unchanged.
@@ -19,80 +19,94 @@ Those terms have no free indices, so lifting leaves them unchanged.
 namespace LambdaRhoCirc
 namespace Term
 
+/-- Lift a renaming under one binder. Index `0` stays `0`. -/
+def liftRen (ρ : Nat → Nat) : Nat → Nat
+  | 0 => 0
+  | i + 1 => ρ i + 1
+
+/-- Lift a renaming under `n` binders. -/
+def liftRenN : Nat → (Nat → Nat) → Nat → Nat
+  | 0, ρ => ρ
+  | n + 1, ρ => liftRen (liftRenN n ρ)
+
 mutual
-  /-- Raise free indices that are at least `cutoff` by `d`. -/
-  def shift (d cutoff : Nat) : Term → Term
-    | var i => if i < cutoff then var i else var (i + d)
-    | lam body => lam (shift d (cutoff + 1) body)
-    | app fn arg => app (shift d cutoff fn) (shift d cutoff arg)
-    | dens n ρ => dens n ρ
-    | unitary m U t => unitary m U (shift d cutoff t)
-    | meas m t => meas m (shift d cutoff t)
-    | tensor t r => tensor (shift d cutoff t) (shift d cutoff r)
-    | sum xs => sum (shiftSum d cutoff xs)
+  /-- Apply a parallel renaming. -/
+  def rename (ρ : Nat → Nat) : Term → Term
+    | var i => var (ρ i)
+    | lam body => lam (rename (liftRen ρ) body)
+    | app fn arg => app (rename ρ fn) (rename ρ arg)
+    | dens n ρm => dens n ρm
+    | unitary m U t => unitary m U (rename ρ t)
+    | meas m t => meas m (rename ρ t)
+    | tensor t r => tensor (rename ρ t) (rename ρ r)
+    | sum xs => sum (renameSum ρ xs)
     | letcase m scrut branches =>
-        letcase m (shift d cutoff scrut) (shiftList d (cutoff + 1) branches)
+        letcase m (rename ρ scrut) (renameList (liftRen ρ) branches)
     | qlet n src body =>
-        qlet n (shift d cutoff src) (shift d (cutoff + n) body)
+        qlet n (rename ρ src) (rename (liftRenN n ρ) body)
 
-  /-- Shift every term in a list. -/
-  def shiftList (d cutoff : Nat) : List Term → List Term
+  /-- Rename every term in a list. -/
+  def renameList (ρ : Nat → Nat) : List Term → List Term
     | [] => []
-    | t :: ts => shift d cutoff t :: shiftList d cutoff ts
+    | t :: ts => rename ρ t :: renameList ρ ts
 
-  /-- Shift every term in a linear combination. -/
-  def shiftSum (d cutoff : Nat) : List (ℝ × Term) → List (ℝ × Term)
+  /-- Rename every term in a linear combination. -/
+  def renameSum (ρ : Nat → Nat) : List (ℝ × Term) → List (ℝ × Term)
     | [] => []
-    | p :: ps => (p.1, shift d cutoff p.2) :: shiftSum d cutoff ps
+    | p :: ps => (p.1, rename ρ p.2) :: renameSum ρ ps
 end
 
 /-- Lift a term under one binder. -/
 def lift (t : Term) : Term :=
-  shift 1 0 t
+  rename Nat.succ t
+
+/-- Lift a parallel substitution under one binder. Index `0` becomes the
+new bound variable, and every other image is lifted. -/
+def liftSubst (σ : Nat → Term) : Nat → Term
+  | 0 => var 0
+  | i + 1 => lift (σ i)
+
+/-- Lift a parallel substitution under `n` binders. -/
+def liftSubstN : Nat → (Nat → Term) → Nat → Term
+  | 0, σ => σ
+  | n + 1, σ => liftSubst (liftSubstN n σ)
 
 mutual
-  /-- Substitute `s` for the variable of index `k`. Indices above `k` are
-  decreased by one, and `s` is lifted by `k` so that its own free indices
-  remain free. -/
-  def subst (k : Nat) (s : Term) : Term → Term
-    | var i =>
-        if i < k then var i
-        else if i = k then shift k 0 s
-        else var (i - 1)
-    | lam body => lam (subst (k + 1) s body)
-    | app fn arg => app (subst k s fn) (subst k s arg)
+  /-- Apply a parallel substitution. -/
+  def subst (σ : Nat → Term) : Term → Term
+    | var i => σ i
+    | lam body => lam (subst (liftSubst σ) body)
+    | app fn arg => app (subst σ fn) (subst σ arg)
     | dens n ρ => dens n ρ
-    | unitary m U t => unitary m U (subst k s t)
-    | meas m t => meas m (subst k s t)
-    | tensor t r => tensor (subst k s t) (subst k s r)
-    | sum xs => sum (substSum k s xs)
+    | unitary m U t => unitary m U (subst σ t)
+    | meas m t => meas m (subst σ t)
+    | tensor t r => tensor (subst σ t) (subst σ r)
+    | sum xs => sum (substSum σ xs)
     | letcase m scrut branches =>
-        letcase m (subst k s scrut) (substList (k + 1) s branches)
+        letcase m (subst σ scrut) (substList (liftSubst σ) branches)
     | qlet n src body =>
-        qlet n (subst k s src) (subst (k + n) s body)
+        qlet n (subst σ src) (subst (liftSubstN n σ) body)
 
   /-- Substitute in every term of a list. -/
-  def substList (k : Nat) (s : Term) : List Term → List Term
+  def substList (σ : Nat → Term) : List Term → List Term
     | [] => []
-    | t :: ts => subst k s t :: substList k s ts
+    | t :: ts => subst σ t :: substList σ ts
 
   /-- Substitute in every term of a linear combination. -/
-  def substSum (k : Nat) (s : Term) : List (ℝ × Term) → List (ℝ × Term)
+  def substSum (σ : Nat → Term) : List (ℝ × Term) → List (ℝ × Term)
     | [] => []
-    | p :: ps => (p.1, subst k s p.2) :: substSum k s ps
+    | p :: ps => (p.1, subst σ p.2) :: substSum σ ps
 end
 
-/-- Substitute `s` for index `0`, then drop that binder. -/
-def subst0 (s t : Term) : Term :=
-  subst 0 s t
+/-- Substitute `r` for index `0` and decrease every higher index by one. -/
+def subst0 (r : Term) : Nat → Term
+  | 0 => r
+  | i + 1 => var i
 
-/-- Substitute closed terms for indices `0, …, rs.length - 1`. After each
-substitution the next bound index becomes `0`. This is the simultaneous
-substitution used by the `let` rule when every substituted term is a closed
-density matrix. -/
-def substMany : List Term → Term → Term
-  | [], t => t
-  | r :: rs, t => substMany rs (subst0 r t)
+/-- Substitute the terms of `rs` for indices `0, …, rs.length - 1`, and
+decrease every higher index by `rs.length`. -/
+def substMany (rs : List Term) (i : Nat) : Term :=
+  if h : i < rs.length then rs[i] else var (i - rs.length)
 
 end Term
 end LambdaRhoCirc

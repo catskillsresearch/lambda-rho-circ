@@ -22,7 +22,7 @@ mutual
     | sum {xs : List (ℝ × Term)} :
         xs ≠ [] →
         (∀ p ∈ xs, HatValue p.2) →
-        (∀ p ∈ xs, ∀ q ∈ xs, p.2 = q.2 → p = q) →
+        (xs.map Prod.snd).Nodup →
         HatValue (.sum xs)
 
   /-- Values `v := ŵ | ρ^n` of Definition 2.2. -/

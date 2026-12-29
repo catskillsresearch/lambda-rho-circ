@@ -47,7 +47,7 @@ namespace LambdaRhoCirc
 inductive Step : Term → Term → Prop where
   /-- Beta rule of Table 2: `(λ.t) r → t[r/x]`. -/
   | beta (t r : Term) :
-      Step (.app (.lam t) r) (Term.subst0 r t)
+      Step (.app (.lam t) r) (Term.subst (Term.subst0 r) t)
   /-- Unitary rule of Table 2: `U^m ρ^n → ρ'^n` with `ρ' = Ū ρ Ū†`. -/
   | unitaryDens {m n : Nat} (h : m ≤ n) (U : Op m) (ρ : Op n) :
       Step (.unitary m U (.dens n ρ))
@@ -81,7 +81,8 @@ inductive Step : Term → Term → Prop where
           let π := padRight h (basisProj m i)
           let p := bornProb π ρ
           let ρi := postMeas π ρ
-          (p, Term.subst0 (.dens n ρi) (branches.getD i.val (.dens n ρi)))))
+          (p, Term.subst (Term.subst0 (.dens n ρi))
+            (branches.getD i.val (.dens n ρi)))))
   /-- Distributivity of `letcase^∘` over a linear combination of hat-values,
   Table 2. -/
   | letcaseSum (m : Nat) (xs : List (ℝ × Term))
@@ -93,7 +94,7 @@ inductive Step : Term → Term → Prop where
   | qletDens (n : Nat) (ρ : Op n) (body : Term) :
       Step (.qlet n (.dens n ρ) body)
         (.sum ((combinedDecomposition n ρ).map fun p =>
-          (p.1, Term.substMany (p.2.map fun σ => .dens 1 σ) body)))
+          (p.1, Term.subst (Term.substMany (p.2.map fun σ => .dens 1 σ)) body)))
   /-- Congruence in the function position, Table 2. -/
   | appL {t t' r : Term} : Step t t' → Step (.app t r) (.app t' r)
   /-- Congruence in the argument position, Table 2. -/
