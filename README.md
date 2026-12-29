@@ -61,6 +61,10 @@ Substitution and renaming are parallel maps, lifted under binders and under the 
 
 `sumApp` duplicates the argument, as in Table 2. Remark 5.2 records that this replication is why a simple decreasing measure is not obvious. Strong normalisation will follow the paper and add the projection rules of Appendix C.4.
 
+The guarded collapse stays in place. Negative coefficients are treated as arising from `let` reduction. A `let` body is affine, so the combination produced by the rule should denote a density matrix once the semantics is available; Soundness can then justify the collapse. Nested sums do not need a flattening rule: `sumAt` reduces an inner sum, and a closed inner sum of type `n` whose denotation is a density matrix collapses when its syntactic weighted sum is that matrix. `sumApp` and `letcase^∘` over a sum can copy negative weights into a new combination; those combinations are handled by the same denotation argument. Progress and Adequacy wait on Soundness.
+
+The interpretation follows Section 4, but over raw operators rather than density matrices and completely positive maps. Negative coefficients can leave the density-matrix cone, and a real combination of completely positive maps need not be completely positive. Ground types are interpreted as the full matrix space. A function type is interpreted as a function space with pointwise real combinations. The remaining obligations for this interpretation are linearity of denoted functions and the semantic substitution lemma.
+
 ## Status
 
 | # | Result | Status |
@@ -81,7 +85,7 @@ Substitution and renaming are parallel maps, lifted under binders and under the 
 | 14 | Subject Reduction, Theorem 5.1 | Proved |
 | 15 | Progress, Theorem 5.2 | Pending |
 | 16 | Strong Normalisation, Theorem 5.3 | Pending |
-| 17 | Denotational semantics, Section 4 | Pending |
+| 17 | Denotational semantics, Section 4 | Implemented |
 | 18 | Soundness, Theorem 5.4 | Pending |
 | 19 | Adequacy, Theorem 5.5 | Pending |
 | 20 | Discard as partial trace, Proposition 5.1 | Pending |
@@ -105,6 +109,7 @@ Finished theorems will be marked Proved.
 * [`LambdaRhoCirc/Semantics/Values.lean`](LambdaRhoCirc/Semantics/Values.lean) values
 * [`LambdaRhoCirc/Semantics/Reduction.lean`](LambdaRhoCirc/Semantics/Reduction.lean) reduction
 * [`LambdaRhoCirc/Semantics/SubjectReduction.lean`](LambdaRhoCirc/Semantics/SubjectReduction.lean) Subject Reduction, Theorem 5.1
+* [`LambdaRhoCirc/Semantics/Denotational.lean`](LambdaRhoCirc/Semantics/Denotational.lean) denotational semantics over raw operators
 
 ## References
 
