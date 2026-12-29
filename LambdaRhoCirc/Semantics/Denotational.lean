@@ -8,33 +8,37 @@ public import LambdaRhoCirc.Semantics.Typing
 /-!
 # Denotational semantics
 
-Section 4 of arXiv:2608.29380 interprets ground types by density matrices
-and function types by completely positive maps. Negative coefficients take
-combinations outside those cones, so every type is interpreted here by a
-full matrix space.
+Section 4 of arXiv:2608.29380 interprets `n` and `(m, n)` as density
+matrices and `A ⊸ B` as completely positive maps. Section 3.4 allows
+negative coefficients, so a well-typed combination need not stay inside
+those cones. Ground types are interpreted here as the full matrix space
+`Op n`. A function type is interpreted as the set of all functions
+`Sem A → Sem B`, with addition and real scaling defined pointwise.
 
-The Hilbert dimension of a type is `dim n = dim (m, n) = 2^n` and
-`dim (A ⊸ B) = dim A * dim B`. The product is the dimension of the Choi
-space: a linear map from operators of size `dim A` to operators of size
-`dim B` is a matrix on the tensor of the input and output spaces. A value
-of type `A` is a `dim A × dim A` matrix. Sums of values are matrix sums.
+The environment is total and independent of the typing context:
+`Env := Nat → (A : Ty) → Sem A`. A typed `cons` writes the bound value at
+the binder type. The clauses follow Section 4. Measurement uses the sum of
+conjugated padded projectors. `letcase^∘` uses the same `postMeas` as the
+rewrite rule, so a vanishing Born weight fills the branch with the
+maximally mixed state; the surrounding coefficient is then zero.
+`let` uses the combined decomposition of Proposition 3.1.
 
-A term in a finite context of length `k` denotes one matrix on the tensor
-of the context spaces and the output space. An unused context variable
-contributes the identity factor, the Choi form of the trace. Thus
-`λx. ρ` denotes `σ ↦ tr(σ) ρ`, which is linear, and discarding a variable
-is a partial trace.
+The interpretation is the relation `Denotes θ Γ t A v`. The context index
+is the smallest remedy for argument-type ambiguity. With an untyped
+lookup, a variable denotes at every type, a lambda may denote at an arrow
+type whose domain is not the binder type, and a well-typed application
+can then receive two denotations. Reading each variable at the type
+recorded in the context removes that ambiguity. Application and tensor
+use the same environment and the same context on both sides, so the
+relation does not split contexts and does not use `Classical.choose`.
+Totality on well-typed terms is proved. Uniqueness and the semantic
+substitution lemma are not yet proved.
 
-`letcase^∘` is interpreted by `∑ i, F_i (π_i ρ π_i†)`, and `let` by
-contracting the body with the source matrix. Both formulas are total.
-
-The denotation is relational, `Denotes k Γ t A M`, so intermediate types
-and splits are part of the derivation rather than chosen by
-`Classical.choose`. The constructors currently cover variables, density
-constants, abstraction, application, and sums. The matrix assembled for a
-variable and for an application is a dimension-correct Choi contraction;
-the slot-sensitive placement of the identity map, uniqueness, and the
-semantic substitution lemma are not yet proved.
+Linearity of the interpretation, and preservation of affine combinations,
+are left for the next stage. They are the ingredients of `letcaseSum` and
+of the positivity argument. Every value that flows through a variable
+operationally has trace one, so the property needed there is preservation
+of affine combinations.
 -/
 
 @[expose] public section
@@ -44,197 +48,389 @@ open scoped Kronecker
 
 namespace LambdaRhoCirc
 
-/-- Tail of a functional context. -/
-def Ctx.tail (Γ : Ctx) : Ctx := fun i => Γ (i + 1)
+/-- Semantic domains. Ground types are raw operators. Function types are
+plain functions. -/
+@[reducible] def Sem : Ty → Type
+  | .dens n => Op n
+  | .meas _ n => Op n
+  | .lolli A B => Sem A → Sem B
 
-/-- Hilbert dimension of the matrix space interpreting a type. -/
-def tyDim : Ty → Nat
-  | .dens n => 2 ^ n
-  | .meas _ n => 2 ^ n
-  | .lolli A B => tyDim A * tyDim B
+/-- Zero of a semantic domain. -/
+def semZero : (A : Ty) → Sem A
+  | .dens n => (0 : Op n)
+  | .meas _ n => (0 : Op n)
+  | .lolli _ B => fun _ => semZero B
 
-lemma tyDim_pos (A : Ty) : 0 < tyDim A := by
-  induction A with
-  | dens n => exact Nat.pow_pos (by decide : 0 < 2)
-  | meas _ n => exact Nat.pow_pos (by decide : 0 < 2)
-  | lolli A B ihA ihB => exact Nat.mul_pos ihA ihB
+/-- Addition of semantic values. -/
+def semAdd : (A : Ty) → Sem A → Sem A → Sem A
+  | .dens _, ρ, σ => (ρ + σ : Op _)
+  | .meas _ n, ρ, σ => (ρ + σ : Op n)
+  | .lolli _ B, f, g => fun x => semAdd B (f x) (g x)
 
-/-- Dimension of one context slot. An unused slot has dimension 1. -/
-def slotDim : Option Ty → Nat
-  | none => 1
-  | some A => tyDim A
+/-- Real scaling of a semantic value. -/
+noncomputable def semSmul : (A : Ty) → ℝ → Sem A → Sem A
+  | .dens _, c, ρ => ((c : ℂ) • ρ : Op _)
+  | .meas _ n, c, ρ => ((c : ℂ) • ρ : Op n)
+  | .lolli _ B, c, f => fun x => semSmul B c (f x)
 
-lemma slotDim_pos (a : Option Ty) : 0 < slotDim a := by
-  cases a with
-  | none => exact Nat.one_pos
-  | some A => exact tyDim_pos A
+/-- Fold a real linear combination in a semantic domain. -/
+noncomputable def semSum (A : Ty) : List (ℝ × Sem A) → Sem A
+  | [] => semZero A
+  | p :: ps => semAdd A (semSmul A p.1 p.2) (semSum A ps)
 
-/-- Dimension of the tensor of slots `0, …, k-1`. Slot `0` is the leftmost
-factor. -/
-def ctxDim (Γ : Ctx) : Nat → Nat
-  | 0 => 1
-  | k + 1 => slotDim (Γ 0) * ctxDim (Ctx.tail Γ) k
+/-- Total environment, independent of any typing context. -/
+def Env := Nat → (A : Ty) → Sem A
 
-lemma ctxDim_pos (Γ : Ctx) (k : Nat) : 0 < ctxDim Γ k := by
-  induction k generalizing Γ with
-  | zero => exact Nat.one_pos
-  | succ k ih => exact Nat.mul_pos (slotDim_pos _) (ih _)
+/-- Transport a semantic value along an equality of types. -/
+def semCast {A B : Ty} (h : A = B) (v : Sem A) : Sem B :=
+  h ▸ v
 
-/-- Matrices of a fixed dimension, used for every semantic value. -/
-abbrev SqMat (d : Nat) := Matrix (Fin d) (Fin d) ℂ
+/-- Write `v` at index `0` and type `A`, and shift every other slot. -/
+def Env.cons (θ : Env) {A : Ty} (v : Sem A) : Env
+  | 0, B => if h : B = A then semCast h.symm v else θ 0 B
+  | i + 1, B => θ i B
 
-lemma div_lt_mul {d e : Nat} (_he : 0 < e) (p : Fin (d * e)) : p.val / e < d :=
-  Nat.div_lt_of_lt_mul (by simp [Nat.mul_comm, p.isLt])
+@[simp] lemma Env.cons_zero_eq (θ : Env) {A : Ty} (v : Sem A) :
+    θ.cons v 0 A = v := by
+  simp [Env.cons, semCast]
 
-/-- Kronecker product as a square matrix of dimension `d * e`. When `e = 0`
-the matrix is empty. -/
-noncomputable def kronMat {d e : Nat} (A : SqMat d) (B : SqMat e) : SqMat (d * e) :=
-  if he : 0 < e then
-    fun p q =>
-      A ⟨p.val / e, div_lt_mul he p⟩ ⟨q.val / e, div_lt_mul he q⟩ *
-      B ⟨p.val % e, Nat.mod_lt _ he⟩ ⟨q.val % e, Nat.mod_lt _ he⟩
-  else
-    0
+@[simp] lemma Env.cons_succ (θ : Env) {A : Ty} (v : Sem A) (i : Nat) (B : Ty) :
+    θ.cons v (i + 1) B = θ i B :=
+  rfl
 
-/-- Choi matrix of the identity map. Indices are `(input, output)`. -/
-noncomputable def choiId (d : Nat) : SqMat (d * d) :=
-  if _hd : 0 < d then
-    fun p q =>
-      let pin := p.val / d
-      let pout := p.val % d
-      let qin := q.val / d
-      let qout := q.val % d
-      if pin = qin ∧ pout = qout ∧ pin = pout then (1 : ℂ) else 0
-  else
-    0
+/-- Extend `θ` by `n` innermost one-qubit values. Index `0` receives the
+first factor. -/
+def Env.consN (θ : Env) : (n : Nat) → (Fin n → Op 1) → Env
+  | 0, _ => θ
+  | n + 1, vs => (θ.consN n fun i => vs i.succ).cons (A := .dens 1) (vs 0)
 
-/-- Contract a Choi matrix with an input operator. -/
-noncomputable def choiApply {dIn dOut : Nat} (_hIn : 0 < dIn) (_hOut : 0 < dOut)
-    (J : SqMat (dIn * dOut)) (ρ : SqMat dIn) : SqMat dOut :=
-  fun o o' =>
-    ∑ i : Fin dIn, ∑ j : Fin dIn,
-      ρ j i *
-        J ⟨i.val * dOut + o.val, by
-            have hi : i.val < dIn := i.isLt
-            have ho : o.val < dOut := o.isLt
-            have : i.val * dOut + o.val < i.val * dOut + dOut :=
-              Nat.add_lt_add_left ho _
-            have : i.val * dOut + dOut = (i.val + 1) * dOut := by
-              rw [Nat.add_mul, Nat.one_mul]
-            have : (i.val + 1) * dOut ≤ dIn * dOut :=
-              Nat.mul_le_mul_right _ (Nat.succ_le_of_lt hi)
-            omega⟩
-        ⟨j.val * dOut + o'.val, by
-            have hj : j.val < dIn := j.isLt
-            have ho : o'.val < dOut := o'.isLt
-            have : j.val * dOut + o'.val < j.val * dOut + dOut :=
-              Nat.add_lt_add_left ho _
-            have : j.val * dOut + dOut = (j.val + 1) * dOut := by
-              rw [Nat.add_mul, Nat.one_mul]
-            have : (j.val + 1) * dOut ≤ dIn * dOut :=
-              Nat.mul_le_mul_right _ (Nat.succ_le_of_lt hj)
-            omega⟩
+lemma Env.consN_agree {θ θ' : Env} {Γ : Ctx} {n : Nat} {vs : Fin n → Op 1}
+    (hag : ∀ i B, Γ i = some B → θ i B = θ' i B) :
+    ∀ i B, Ctx.consN n (some (.dens 1)) Γ i = some B →
+      θ.consN n vs i B = θ'.consN n vs i B := by
+  induction n with
+  | zero =>
+      intro i B hB
+      exact hag i B hB
+  | succ n ih =>
+      intro i B hB
+      cases i with
+      | zero =>
+          simp [Ctx.consN, Ctx.cons_zero] at hB
+          subst hB
+          simp [Env.consN, Env.cons]
+      | succ i =>
+          simp [Ctx.consN, Ctx.cons_succ] at hB
+          simpa [Env.consN, Env.cons_succ] using
+            ih (vs := fun j => vs j.succ) i B hB
 
-/-- Identity matrix on the context space, the Choi form of tracing out
-every context variable and returning the scalar 1. -/
-noncomputable def ctxTrace (Γ : Ctx) (k : Nat) : SqMat (ctxDim Γ k) :=
-  1
+/-- Read the factors of a combined-decomposition summand. -/
+def factorsFun (n : Nat) (fs : List (Op 1)) (h : fs.length = n) : Fin n → Op 1 :=
+  fun i => fs.get ⟨i.1, by simp [h]⟩
 
+/-- Padded computational-basis projector. When `m ≤ n` this is the
+overline notation of the paper. The typing rules record `m ≤ n`, but a
+context may mention an ill-formed measurement type, so the projector is
+total. -/
+noncomputable def padProj (m n : Nat) (i : Fin (2 ^ m)) : Op n :=
+  if h : m ≤ n then padRight h (basisProj m i) else 0
 
-/-- A context of length `k` ignores every later slot. -/
-def CtxSupported (Γ : Ctx) (k : Nat) : Prop :=
-  ∀ i, k ≤ i → Γ i = none
+/-- Measurement as the sum of the conjugated padded projectors. -/
+noncomputable def measureOp {m n : Nat} (h : m ≤ n) (ρ : Op n) : Op n :=
+  ∑ i : Qubit m,
+    let π := padRight h (basisProj m i)
+    π * ρ * π.conjTranspose
 
-noncomputable def reindexOp (n : Nat) (ρ : Op n) : SqMat (tyDim (.dens n)) :=
-  fun p q =>
-    ρ ⟨p.val, by simpa [tyDim] using p.isLt⟩
-      ⟨q.val, by simpa [tyDim] using q.isLt⟩
+/-- Weighted combination of `letcase^∘` branches. The post-measurement
+matrix is the one used by the rewrite rule. -/
+noncomputable def letcaseSem (m n : Nat) (A : Ty) (ρ : Op n)
+    (vals : Nat → Sem A) : Sem A :=
+  semSum A ((List.finRange (2 ^ m)).map fun i =>
+    let π := padProj m n i
+    (bornProb π ρ, vals i.1))
 
-/-- Trace out the context and keep the output matrix. -/
-noncomputable def densMat (k : Nat) (Γ : Ctx) (n : Nat) (ρ : Op n) :
-    SqMat (ctxDim Γ k * tyDim (.dens n)) :=
-  kronMat (ctxTrace Γ k) (reindexOp n ρ)
+/-- Weighted combination of the body denotations of a `let`. -/
+noncomputable def qletSem (A : Ty) (n : Nat) (ρ : Op n)
+    (vals : List (Op 1) → Sem A) : Sem A :=
+  semSum A ((combinedDecomposition n ρ).map fun p => (p.1, vals p.2))
 
-lemma cons_dim (k : Nat) (Γ : Ctx) (A B : Ty) :
-    ctxDim (Ctx.cons (some A) Γ) (k + 1) * tyDim B =
-      ctxDim Γ k * tyDim (.lolli A B) := by
-  have htail : (Ctx.cons (some A) Γ).tail = Γ := by
-    funext i
-    simp [Ctx.tail, Ctx.cons]
-  simp [ctxDim, slotDim, tyDim, htail]
-  ring
+/-- Pointwise weighted combination of a list of terms. -/
+noncomputable def sumSem (A : Ty) (xs : List (ℝ × Term)) (vals : Nat → Sem A) :
+    Sem A :=
+  semSum A ((List.range xs.length).map fun j =>
+    ((xs[j]?).elim 0 Prod.fst, vals j))
 
-/-- Abstraction reindexes the body matrix as a Choi matrix. The bound
-variable is the leftmost context factor, matching `dim (A ⊸ B)`. -/
-noncomputable def lamDenote (k : Nat) (Γ : Ctx) (A B : Ty)
-    (M : SqMat (ctxDim (Ctx.cons (some A) Γ) (k + 1) * tyDim B)) :
-    SqMat (ctxDim Γ k * tyDim (.lolli A B)) :=
-  fun p q =>
-    M ⟨p.val, by simp [cons_dim k Γ A B]⟩
-      ⟨q.val, by simp [cons_dim k Γ A B]⟩
-
-/-- Variable denotation. The selected slot contributes the identity Choi
-matrix and every other slot contributes an identity factor. -/
-noncomputable def varDenote (k : Nat) (Γ : Ctx) (_i : Nat) (A : Ty) :
-    SqMat (ctxDim Γ k * tyDim A) :=
-  kronMat (ctxTrace Γ k)
-    (fun p q => choiId (tyDim A)
-      ⟨p.val % (tyDim A * tyDim A), Nat.mod_lt _ (Nat.mul_pos (tyDim_pos A) (tyDim_pos A))⟩
-      ⟨q.val % (tyDim A * tyDim A), Nat.mod_lt _ (Nat.mul_pos (tyDim_pos A) (tyDim_pos A))⟩)
-
-/-- Application contracts the function with the argument. The split
-combines the two context factors. -/
-noncomputable def appDenote (k : Nat) (Γ Γ1 Γ2 : Ctx) (A B : Ty)
-    (Mf : SqMat (ctxDim Γ1 k * tyDim (.lolli A B)))
-    (Ma : SqMat (ctxDim Γ2 k * tyDim A)) :
-    SqMat (ctxDim Γ k * tyDim B) :=
-  fun p q =>
-    choiApply (tyDim_pos A) (tyDim_pos B)
-      (fun r s =>
-        Mf ⟨r.val % (ctxDim Γ1 k * tyDim (.lolli A B)),
-            Nat.mod_lt _ (Nat.mul_pos (ctxDim_pos Γ1 k) (tyDim_pos _))⟩
-          ⟨s.val % (ctxDim Γ1 k * tyDim (.lolli A B)),
-            Nat.mod_lt _ (Nat.mul_pos (ctxDim_pos Γ1 k) (tyDim_pos _))⟩)
-      (fun r s =>
-        Ma ⟨r.val % (ctxDim Γ2 k * tyDim A),
-            Nat.mod_lt _ (Nat.mul_pos (ctxDim_pos Γ2 k) (tyDim_pos A))⟩
-          ⟨s.val % (ctxDim Γ2 k * tyDim A),
-            Nat.mod_lt _ (Nat.mul_pos (ctxDim_pos Γ2 k) (tyDim_pos A))⟩)
-      ⟨p.val % tyDim B, Nat.mod_lt _ (tyDim_pos B)⟩
-      ⟨q.val % tyDim B, Nat.mod_lt _ (tyDim_pos B)⟩
-
-noncomputable def sumMats {d : Nat} (xs : List (ℝ × Term)) (Ms : List (SqMat d)) :
-    SqMat d :=
-  (xs.zip Ms).foldl (fun acc p => acc + (p.1.1 : ℂ) • p.2) 0
-
-/-- Relational denotation of a term in a context of length `k`. -/
-inductive Denotes : (k : Nat) → (Γ : Ctx) →
-    Term → (A : Ty) → SqMat (ctxDim Γ k * tyDim A) → Prop where
-  | var {k : Nat} {Γ : Ctx} {i : Nat} {A : Ty} :
-      i < k →
+/-- Relational denotation. The context selects the type at which each
+variable is read. -/
+inductive Denotes : Env → Ctx → Term → (A : Ty) → Sem A → Prop where
+  | var {θ : Env} {Γ : Ctx} {i : Nat} {A : Ty} :
       Γ i = some A →
-      Denotes k Γ (.var i) A (varDenote k Γ i A)
-  | dens {k : Nat} {Γ : Ctx} {n : Nat} {ρ : Op n} :
+      Denotes θ Γ (.var i) A (θ i A)
+  | dens {θ : Env} {Γ : Ctx} {n : Nat} {ρ : Op n} :
       IsDensity ρ →
-      Denotes k Γ (.dens n ρ) (.dens n) (densMat k Γ n ρ)
-  | lam {k : Nat} {Γ : Ctx} {t : Term} {A B : Ty}
-      {M : SqMat (ctxDim (Ctx.cons (some A) Γ) (k + 1) * tyDim B)} :
-      Denotes (k + 1) (Ctx.cons (some A) Γ) t B M →
-      Denotes k Γ (.lam t) (.lolli A B) (lamDenote k Γ A B M)
-  | app {k : Nat} {Γ : Ctx} {fn arg : Term} {A B : Ty} {Γ1 Γ2 : Ctx}
-      {Mf : SqMat (ctxDim Γ1 k * tyDim (.lolli A B))}
-      {Ma : SqMat (ctxDim Γ2 k * tyDim A)} :
-      Split Γ Γ1 Γ2 →
-      Denotes k Γ1 fn (.lolli A B) Mf →
-      Denotes k Γ2 arg A Ma →
-      Denotes k Γ (.app fn arg) B (appDenote k Γ Γ1 Γ2 A B Mf Ma)
-  | sum {k : Nat} {Γ : Ctx} {xs : List (ℝ × Term)} {A : Ty}
-      {Ms : List (SqMat (ctxDim Γ k * tyDim A))} :
+      Denotes θ Γ (.dens n ρ) (.dens n) ρ
+  | lam {θ : Env} {Γ : Ctx} {t : Term} {A B : Ty} {f : Sem A → Sem B} :
+      (∀ v : Sem A, Denotes (θ.cons v) (Ctx.cons (some A) Γ) t B (f v)) →
+      Denotes θ Γ (.lam t) (.lolli A B) f
+  | app {θ : Env} {Γ : Ctx} {fn arg : Term} {A B : Ty}
+      {f : Sem (.lolli A B)} {v : Sem A} :
+      Denotes θ Γ fn (.lolli A B) f →
+      Denotes θ Γ arg A v →
+      Denotes θ Γ (.app fn arg) B (f v)
+  | unitary {θ : Env} {Γ : Ctx} {m n : Nat} {U : Op m} {t : Term} {ρ : Op n}
+      (h : m ≤ n) :
+      Denotes θ Γ t (.dens n) ρ →
+      Denotes θ Γ (.unitary m U t) (.dens n) (evolve (padRight h U) ρ)
+  | meas {θ : Env} {Γ : Ctx} {m n : Nat} {t : Term} {ρ : Op n}
+      (h : m ≤ n) :
+      Denotes θ Γ t (.dens n) ρ →
+      Denotes θ Γ (.meas m t) (.meas m n) (measureOp h ρ)
+  | tensor {θ : Env} {Γ : Ctx} {t r : Term} {n m : Nat} {ρ : Op n} {σ : Op m} :
+      Denotes θ Γ t (.dens n) ρ →
+      Denotes θ Γ r (.dens m) σ →
+      Denotes θ Γ (.tensor t r) (.dens (n + m)) (kronOp ρ σ)
+  | sum {θ : Env} {Γ : Ctx} {xs : List (ℝ × Term)} {A : Ty} {vals : Nat → Sem A} :
       xs ≠ [] →
       (xs.map Prod.fst).sum = 1 →
-      Ms.length = xs.length →
-      (∀ (j : Nat) (hj : j < xs.length) (hjM : j < Ms.length),
-        Denotes k Γ xs[j].2 A (Ms.get ⟨j, hjM⟩)) →
-      Denotes k Γ (.sum xs) A (sumMats xs Ms)
+      (∀ j, (hj : j < xs.length) → Denotes θ Γ xs[j].2 A (vals j)) →
+      Denotes θ Γ (.sum xs) A (sumSem A xs vals)
+  | letcase {θ : Env} {Γ : Ctx} {m n : Nat} {r : Term} {branches : List Term}
+      {A : Ty} {ρ : Op n} {vals : Nat → Sem A}
+      (hlen : branches.length = 2 ^ m) :
+      Denotes θ Γ r (.meas m n) ρ →
+      (∀ i, (hi : i < 2 ^ m) →
+        Denotes (θ.cons (A := .dens n)
+            (postMeas (padProj m n ⟨i, hi⟩) ρ))
+          (Ctx.single (.dens n))
+          (branches.get ⟨i, hlen.symm ▸ hi⟩) A (vals i)) →
+      Denotes θ Γ (.letcase m r branches) A (letcaseSem m n A ρ vals)
+  | qlet {θ : Env} {Γ : Ctx} {n : Nat} {src body : Term} {A : Ty} {ρ : Op n}
+      {vals : List (Op 1) → Sem A} :
+      Denotes θ Γ src (.dens n) ρ →
+      (∀ p, (hp : p ∈ combinedDecomposition n ρ) →
+        Denotes
+          (θ.consN n (factorsFun n p.2 (combinedDecomposition_factors_length hp)))
+          (Ctx.consN n (some (.dens 1)) Γ) body A (vals p.2)) →
+      Denotes θ Γ (.qlet n src body) A (qletSem A n ρ vals)
+
+/-- Weakening of a denotation: unused slots may be added to the context. -/
+lemma denotes_weaken {θ : Env} {Γ Δ : Ctx} {t : Term} {A : Ty} {v : Sem A}
+    (hw : Weakens Δ Γ) (hd : Denotes θ Γ t A v) : Denotes θ Δ t A v := by
+  induction hd generalizing Δ with
+  | var h => exact .var (hw _ _ h)
+  | dens hρ => exact .dens hρ
+  | lam _ ih => exact .lam fun w => ih w hw.cons
+  | app _ _ ihf iha => exact .app (ihf hw) (iha hw)
+  | unitary h _ ih => exact .unitary h (ih hw)
+  | meas h _ ih => exact .meas h (ih hw)
+  | tensor _ _ iht ihr => exact .tensor (iht hw) (ihr hw)
+  | sum hne hsum _ ih => exact .sum hne hsum fun j hj => ih j hj hw
+  | letcase hlen _hdscr hdbr ihscr _ihbr =>
+      exact .letcase hlen (ihscr hw) hdbr
+  | qlet _ _ ihsrc ihbody =>
+      exact .qlet (ihsrc hw) fun p hp => ihbody p hp hw.consN
+
+lemma sem_typing_var_inv {Γ : Ctx} {i : Nat} {A : Ty}
+    (h : Typing Γ (.var i) A) : Γ i = some A := by
+  cases h with
+  | ax h => exact h
+
+lemma sem_typing_lam_inv {Γ : Ctx} {t : Term} {A B : Ty}
+    (h : Typing Γ (.lam t) (.lolli A B)) :
+    Typing (Ctx.cons (some A) Γ) t B := by
+  cases h with
+  | lolliI h => exact h
+
+lemma sem_typing_app_inv {Γ : Ctx} {t r : Term} {B : Ty}
+    (h : Typing Γ (.app t r) B) :
+    ∃ Γ1 Γ2 A, Split Γ Γ1 Γ2 ∧ Typing Γ1 t (.lolli A B) ∧ Typing Γ2 r A := by
+  cases h with
+  | lolliE hs ht hr => exact ⟨_, _, _, hs, ht, hr⟩
+
+lemma sem_typing_dens_inv {Γ : Ctx} {n : Nat} {ρ : Op n} {A : Ty}
+    (h : Typing Γ (.dens n ρ) A) : A = .dens n ∧ IsDensity ρ := by
+  cases h with
+  | densAx hρ => exact ⟨rfl, hρ⟩
+
+lemma sem_typing_unitary_inv {Γ : Ctx} {m : Nat} {U : Op m} {t : Term} {A : Ty}
+    (h : Typing Γ (.unitary m U t) A) :
+    ∃ n, A = .dens n ∧ m ≤ n ∧ Typing Γ t (.dens n) := by
+  cases h with
+  | unitary hle _ ht => exact ⟨_, rfl, hle, ht⟩
+
+lemma sem_typing_meas_inv {Γ : Ctx} {m : Nat} {t : Term} {A : Ty}
+    (h : Typing Γ (.meas m t) A) :
+    ∃ n, A = .meas m n ∧ m ≤ n ∧ Typing Γ t (.dens n) := by
+  cases h with
+  | meas hle ht => exact ⟨_, rfl, hle, ht⟩
+
+lemma sem_typing_tensor_inv {Γ : Ctx} {t r : Term} {A : Ty}
+    (h : Typing Γ (.tensor t r) A) :
+    ∃ Γ1 Γ2 n m, A = .dens (n + m) ∧ Split Γ Γ1 Γ2 ∧
+      Typing Γ1 t (.dens n) ∧ Typing Γ2 r (.dens m) := by
+  cases h with
+  | tensor hs ht hr => exact ⟨_, _, _, _, rfl, hs, ht, hr⟩
+
+lemma sem_typing_letcase_inv {Γ : Ctx} {m : Nat} {r : Term} {branches : List Term}
+    {A : Ty} (h : Typing Γ (.letcase m r branches) A) :
+    ∃ n, branches.length = 2 ^ m ∧
+      (∀ t ∈ branches, Typing (Ctx.single (.dens n)) t A) ∧
+      Typing Γ r (.meas m n) := by
+  cases h with
+  | letcase hlen hbr hr => exact ⟨_, hlen, hbr, hr⟩
+
+lemma sem_typing_sum_inv {Γ : Ctx} {xs : List (ℝ × Term)} {A : Ty}
+    (h : Typing Γ (.sum xs) A) :
+    xs ≠ [] ∧ (xs.map Prod.fst).sum = 1 ∧ ∀ p ∈ xs, Typing Γ p.2 A := by
+  cases h with
+  | sum hne hsum hall => exact ⟨hne, hsum, hall⟩
+
+lemma sem_typing_qlet_inv {Γ : Ctx} {n : Nat} {t s : Term} {A : Ty}
+    (h : Typing Γ (.qlet n t s) A) :
+    ∃ Γ1 Γ2, Split Γ Γ1 Γ2 ∧ Typing Γ1 t (.dens n) ∧
+      Typing (Ctx.consN n (some (.dens 1)) Γ2) s A := by
+  cases h with
+  | qlet hs ht hsbody => exact ⟨_, _, hs, ht, hsbody⟩
+
+open Classical
+
+/-- Totality: every well-typed term denotes, in every environment. -/
+theorem denotes_total {Γ : Ctx} {t : Term} {A : Ty} (θ : Env)
+    (ht : Typing Γ t A) : ∃ v : Sem A, Denotes θ Γ t A v := by
+  induction ht generalizing θ with
+  | ax h => exact ⟨_, .var h⟩
+  | @lolliI Γ t A B _ ih =>
+      have hbody : ∀ v : Sem A,
+          ∃ w : Sem B, Denotes (θ.cons v) (Ctx.cons (some A) Γ) t B w :=
+        fun v => ih (θ.cons v)
+      refine ⟨fun v => choose (hbody v), .lam fun v => choose_spec (hbody v)⟩
+  | @lolliE Γ Γ1 Γ2 t r A B hs _ _ ih1 ih2 =>
+      obtain ⟨f, hf⟩ := ih1 θ
+      obtain ⟨v, hv⟩ := ih2 θ
+      exact ⟨f v, .app (denotes_weaken hs.left_weakens hf)
+        (denotes_weaken hs.right_weakens hv)⟩
+  | densAx hρ => exact ⟨_, .dens hρ⟩
+  | @unitary Γ m n U t hle _ _ ih =>
+      obtain ⟨ρ, hρ⟩ := ih θ
+      exact ⟨_, .unitary hle hρ⟩
+  | @meas Γ m n t hle _ ih =>
+      obtain ⟨ρ, hρ⟩ := ih θ
+      exact ⟨_, .meas hle hρ⟩
+  | @tensor Γ Γ1 Γ2 t r n m hs _ _ ih1 ih2 =>
+      obtain ⟨ρ, hρ⟩ := ih1 θ
+      obtain ⟨σ, hσ⟩ := ih2 θ
+      exact ⟨_, .tensor (denotes_weaken hs.left_weakens hρ)
+        (denotes_weaken hs.right_weakens hσ)⟩
+  | @letcase Γ m n r branches A hlen hbr hr ihbr ih =>
+      obtain ⟨ρ, hρ⟩ := ih θ
+      let vals : Nat → Sem A := fun i =>
+        if hi : i < 2 ^ m then
+          choose (ihbr (branches.get ⟨i, hlen.symm ▸ hi⟩)
+            (List.get_mem _ _)
+            (θ.cons (A := .dens n) (postMeas (padProj m n ⟨i, hi⟩) ρ)))
+        else
+          semZero A
+      refine ⟨letcaseSem m n A ρ vals, .letcase hlen hρ ?_⟩
+      intro i hi
+      have hget : branches.get ⟨i, hlen.symm ▸ hi⟩ ∈ branches := List.get_mem _ _
+      simpa [vals, hi] using
+        choose_spec (ihbr (branches.get ⟨i, hlen.symm ▸ hi⟩) hget
+          (θ.cons (A := .dens n) (postMeas (padProj m n ⟨i, hi⟩) ρ)))
+  | @sum Γ xs A hne hsum _ ih =>
+      let vals : Nat → Sem A := fun j =>
+        if hj : j < xs.length then choose (ih xs[j] (List.getElem_mem hj) θ)
+        else semZero A
+      refine ⟨sumSem A xs vals, .sum hne hsum ?_⟩
+      intro j hj
+      simpa [vals, hj] using choose_spec (ih xs[j] (List.getElem_mem hj) θ)
+  | @qlet Γ Γ1 Γ2 n t s A hs _ _ ih1 ih2 =>
+      obtain ⟨ρ, hρ⟩ := ih1 θ
+      let vals : List (Op 1) → Sem A := fun fs =>
+        if hfs : fs.length = n then
+          choose (ih2 (θ.consN n (factorsFun n fs hfs)))
+        else
+          semZero A
+      refine ⟨qletSem A n ρ vals, .qlet (denotes_weaken hs.left_weakens hρ) ?_⟩
+      intro p hp
+      have hlen := combinedDecomposition_factors_length hp
+      have htot := ih2 (θ.consN n (factorsFun n p.2 hlen))
+      have hval : vals p.2 = choose htot := by
+        simp [vals, hlen]
+      rw [hval]
+      exact denotes_weaken (Weakens.consN hs.right_weakens) (choose_spec htot)
+
+/-- A denotation depends only on the environment values at the types recorded
+in the context. -/
+lemma denotes_env_agree {θ θ' : Env} {Γ : Ctx} {t : Term} {A : Ty} {v : Sem A}
+    (hag : ∀ i B, Γ i = some B → θ i B = θ' i B)
+    (hd : Denotes θ Γ t A v) : Denotes θ' Γ t A v := by
+  induction hd generalizing θ' with
+  | var h =>
+      have := hag _ _ h
+      simpa [this] using Denotes.var (θ := θ') h
+  | dens hρ => exact .dens hρ
+  | lam _ ih =>
+      refine .lam fun w => ih w ?_
+      intro i B hB
+      cases i with
+      | zero =>
+          simp [Ctx.cons_zero] at hB
+          subst hB
+          simp [Env.cons]
+      | succ i =>
+          simp [Ctx.cons_succ] at hB
+          simpa [Env.cons_succ] using hag i B hB
+  | app _ _ ihf iha => exact .app (ihf hag) (iha hag)
+  | unitary h _ ih => exact .unitary h (ih hag)
+  | meas h _ ih => exact .meas h (ih hag)
+  | tensor _ _ iht ihr => exact .tensor (iht hag) (ihr hag)
+  | sum hne hsum _ ih => exact .sum hne hsum fun j hj => ih j hj hag
+  | letcase hlen _hdscr _hdbr ihscr ihbr =>
+      refine .letcase hlen (ihscr hag) ?_
+      intro i hi
+      refine ihbr i hi ?_
+      intro j B hB
+      cases j with
+      | zero =>
+          simp [Ctx.single, Ctx.cons_zero] at hB
+          subst hB
+          simp [Env.cons]
+      | succ j =>
+          simp [Ctx.single, Ctx.cons_succ, Ctx.empty] at hB
+  | qlet _ _ ihsrc ihbody =>
+      refine .qlet (ihsrc hag) ?_
+      intro p hp
+      refine ihbody p hp ?_
+      intro i B hB
+      exact Env.consN_agree hag i B hB
+
+lemma sumSem_congr {A : Ty} {xs : List (ℝ × Term)} {vals vals' : Nat → Sem A}
+    (h : ∀ j, j < xs.length → vals j = vals' j) :
+    sumSem A xs vals = sumSem A xs vals' := by
+  unfold sumSem
+  congr 1
+  apply List.map_congr_left
+  intro j hj
+  simp [List.mem_range] at hj
+  simp [h j hj]
+
+lemma letcaseSem_congr {m n : Nat} {A : Ty} {ρ : Op n} {vals vals' : Nat → Sem A}
+    (h : ∀ i, i < 2 ^ m → vals i = vals' i) :
+    letcaseSem m n A ρ vals = letcaseSem m n A ρ vals' := by
+  unfold letcaseSem
+  congr 1
+  apply List.map_congr_left
+  intro i _
+  simp [h i.1 i.2]
+
+lemma qletSem_congr {A : Ty} {n : Nat} {ρ : Op n}
+    {vals vals' : List (Op 1) → Sem A}
+    (h : ∀ p ∈ combinedDecomposition n ρ, vals p.2 = vals' p.2) :
+    qletSem A n ρ vals = qletSem A n ρ vals' := by
+  unfold qletSem
+  congr 1
+  apply List.map_congr_left
+  intro p hp
+  simp [h p hp]
 
 end LambdaRhoCirc

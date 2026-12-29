@@ -63,7 +63,7 @@ Substitution and renaming are parallel maps, lifted under binders and under the 
 
 The guarded collapse stays in place. Negative coefficients are treated as arising from `let` reduction. Nested sums need a closer check than the earlier claim that flattening is unnecessary. The well-typed term `1/2 * (2 |0⟩⟨0| + (-1) |1⟩⟨1|) + 1/2 * |1⟩⟨1|` has a non-positive inner sum, while the outer combination is `|0⟩⟨0|`. Guarded collapse does not fire on the inner sum, and the outer summands are not density constants, so the term is stuck even though its denotation is a density matrix. That term uses a negative coefficient in the source. A convex source program can still produce a nested sum after `let x = ρ in ∑ p_j (f_j x)`, but if the inner coefficients are convex and each summand becomes a density matrix, the inner total is positive and collapses. A `letcase` whose branch discards its variable, applied to a signed sum of measurements, reduces to a signed combination of the branch result; when that combination is a density matrix, collapse can still fire. Progress and Adequacy wait on Soundness.
 
-The interpretation is being rebuilt as a relational Choi semantics. Every type is a matrix space, with `dim (A ⊸ B) = dim A * dim B` because a Choi matrix lives on the tensor of the input and output spaces. Unused variables contribute an identity factor, the Choi form of the trace, so a constant function is linear. The relation avoids `Classical.choose`. Uniqueness and the semantic substitution lemma are not yet proved.
+The interpretation follows Section 4 over raw operators. Ground types are matrices and function types are plain functions, with pointwise sums. The environment is total and independent of the context. The denotation is the relation `Denotes θ Γ t A v`, covering every constructor. The context index is the smallest remedy for argument-type ambiguity: an untyped lookup lets a well-typed application receive two denotations. Application and tensor use one context on both sides, so the relation does not split contexts and does not use `Classical.choose`. Totality on well-typed terms is proved. Uniqueness and the semantic substitution lemma are not yet proved. Linearity, and preservation of affine combinations, are left for the next stage: they are needed for `letcaseSum` and for the positivity argument. Values that flow through variables operationally have trace one, so the relevant property there is preservation of affine combinations.
 
 ## Status
 
@@ -85,7 +85,7 @@ The interpretation is being rebuilt as a relational Choi semantics. Every type i
 | 14 | Subject Reduction, Theorem 5.1 | Proved |
 | 15 | Progress, Theorem 5.2 | Pending |
 | 16 | Strong Normalisation, Theorem 5.3 | Pending |
-| 17 | Denotational semantics, Section 4 | Implemented |
+| 17 | Denotational semantics, Section 4 | Pending |
 | 18 | Soundness, Theorem 5.4 | Pending |
 | 19 | Adequacy, Theorem 5.5 | Pending |
 | 20 | Discard as partial trace, Proposition 5.1 | Pending |
@@ -109,7 +109,7 @@ Finished theorems will be marked Proved.
 * [`LambdaRhoCirc/Semantics/Values.lean`](LambdaRhoCirc/Semantics/Values.lean) values
 * [`LambdaRhoCirc/Semantics/Reduction.lean`](LambdaRhoCirc/Semantics/Reduction.lean) reduction
 * [`LambdaRhoCirc/Semantics/SubjectReduction.lean`](LambdaRhoCirc/Semantics/SubjectReduction.lean) Subject Reduction, Theorem 5.1
-* [`LambdaRhoCirc/Semantics/Denotational.lean`](LambdaRhoCirc/Semantics/Denotational.lean) denotational semantics over raw operators
+* [`LambdaRhoCirc/Semantics/Denotational.lean`](LambdaRhoCirc/Semantics/Denotational.lean) relational denotational semantics over raw operators
 
 ## References
 
