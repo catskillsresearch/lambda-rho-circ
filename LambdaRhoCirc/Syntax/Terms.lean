@@ -10,16 +10,19 @@ construct `let x^{⊗n} = t in s` and by real linear combinations whose
 coefficients sum to one but need not be positive.
 
 Variables are de Bruijn indices. Index `0` is the innermost binder. This is
-a change of representation from the paper's named syntax: the typing rules,
-values, and reduction steps are unchanged, and capture-avoiding substitution
-no longer needs renaming.
+a change of representation from the paper's named syntax: capture-avoiding
+substitution no longer needs renaming.
 
 Sums are stored as lists of coefficient-term pairs. The paper treats `∑` as
 associative and commutative; list order is an implementation detail of that
 quotient.
 
-Lambda abstractions are untyped, matching the paper. The blueprint sketch
-annotated binders with types. Those annotations are not in Table 1.
+The paper writes untyped abstractions `λx.t`. The denotation of an
+application needs the argument type, and an untyped binder does not record
+that type. Each abstraction therefore carries its domain and codomain,
+`λ^{A ⊸ B}.t`. The typing rule `⊸i` checks those annotations. This is a
+representational choice: the calculus, the rewrite rules, and the typing
+judgement are otherwise the paper's.
 -/
 
 @[expose] public section
@@ -30,8 +33,9 @@ namespace LambdaRhoCirc
 inductive Term where
   /-- Variable, as a de Bruijn index. -/
   | var (i : Nat) : Term
-  /-- Abstraction `λ.t`. The bound variable is index `0` in `body`. -/
-  | lam (body : Term) : Term
+  /-- Abstraction `λ^{A ⊸ B}.t`. The bound variable is index `0` in `body`.
+  The annotations record the domain `A` and the codomain `B`. -/
+  | lam (A B : Ty) (body : Term) : Term
   /-- Application `t r`. -/
   | app (fn arg : Term) : Term
   /-- Density-matrix constant `ρ^n`. -/
@@ -58,6 +62,128 @@ namespace Term
 def isDens : Term → Bool
   | dens _ _ => true
   | _ => false
+
+mutual
+  /-- Constructor size of a term. Nested lists make `Term` a nested
+  inductive type, so this measure is used for well-founded recursion. -/
+  def size : Term → Nat
+    | var _ => 1
+    | lam _ _ body => size body + 1
+    | app fn arg => size fn + size arg + 1
+    | dens _ _ => 1
+    | unitary _ _ t => size t + 1
+    | meas _ t => size t + 1
+    | tensor t r => size t + size r + 1
+    | sum xs => sizeSum xs + 1
+    | letcase _ scrut branches => size scrut + sizeList branches + 1
+    | qlet _ src body => size src + size body + 1
+
+  /-- Constructor size of a list of terms. -/
+  def sizeList : List Term → Nat
+    | [] => 0
+    | t :: ts => size t + sizeList ts
+
+  /-- Constructor size of a linear combination. -/
+  def sizeSum : List (ℝ × Term) → Nat
+    | [] => 0
+    | p :: ps => size p.2 + sizeSum ps
+end
+
+lemma size_pos (t : Term) : 0 < size t := by
+  cases t <;> simp [size]
+
+lemma size_lt_lam (A B : Ty) (body : Term) : size body < size (.lam A B body) := by
+  simp [size]
+
+lemma size_lt_appL (fn arg : Term) : size fn < size (.app fn arg) := by
+  simp [size]
+
+lemma size_lt_appR (fn arg : Term) : size arg < size (.app fn arg) := by
+  simp [size]
+
+lemma size_lt_unitary (m : Nat) (U : Op m) (t : Term) :
+    size t < size (.unitary m U t) := by
+  simp [size]
+
+lemma size_lt_meas (m : Nat) (t : Term) : size t < size (.meas m t) := by
+  simp [size]
+
+lemma size_lt_tensorL (t r : Term) : size t < size (.tensor t r) := by
+  simp [size]
+
+lemma size_lt_tensorR (t r : Term) : size r < size (.tensor t r) := by
+  simp [size]
+
+lemma size_lt_sum {xs : List (ℝ × Term)} {p : ℝ × Term} (hp : p ∈ xs) :
+    size p.2 < size (.sum xs) := by
+  induction xs with
+  | nil => cases hp
+  | cons q qs ih =>
+      simp [size, sizeSum] at hp ⊢
+      cases hp with
+      | inl h =>
+          subst h
+          omega
+      | inr h =>
+          have := ih h
+          simp [size] at this
+          omega
+
+lemma size_lt_letcase_scrut (m : Nat) (scrut : Term) (branches : List Term) :
+    size scrut < size (.letcase m scrut branches) := by
+  simp [size]
+
+lemma size_lt_letcase_branch {m : Nat} {scrut : Term} {branches : List Term}
+    {b : Term} (hb : b ∈ branches) :
+    size b < size (.letcase m scrut branches) := by
+  induction branches with
+  | nil => cases hb
+  | cons c cs ih =>
+      simp [size, sizeList] at hb ⊢
+      cases hb with
+      | inl h =>
+          subst h
+          omega
+      | inr h =>
+          have := ih h
+          simp [size] at this
+          omega
+
+lemma size_lt_qlet_src (n : Nat) (src body : Term) :
+    size src < size (.qlet n src body) := by
+  simp [size]
+
+lemma size_lt_qlet_body (n : Nat) (src body : Term) :
+    size body < size (.qlet n src body) := by
+  simp [size]
+
+lemma size_le_sizeSum {xs : List (ℝ × Term)} {p : ℝ × Term} (hp : p ∈ xs) :
+    size p.2 ≤ sizeSum xs := by
+  induction xs with
+  | nil => cases hp
+  | cons q qs ih =>
+      simp [sizeSum] at hp ⊢
+      cases hp with
+      | inl h =>
+          subst h
+          omega
+      | inr h =>
+          have := ih h
+          omega
+
+lemma size_le_sizeList {ts : List Term} {t : Term} (ht : t ∈ ts) :
+    size t ≤ sizeList ts := by
+  induction ts with
+  | nil => cases ht
+  | cons u us ih =>
+      simp [sizeList] at ht ⊢
+      cases ht with
+      | inl h =>
+          subst h
+          omega
+      | inr h =>
+          have := ih h
+          omega
 
 end Term
 

@@ -12,10 +12,8 @@ rules of Table 4. Measurement does not reduce by itself: `π^m ρ^n` is a
 value, and the Born-rule split happens only under `letcase^∘`.
 
 Section 3.4 revises linear combinations so that coefficients may be
-negative. The collapse of a sum of density matrices fires only when the
-weighted sum is itself a density matrix, because rule `ax_ρ` requires
-that predicate and a combination with negative coefficients need not be
-positive semidefinite.
+negative. Table 2 collapses `∑ p_i ρ_i` to the weighted sum of the
+matrices, with no side condition that the result is a density matrix.
 
 Two rules used in the Progress argument of Appendix C.3 are included even
 though they are only implicit in Table 2: combining two equal summands, and
@@ -39,7 +37,7 @@ is undefined. The corresponding coefficient is then zero, so the branch is
 filled with the maximally mixed state.
 
 Binders are de Bruijn indices, so the beta, `letcase^∘`, and `let` rules
-use index substitution.
+use index substitution. Abstractions carry their domain and codomain.
 -/
 
 @[expose] public section
@@ -48,9 +46,9 @@ namespace LambdaRhoCirc
 
 /-- One-step reduction `t → r` of the extended calculus. -/
 inductive Step : Term → Term → Prop where
-  /-- Beta rule of Table 2: `(λ.t) r → t[r/x]`. -/
-  | beta (t r : Term) :
-      Step (.app (.lam t) r) (Term.subst (Term.subst0 r) t)
+  /-- Beta rule of Table 2: `(λ^{A ⊸ B}.t) r → t[r/x]`. -/
+  | beta (A B : Ty) (t r : Term) :
+      Step (.app (.lam A B t) r) (Term.subst (Term.subst0 r) t)
   /-- Unitary rule of Table 2: `U^m ρ^n → ρ'^n` with `ρ' = Ū ρ Ū†`. -/
   | unitaryDens {m n : Nat} (h : m ≤ n) (U : Op m) (ρ : Op n) :
       Step (.unitary m U (.dens n ρ))
@@ -59,13 +57,9 @@ inductive Step : Term → Term → Prop where
   | tensorDens {n m : Nat} (ρ : Op n) (σ : Op m) :
       Step (.tensor (.dens n ρ) (.dens m σ)) (.dens (n + m) (kronOp ρ σ))
   /-- Collapse of a linear combination of density matrices, Table 2.
-  Section 3.4 allows negative coefficients, and a real combination of
-  density matrices need not be positive semidefinite. Rule `ax_ρ` types a
-  matrix constant only when it is a density matrix, so the collapse fires
-  only when the weighted sum is itself a density matrix. A convex
-  combination always satisfies that side condition. -/
-  | sumDens {n : Nat} (xs : List (ℝ × Op n))
-      (hρ : IsDensity (weightedSum xs)) :
+  The rule is unguarded, as in the paper. Section 3.4 allows negative
+  coefficients, so the weighted sum need not be a density matrix. -/
+  | sumDens {n : Nat} (xs : List (ℝ × Op n)) :
       Step (.sum (xs.map fun p => (p.1, .dens n p.2)))
         (.dens n (weightedSum xs))
   /-- Collapse of a linear combination of identical terms, Table 2. -/

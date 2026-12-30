@@ -33,7 +33,7 @@ mutual
   /-- Apply a parallel renaming. -/
   def rename (ρ : Nat → Nat) : Term → Term
     | var i => var (ρ i)
-    | lam body => lam (rename (liftRen ρ) body)
+    | lam A B body => lam A B (rename (liftRen ρ) body)
     | app fn arg => app (rename ρ fn) (rename ρ arg)
     | dens n ρm => dens n ρm
     | unitary m U t => unitary m U (rename ρ t)
@@ -75,7 +75,7 @@ mutual
   /-- Apply a parallel substitution. -/
   def subst (σ : Nat → Term) : Term → Term
     | var i => σ i
-    | lam body => lam (subst (liftSubst σ) body)
+    | lam A B body => lam A B (subst (liftSubst σ) body)
     | app fn arg => app (subst σ fn) (subst σ arg)
     | dens n ρ => dens n ρ
     | unitary m U t => unitary m U (subst σ t)

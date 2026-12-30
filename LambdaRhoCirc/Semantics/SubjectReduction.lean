@@ -15,14 +15,16 @@ lemma. The main `let` rule uses simultaneous substitution of the
 single-qubit factors of the combined decomposition.
 
 Appendix C.2 treats the collapse `∑ p_i ρ_i → ρ'` by rule `ax_ρ`. That
-step needs `ρ'` to be a density matrix. Section 3.4 allows negative
-coefficients, and a real combination of density matrices can fail to be
-positive semidefinite. The rewrite rule therefore carries the side
-condition that the weighted sum is a density matrix, and this proof uses
-that side condition.
+step needs `ρ'` to be a density matrix. Table 2 states the collapse with
+no such side condition, and Section 3.4 allows negative coefficients, so
+the weighted sum need not be positive semidefinite. The collapse case of
+Theorem 5.1 therefore does not go through. The other cases of Appendix
+C.2 are proved below, and a concrete counterexample is proved after them.
 -/
 
 @[expose] public section
+
+open scoped ComplexOrder
 
 namespace LambdaRhoCirc
 
@@ -44,7 +46,7 @@ lemma typing_app_inv {Γ : Ctx} {t r : Term} {B : Ty}
   | lolliE hs ht hr => exact ⟨_, _, _, hs, ht, hr⟩
 
 lemma typing_lam_inv {Γ : Ctx} {t : Term} {A B : Ty}
-    (h : Typing Γ (.lam t) (.lolli A B)) :
+    (h : Typing Γ (.lam A B t) (.lolli A B)) :
     Typing (Ctx.cons (some A) Γ) t B := by
   cases h with
   | lolliI h => exact h
@@ -213,13 +215,66 @@ lemma qlet_factors_typed {n : Nat} {ρ : Op n} {p : ℝ × List (Op 1)}
   have hdens : IsDensity p.2[i] := combinedDecomposition_factors_density hp _ hmem
   simpa [List.getElem_map] using Typing.densAx (Γ := Ctx.empty) hdens
 
-/-- Theorem 5.1. If `Γ ⊢ t : A` and `t → r`, then `Γ ⊢ r : A`. -/
-theorem subject_reduction {Γ : Ctx} {t r : Term} {A : Ty}
-    (ht : Typing Γ t A) (hs : Step t r) : Typing Γ r A := by
-  induction hs generalizing Γ A with
-  | beta t r =>
-      obtain ⟨Γ1, Γ2, B, hsplit, hlam, hr⟩ := typing_app_inv ht
-      exact typing_subst_beta hsplit (typing_lam_inv hlam) hr
+/-- Every collapse step in a reduction derivation produces a density matrix.
+Appendix C.2 uses this tacitly when it types the collapsed matrix by
+`ax_ρ`. Table 2 does not guarantee it. -/
+inductive CollapsesDensity : ∀ {t r : Term}, Step t r → Prop where
+  | beta (A B : Ty) (t r : Term) :
+      CollapsesDensity (Step.beta A B t r)
+  | unitaryDens {m n : Nat} (h : m ≤ n) (U : Op m) (ρ : Op n) :
+      CollapsesDensity (Step.unitaryDens h U ρ)
+  | tensorDens {n m : Nat} (ρ : Op n) (σ : Op m) :
+      CollapsesDensity (Step.tensorDens ρ σ)
+  | sumDens {n : Nat} (xs : List (ℝ × Op n))
+      (hρ : IsDensity (weightedSum xs)) :
+      CollapsesDensity (Step.sumDens xs)
+  | sumSame (p : ℝ) (t : Term) (ps : List ℝ) :
+      CollapsesDensity (Step.sumSame p t ps)
+  | sumMerge (pref mid suff : List (ℝ × Term)) (p q : ℝ) (t : Term) :
+      CollapsesDensity (Step.sumMerge pref mid suff p q t)
+  | sumApp (xs : List (ℝ × Term)) (r : Term) :
+      CollapsesDensity (Step.sumApp xs r)
+  | letcaseMeas (m n : Nat) (h : m ≤ n) (ρ : Op n) (branches : List Term)
+      (hlen : branches.length = 2 ^ m) :
+      CollapsesDensity (Step.letcaseMeas m n h ρ branches hlen)
+  | letcaseSum (m : Nat) (xs : List (ℝ × Term)) (branches : List Term)
+      (hhat : ∀ p ∈ xs, HatValue p.2) :
+      CollapsesDensity (Step.letcaseSum m xs branches hhat)
+  | qletDens (n : Nat) (ρ : Op n) (body : Term) :
+      CollapsesDensity (Step.qletDens n ρ body)
+  | appL {t t' r : Term} {hs : Step t t'} :
+      CollapsesDensity hs → CollapsesDensity (Step.appL hs)
+  | appR {t r r' : Term} {hs : Step r r'} :
+      CollapsesDensity hs → CollapsesDensity (Step.appR hs)
+  | unitary {m : Nat} {U : Op m} {t t' : Term} {hs : Step t t'} :
+      CollapsesDensity hs → CollapsesDensity (Step.unitary hs)
+  | meas {m : Nat} {t t' : Term} {hs : Step t t'} :
+      CollapsesDensity hs → CollapsesDensity (Step.meas hs)
+  | tensorL {t t' r : Term} {hs : Step t t'} :
+      CollapsesDensity hs → CollapsesDensity (Step.tensorL hs)
+  | tensorR {t r r' : Term} {hs : Step r r'} :
+      CollapsesDensity hs → CollapsesDensity (Step.tensorR hs)
+  | sumAt (pref : List (ℝ × Term)) (p : ℝ) {t t' : Term}
+      (suff : List (ℝ × Term)) {hs : Step t t'} :
+      CollapsesDensity hs → CollapsesDensity (Step.sumAt pref p suff hs)
+  | letcaseScrut {m : Nat} {r r' : Term} {branches : List Term}
+      {hs : Step r r'} :
+      CollapsesDensity hs → CollapsesDensity (Step.letcaseScrut hs)
+  | qletSrc {n : Nat} {t t' body : Term} {hs : Step t t'} :
+      CollapsesDensity hs → CollapsesDensity (Step.qletSrc hs)
+
+/-- Subject reduction for a derivation in which every collapse produces a
+density matrix. The unrestricted statement of Theorem 5.1 is false; the
+counterexample is `subject_reduction_counterexample`. -/
+theorem subject_reduction_of_density_collapses {Γ : Ctx} {t r : Term} {A : Ty}
+    (ht : Typing Γ t A) (hs : Step t r) (hc : CollapsesDensity hs) :
+    Typing Γ r A := by
+  induction hc generalizing Γ A with
+  | beta A' B' t r =>
+      obtain ⟨Γ1, Γ2, Aarg, hsplit, hlam, hr⟩ := typing_app_inv ht
+      cases hlam with
+      | lolliI hbody =>
+          exact typing_subst_beta hsplit hbody hr
   | unitaryDens h U ρ =>
       obtain ⟨n0, hA, hle, hU, htρ⟩ := typing_unitary_inv ht
       obtain ⟨hden, hρ⟩ := typing_dens_inv htρ
@@ -363,4 +418,80 @@ theorem subject_reduction {Γ : Ctx} {t r : Term} {A : Ty}
       obtain ⟨Γ1, Γ2, hsplit, ht1, hbody⟩ := typing_qlet_inv ht
       exact Typing.qlet hsplit (ih ht1) hbody
 
+/-- The matrix `2 |0⟩⟨0| + (-1) |1⟩⟨1|`. -/
+noncomputable def subjectReductionCounterMatrix : Op 1 :=
+  weightedSum [(2, proj0), (-1, proj1)]
+
+/-- The closed term `2 |0⟩⟨0| + (-1) |1⟩⟨1|`. -/
+noncomputable def subjectReductionCounterTerm : Term :=
+  .sum [(2, .dens 1 proj0), (-1, .dens 1 proj1)]
+
+lemma subjectReductionCounterTerm_typed :
+    Typing Ctx.empty subjectReductionCounterTerm (.dens 1) := by
+  refine Typing.sum (by simp) ?_ ?_
+  · simp
+    norm_num
+  · intro p hp
+    simp at hp
+    rcases hp with hp | hp
+    · subst hp
+      exact Typing.densAx isDensity_proj0
+    · subst hp
+      exact Typing.densAx isDensity_proj1
+
+lemma subjectReductionCounterTerm_step :
+    Step subjectReductionCounterTerm (.dens 1 subjectReductionCounterMatrix) := by
+  simpa [subjectReductionCounterTerm, subjectReductionCounterMatrix] using
+    Step.sumDens (n := 1) [(2, proj0), (-1, proj1)]
+
+lemma subjectReductionCounterMatrix_entry :
+    subjectReductionCounterMatrix ⟨1, by decide⟩ ⟨1, by decide⟩ = -1 := by
+  simp [subjectReductionCounterMatrix, weightedSum, proj0, proj1]
+
+lemma not_posSemidef_subjectReductionCounterMatrix :
+    ¬ subjectReductionCounterMatrix.PosSemidef := by
+  intro h
+  let x : Qubit 1 →₀ ℂ := Finsupp.single ⟨1, by decide⟩ 1
+  have hnn := h.2 x
+  have hval :
+      (x.sum fun i xi => x.sum fun j xj => star xi * subjectReductionCounterMatrix i j * xj) =
+        (-1 : ℂ) := by
+    simp [x, Finsupp.sum_single_index]
+    exact subjectReductionCounterMatrix_entry
+  rw [hval] at hnn
+  exact (not_le_of_gt (by norm_num : (-1 : ℂ) < 0)) hnn
+
+lemma not_isDensity_subjectReductionCounterMatrix :
+    ¬ IsDensity subjectReductionCounterMatrix := by
+  intro h
+  exact not_posSemidef_subjectReductionCounterMatrix h.2.1
+
+lemma not_typing_subjectReductionCounterReduct {Γ : Ctx} :
+    ¬ Typing Γ (.dens 1 subjectReductionCounterMatrix) (.dens 1) := by
+  intro h
+  exact not_isDensity_subjectReductionCounterMatrix (typing_dens_inv h).2
+
+/-- Theorem 5.1 fails for the unguarded collapse of Table 2. The closed term
+`2 |0⟩⟨0| + (-1) |1⟩⟨1|` has type `1`, and it reduces to the matrix
+`2 |0⟩⟨0| - |1⟩⟨1|`, which is not positive semidefinite and therefore is
+not typed by `ax_ρ`. -/
+theorem subject_reduction_counterexample :
+    Typing Ctx.empty subjectReductionCounterTerm (.dens 1) ∧
+      Step subjectReductionCounterTerm (.dens 1 subjectReductionCounterMatrix) ∧
+      ¬ Typing Ctx.empty (.dens 1 subjectReductionCounterMatrix) (.dens 1) :=
+  ⟨subjectReductionCounterTerm_typed, subjectReductionCounterTerm_step,
+    not_typing_subjectReductionCounterReduct⟩
+
+/-- Theorem 5.1, as stated, does not hold for the calculus of Tables 2 and 3
+with the coefficient revision of Section 3.4. -/
+theorem not_subject_reduction :
+    ¬ ∀ (Γ : Ctx) (t r : Term) (A : Ty),
+        Typing Γ t A → Step t r → Typing Γ r A := by
+  intro h
+  exact not_typing_subjectReductionCounterReduct
+    (h Ctx.empty _ _ _ subjectReductionCounterTerm_typed
+      subjectReductionCounterTerm_step)
+
 end LambdaRhoCirc
+
+

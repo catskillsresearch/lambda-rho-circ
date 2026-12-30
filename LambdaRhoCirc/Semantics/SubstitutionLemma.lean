@@ -297,7 +297,7 @@ lemma typing_rename {Γ Δ : Ctx} {t : Term} {A : Ty} {ρ : Nat → Nat}
     Typing Δ (Term.rename ρ t) A := by
   induction ht generalizing Δ ρ with
   | ax h => exact Typing.ax (hρ _ _ h)
-  | lolliI _ ih => exact Typing.lolliI (ih hρ.lift hinj.lift)
+  | @lolliI Γ t A B _ ih => exact Typing.lolliI (ih hρ.lift hinj.lift)
   | lolliE hs _ _ ih1 ih2 =>
       obtain ⟨hsΔ, hρ1, hρ2, hinj1, hinj2⟩ := rename_split hs hρ hinj
       exact Typing.lolliE hsΔ (ih1 hρ1 hinj1) (ih2 hρ2 hinj2)
@@ -571,7 +571,7 @@ lemma typing_subst {Γ Δ : Ctx} {t : Term} {A : Ty} {σ : Nat → Term}
   induction ht generalizing Δ σ C with
   | ax h =>
       exact typing_weaken (hinv.subset (by simp [h])) (hinv.typed h)
-  | lolliI _ ih => exact Typing.lolliI (ih hinv.lift)
+  | @lolliI Γ t A B _ ih => exact Typing.lolliI (ih hinv.lift)
   | lolliE hs _ _ ih1 ih2 =>
       exact Typing.lolliE split_subst
         (ih1 (hinv.split_left hs)) (ih2 (hinv.split_right hs))
