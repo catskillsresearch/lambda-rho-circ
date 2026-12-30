@@ -15,11 +15,14 @@ value of an ill-typed term.
 The `letcase^∘` clause of Section 4 divides by the Born weight. Section 3.4
 allows negative coefficients, and a well-typed measurement can have Born
 weight zero while `π ρ π†` is nonzero. The clause is then undefined. The
-rewrite rule and the total denotation use the same default post-measurement
-matrix, so the main `letcase^∘` rule can still be compared. The
-distributivity rule `letcaseSum` does not preserve the denotation: the
-combined scrutinee drops an outcome whose total weight vanishes, while the
-distributed reduct keeps the contributions of the summands.
+inequality recorded below does not depend on the stand-in matrix chosen for
+that undefined state. A discarding branch is affine, and the intermediate
+step of Appendix C.6 needs an affine argument when the Born weight is
+nonzero. The failure itself comes from the vanishing Born weight under a
+signed linear combination. The distributivity rule `letcaseSum` does not
+preserve the denotation: the combined scrutinee drops an outcome whose
+total weight vanishes, while the distributed reduct keeps the contributions
+of the summands.
 -/
 
 @[expose] public section
@@ -262,7 +265,404 @@ lemma models_empty : Models Env.empty Ctx.empty := by
   intro i A h
   simp [Ctx.empty] at h
 
+lemma Models.split_left {θ : Env} {Γ Γ1 Γ2 : Ctx}
+    (hθ : Models θ Γ) (hs : Split Γ Γ1 Γ2) : Models θ Γ1 := by
+  intro i A hA
+  cases hs i with
+  | inl h => exact hθ i A (h.1 ▸ hA)
+  | inr h => simp [h.2] at hA
+
+lemma Models.split_right {θ : Env} {Γ Γ1 Γ2 : Ctx}
+    (hθ : Models θ Γ) (hs : Split Γ Γ1 Γ2) : Models θ Γ2 :=
+  Models.split_left hθ hs.comm
+
+lemma denote_eq_mk {θ : Env} {t : Term} {A : Ty}
+    (h : (denote θ t).ty = A) :
+    denote θ t = ⟨A, (denote θ t).proj A⟩ :=
+  val_eq_of_ty h
+
+/-! ## Soundness cases for the original semantics -/
+lemma semSum_weighted {n : Nat} :
+    ∀ xs : List (ℝ × Op n),
+      semSum (.dens n) xs = weightedSum xs
+  | [] => by simp [semSum, semZero, weightedSum]
+  | p :: ps => by
+      change p.1 • p.2 + semSum (.dens n) ps =
+        (p.1 : ℂ) • p.2 + weightedSum ps
+      rw [real_smul_op, semSum_weighted ps]
+
+lemma sameTy_dens {θ : Env} {n : Nat} :
+    ∀ xs : List (ℝ × Op n),
+      sameTy θ (.dens n) (xs.map fun p => (p.1, Term.dens n p.2)) = true
+  | [] => by simp [sameTy]
+  | _ :: ps => by simp [sameTy, denote, sameTy_dens ps]
+
+lemma summandSem_dens {θ : Env} {n : Nat} :
+    ∀ xs : List (ℝ × Op n),
+      summandSem θ (.dens n) (xs.map fun p => (p.1, Term.dens n p.2)) = xs
+  | [] => by simp [summandSem]
+  | p :: ps => by simp [summandSem, denote, Val.proj, summandSem_dens ps]
+
+lemma denote_dens_sum {θ : Env} {n : Nat} {xs : List (ℝ × Op n)}
+    (hne : xs ≠ []) :
+    denote θ (.sum (xs.map fun p => (p.1, Term.dens n p.2))) =
+      ⟨.dens n, weightedSum xs⟩ := by
+  cases xs with
+  | nil => exact (hne rfl).elim
+  | cons p ps =>
+      simp [denote, denoteSum, sameTy_dens, summandSem_dens, Val.proj,
+        semSum_weighted]
+
+lemma semZero_eq (A : Ty) : semZero A = 0 := by
+  induction A with
+  | dens n => rfl
+  | meas m n => rfl
+  | lolli A B _ ih =>
+      funext x
+      exact ih
+
+lemma semAdd_eq (A : Ty) (x y : Sem A) : semAdd A x y = x + y := by
+  induction A with
+  | dens n => rfl
+  | meas m n => rfl
+  | lolli A B _ ih =>
+      funext z
+      exact ih _ _
+
+lemma semSmul_eq (A : Ty) (c : ℝ) (x : Sem A) : semSmul A c x = c • x := by
+  induction A generalizing c with
+  | dens n => rfl
+  | meas m n => rfl
+  | lolli A B _ ih =>
+      funext z
+      exact ih _ _
+
+lemma ty_map_eq {θ : Env} :
+    ∀ xs ys : List (ℝ × Term),
+      xs.map (fun p => (p.1, denote θ p.2)) =
+        ys.map (fun p => (p.1, denote θ p.2)) →
+      xs.map (fun p => (denote θ p.2).ty) =
+        ys.map (fun p => (denote θ p.2).ty)
+  | [], [], _ => rfl
+  | [], _ :: _, h => by simp at h
+  | _ :: _, [], h => by simp at h
+  | p :: ps, q :: qs, h => by
+      simp at h
+      simp [h.1.2, ty_map_eq ps qs h.2]
+
+lemma sameTy_eq_of_map {θ : Env} {A : Ty} :
+    ∀ xs ys : List (ℝ × Term),
+      xs.map (fun p => (denote θ p.2).ty) = ys.map (fun p => (denote θ p.2).ty) →
+      sameTy θ A xs = sameTy θ A ys
+  | [], [], _ => rfl
+  | [], _ :: _, h => by simp at h
+  | _ :: _, [], h => by simp at h
+  | p :: ps, q :: qs, h => by
+      simp at h
+      simp [sameTy, h.1, sameTy_eq_of_map ps qs h.2]
+
+lemma summandSem_eq_of_map {θ : Env} {A : Ty} :
+    ∀ xs ys : List (ℝ × Term),
+      xs.map (fun p => (p.1, denote θ p.2)) =
+        ys.map (fun p => (p.1, denote θ p.2)) →
+      summandSem θ A xs = summandSem θ A ys
+  | [], [], _ => rfl
+  | [], _ :: _, h => by simp at h
+  | _ :: _, [], h => by simp at h
+  | p :: ps, q :: qs, h => by
+      simp at h
+      simp [summandSem, h.1, h.2, summandSem_eq_of_map ps qs]
+
+lemma denoteSum_eq_of_map {θ : Env} :
+    ∀ xs ys : List (ℝ × Term),
+      xs.map (fun p => (p.1, denote θ p.2)) =
+        ys.map (fun p => (p.1, denote θ p.2)) →
+      denoteSum θ xs = denoteSum θ ys
+  | [], [], _ => rfl
+  | [], _ :: _, h => by simp at h
+  | _ :: _, [], h => by simp at h
+  | p :: ps, q :: qs, h => by
+      simp at h
+      have hty := ty_map_eq ps qs h.2
+      have ih := denoteSum_eq_of_map ps qs h.2
+      have hp := h.1
+      simp only [denoteSum]
+      rw [hp.1, hp.2, sameTy_eq_of_map (A := (denote θ q.2).ty) ps qs hty,
+        summandSem_eq_of_map (A := (denote θ q.2).ty) ps qs h.2]
+
+lemma denote_sum_eq_of_map {θ : Env} {xs ys : List (ℝ × Term)}
+    (h : xs.map (fun p => (p.1, denote θ p.2)) =
+      ys.map (fun p => (p.1, denote θ p.2))) :
+    denote θ (.sum xs) = denote θ (.sum ys) := by
+  simp [denote, denoteSum_eq_of_map xs ys h]
+
+lemma denoteSum_same {θ : Env} {A : Ty} (p : ℝ) (t : Term) (ps : List ℝ)
+    (hA : (denote θ t).ty = A) (hsum : p + ps.sum = 1) :
+    denoteSum θ ((p, t) :: ps.map fun q => (q, t)) = denote θ t := by
+  have hsame : ∀ cs : List ℝ, sameTy θ A (cs.map fun q => (q, t)) = true := by
+    intro cs
+    induction cs with
+    | nil => simp [sameTy]
+    | cons q qs ih => simp [sameTy, hA, ih]
+  have hvals :
+      ∀ cs : List ℝ,
+        summandSem θ A (cs.map fun q => (q, t)) =
+          cs.map fun q => (q, (denote θ t).proj A) := by
+    intro cs
+    induction cs with
+    | nil => simp [summandSem]
+    | cons q qs ih => simp [summandSem, hA, Val.proj, ih]
+  have hfold :
+      ∀ cs : List ℝ,
+        semSum A (cs.map fun q => (q, (denote θ t).proj A)) =
+          cs.sum • (denote θ t).proj A := by
+    intro cs
+    induction cs with
+    | nil => simp [semSum, semZero_eq]
+    | cons c cs ih =>
+        simp [semSum, semAdd_eq, semSmul_eq, ih, add_smul]
+  cases hA
+  rw [denote_eq_mk (rfl : (denote θ t).ty = (denote θ t).ty)]
+  simp [denoteSum, hsame ps, hvals ps, semSum, semAdd_eq, semSmul_eq, hfold ps,
+    ← add_smul, hsum]
+
+lemma semSum_merge {A : Ty} (v : Sem A) :
+    ∀ pref mid suff : List (ℝ × Sem A), ∀ p q : ℝ,
+      semSum A (pref ++ (p, v) :: mid ++ (q, v) :: suff) =
+        semSum A (pref ++ (p + q, v) :: mid ++ suff)
+  | [], [], suff, p, q => by
+      simp [semSum, semAdd_eq, semSmul_eq, add_smul, add_assoc]
+  | [], m :: ms, suff, p, q => by
+      have ih := semSum_merge v [] ms suff p q
+      simp [semSum, semAdd_eq] at ih ⊢
+      rw [add_left_comm, ih, semSmul_eq, semSmul_eq, add_smul]
+      abel
+  | r :: rs, mid, suff, p, q => by
+      simpa [semSum, semAdd_eq, List.append_assoc] using
+        congrArg (semAdd A (semSmul A r.1 r.2)) (semSum_merge v rs mid suff p q)
+
+lemma sameTy_all {θ : Env} {A : Ty} :
+    ∀ xs : List (ℝ × Term),
+      sameTy θ A xs = true → ∀ r ∈ xs, (denote θ r.2).ty = A
+  | [], _, _, hr => by cases hr
+  | s :: ss, hsame, r, hr => by
+      simp [sameTy] at hsame
+      simp at hr
+      cases hr with
+      | inl h => subst h; exact hsame.1
+      | inr h => exact sameTy_all ss hsame.2 r h
+
+lemma summandSem_proj {θ : Env} {A : Ty} :
+    ∀ xs : List (ℝ × Term),
+      (∀ r ∈ xs, (denote θ r.2).ty = A) →
+        summandSem θ A xs = xs.map fun r => (r.1, (denote θ r.2).proj A)
+  | [], _ => by simp [summandSem]
+  | r :: rs, hall => by
+      simp [summandSem, hall r (by simp), Val.proj,
+        summandSem_proj rs (fun s hs => hall s (by simp [hs]))]
+
+lemma denote_sum_of_same {θ : Env} {A : Ty} {xs : List (ℝ × Term)}
+    (hne : xs ≠ []) (hsame : sameTy θ A xs = true) :
+    denote θ (.sum xs) =
+      ⟨A, semSum A (xs.map fun r => (r.1, (denote θ r.2).proj A))⟩ := by
+  cases xs with
+  | nil => exact (hne rfl).elim
+  | cons s ss =>
+      have hty : (denote θ s.2).ty = A := sameTy_all (s :: ss) hsame s (by simp)
+      have htail : sameTy θ A ss = true := by
+        simp [sameTy] at hsame
+        exact hsame.2
+      cases hty
+      simp [denote, denoteSum, htail]
+      rw [summandSem_proj ss (fun r hr =>
+        sameTy_all ss htail r hr)]
+
+lemma denote_sum_merge {θ : Env} {A : Ty}
+    (pref mid suff : List (ℝ × Term)) (p q : ℝ) (t : Term)
+    (_hA : (denote θ t).ty = A)
+    (hsameL : sameTy θ A (pref ++ (p, t) :: mid ++ (q, t) :: suff) = true)
+    (hsameR : sameTy θ A (pref ++ (p + q, t) :: mid ++ suff) = true) :
+    denote θ (.sum (pref ++ (p, t) :: mid ++ (q, t) :: suff)) =
+      denote θ (.sum (pref ++ (p + q, t) :: mid ++ suff)) := by
+  rw [denote_sum_of_same (by simp) hsameL, denote_sum_of_same (by simp) hsameR]
+  refine congrArg (Val.mk A) ?_
+  have hmap :
+      ∀ xs : List (ℝ × Term),
+        (xs.map fun r => (r.1, (denote θ r.2).proj A)) =
+          xs.map fun r => (r.1, (denote θ r.2).proj A) := fun _ => rfl
+  -- rewrite the two mapped lists into the semantic merge
+  have hL :
+      (pref ++ (p, t) :: mid ++ (q, t) :: suff).map
+          (fun r => (r.1, (denote θ r.2).proj A)) =
+        pref.map (fun r => (r.1, (denote θ r.2).proj A)) ++
+          (p, (denote θ t).proj A) ::
+            mid.map (fun r => (r.1, (denote θ r.2).proj A)) ++
+              (q, (denote θ t).proj A) ::
+                suff.map (fun r => (r.1, (denote θ r.2).proj A)) := by
+    simp [List.map_append]
+  have hR :
+      (pref ++ (p + q, t) :: mid ++ suff).map
+          (fun r => (r.1, (denote θ r.2).proj A)) =
+        pref.map (fun r => (r.1, (denote θ r.2).proj A)) ++
+          (p + q, (denote θ t).proj A) ::
+            mid.map (fun r => (r.1, (denote θ r.2).proj A)) ++
+              suff.map (fun r => (r.1, (denote θ r.2).proj A)) := by
+    simp [List.map_append]
+  rw [hL, hR]
+  exact semSum_merge ((denote θ t).proj A) _ _ _ _ _
+
+lemma map_fst_pair (t : Term) : ∀ ps : List ℝ,
+    (ps.map fun q => (q, t)).map Prod.fst = ps
+  | [] => rfl
+  | q :: qs => by simp [map_fst_pair t qs]
+
+lemma sameTy_of_typed {Γ : Ctx} {θ : Env} {A : Ty} (hθ : Models θ Γ) :
+    ∀ xs : List (ℝ × Term),
+      (∀ p ∈ xs, Typing Γ p.2 A) → sameTy θ A xs = true
+  | [], _ => by simp [sameTy]
+  | p :: ps, hall => by
+      have hp := denote_typed hθ (hall p (by simp))
+      have ih := sameTy_of_typed hθ ps (fun q hq => hall q (by simp [hq]))
+      simp [sameTy, hp, ih]
+
+/-- Beta reduction preserves the original denotation. -/
+theorem soundness_beta {Γ : Ctx} {θ : Env} {A0 B : Ty} {body arg : Term} {A : Ty}
+    (hθ : Models θ Γ)
+    (ht : Typing Γ ((Term.lam A0 B body).app arg) A) :
+    denote θ ((Term.lam A0 B body).app arg) =
+      denote θ (Term.subst (Term.subst0 arg) body) := by
+  cases ht with
+  | lolliE hsplit hfn harg =>
+      cases hfn with
+      | lolliI hbody =>
+          have hargTy := denote_typed (Models.split_right hθ hsplit) harg
+          have hbodyTy := denote_typed
+            (Models.cons (Models.split_left hθ hsplit) hargTy) hbody
+          have hA0 : (denote θ arg).ty = A0 := hargTy
+          rw [denote_subst0, denote_eq_mk hbodyTy, denote_eq_mk hA0]
+          simp [denote, Val.apply, Val.proj, hA0]
+
+/-- Unitary collapse preserves the original denotation. -/
+theorem soundness_unitaryDens {Γ : Ctx} {θ : Env} {m n : Nat} (h : m ≤ n)
+    (U : Op m) (ρ : Op n) {A : Ty}
+    (ht : Typing Γ (.unitary m U (.dens n ρ)) A) :
+    denote θ (.unitary m U (.dens n ρ)) =
+      denote θ (.dens n (evolve (padRight h U) ρ)) := by
+  obtain ⟨n0, hA, hle, _, htρ⟩ := typing_unitary_inv ht
+  obtain ⟨hden, _⟩ := typing_dens_inv htρ
+  subst hA
+  have hn : n0 = n := Ty.dens.inj hden
+  subst hn
+  simp [denote, Val.asDens, h]
+
+/-- Tensor collapse preserves the original denotation. -/
+theorem soundness_tensorDens {Γ : Ctx} {θ : Env} {n m : Nat} (ρ : Op n) (σ : Op m)
+    {A : Ty} (ht : Typing Γ ((Term.dens n ρ).tensor (.dens m σ)) A) :
+    denote θ ((Term.dens n ρ).tensor (.dens m σ)) =
+      denote θ (.dens (n + m) (kronOp ρ σ)) := by
+  obtain ⟨Γ1, Γ2, n', m', hA, _, htρ, htσ⟩ := typing_tensor_inv ht
+  obtain ⟨hρty, _⟩ := typing_dens_inv htρ
+  obtain ⟨hσty, _⟩ := typing_dens_inv htσ
+  subst hA
+  have hn : n' = n := Ty.dens.inj hρty
+  have hm : m' = m := Ty.dens.inj hσty
+  subst hn; subst hm
+  simp [denote, Val.asDens]
+
+/-- Collapse of a sum of density matrices preserves the original denotation. -/
+theorem soundness_sumDens {Γ : Ctx} {θ : Env} {n : Nat} (xs : List (ℝ × Op n))
+    {A : Ty}
+    (ht : Typing Γ (.sum (xs.map fun p => (p.1, Term.dens n p.2))) A) :
+    denote θ (.sum (xs.map fun p => (p.1, Term.dens n p.2))) =
+      denote θ (.dens n (weightedSum xs)) := by
+  obtain ⟨hne, _, hall⟩ := typing_sum_inv ht
+  cases xs with
+  | nil => exact (hne rfl).elim
+  | cons p ps =>
+      have hA : A = .dens n :=
+        (typing_dens_inv (hall (p.1, .dens n p.2) (by simp))).1
+      subst hA
+      exact denote_dens_sum (by simp)
+
+/-- A sum of identical terms denotes the term, under the original semantics. -/
+theorem soundness_sumSame {Γ : Ctx} {θ : Env} (p : ℝ) (t : Term) (ps : List ℝ)
+    {A : Ty}
+    (hθ : Models θ Γ)
+    (ht : Typing Γ (.sum ((p, t) :: ps.map fun q => (q, t))) A) :
+    denote θ (.sum ((p, t) :: ps.map fun q => (q, t))) = denote θ t := by
+  obtain ⟨_, hsum, hall⟩ := typing_sum_inv ht
+  have hA := denote_typed hθ (hall (p, t) (by simp))
+  have hcoeff : p + ps.sum = 1 := by
+    simp [map_fst_pair t ps] at hsum
+    exact hsum
+  simpa [denote] using denoteSum_same (θ := θ) p t ps hA hcoeff
+
+/-- Merging two equal summands preserves the original denotation. -/
+theorem soundness_sumMerge {Γ : Ctx} {θ : Env}
+    (pref mid suff : List (ℝ × Term)) (p q : ℝ) (t : Term) {A : Ty}
+    (hθ : Models θ Γ)
+    (ht : Typing Γ (.sum (pref ++ (p, t) :: mid ++ (q, t) :: suff)) A) :
+    denote θ (.sum (pref ++ (p, t) :: mid ++ (q, t) :: suff)) =
+      denote θ (.sum (pref ++ (p + q, t) :: mid ++ suff)) := by
+  obtain ⟨_, _, hall⟩ := typing_sum_inv ht
+  have hA := denote_typed hθ (hall (p, t) (by simp [List.mem_append]))
+  have hsameL := sameTy_of_typed hθ _ hall
+  have hsameR := sameTy_of_typed hθ _
+    (fun r hr => sumMerge_typed hall hr)
+  exact denote_sum_merge pref mid suff p q t hA hsameL hsameR
+
+/-- Application is congruent for the original denotation. -/
+theorem soundness_appL {θ : Env} {t t' r : Term}
+    (h : denote θ t = denote θ t') :
+    denote θ (.app t r) = denote θ (.app t' r) := by
+  simp [denote, h]
+
+theorem soundness_appR {θ : Env} {t r r' : Term}
+    (h : denote θ r = denote θ r') :
+    denote θ (.app t r) = denote θ (.app t r') := by
+  simp [denote, h]
+
+theorem soundness_unitary {θ : Env} {m : Nat} {U : Op m} {t t' : Term}
+    (h : denote θ t = denote θ t') :
+    denote θ (.unitary m U t) = denote θ (.unitary m U t') := by
+  simp [denote, h]
+
+theorem soundness_meas {θ : Env} {m : Nat} {t t' : Term}
+    (h : denote θ t = denote θ t') :
+    denote θ (.meas m t) = denote θ (.meas m t') := by
+  simp [denote, h]
+
+theorem soundness_tensorL {θ : Env} {t t' r : Term}
+    (h : denote θ t = denote θ t') :
+    denote θ (.tensor t r) = denote θ (.tensor t' r) := by
+  simp [denote, h]
+
+theorem soundness_tensorR {θ : Env} {t r r' : Term}
+    (h : denote θ r = denote θ r') :
+    denote θ (.tensor t r) = denote θ (.tensor t r') := by
+  simp [denote, h]
+
+theorem soundness_sumAt {θ : Env} (pref : List (ℝ × Term)) (p : ℝ)
+    {t t' : Term} (suff : List (ℝ × Term))
+    (h : denote θ t = denote θ t') :
+    denote θ (.sum (pref ++ (p, t) :: suff)) =
+      denote θ (.sum (pref ++ (p, t') :: suff)) := by
+  apply denote_sum_eq_of_map
+  simp [List.map_append, h]
+
+theorem soundness_letcaseScrut {θ : Env} {m : Nat} {r r' : Term}
+    {branches : List Term} (h : denote θ r = denote θ r') :
+    denote θ (.letcase m r branches) = denote θ (.letcase m r' branches) := by
+  simp [denote, h]
+
+theorem soundness_qletSrc {θ : Env} {n : Nat} {t t' body : Term}
+    (h : denote θ t = denote θ t') :
+    denote θ (.qlet n t body) = denote θ (.qlet n t' body) := by
+  simp [denote, h]
+
 /-! ## A signed `letcaseSum` counterexample -/
+
+namespace SoundnessCE
 
 lemma sum_qubit2 (f : Qubit 2 → ℂ) : ∑ x, f x = f 0 + f 1 + f 2 + f 3 := by
   erw [Fin.sum_univ_four]
@@ -655,20 +1055,44 @@ lemma soundnessLeft_step : Step soundnessLeft soundnessRight := by
   · subst hp; exact hat_wMinus
   · subst hp; exact hat_wOne
 
+/-- The inequality does not depend on the matrix chosen for the undefined
+post-measurement state. Outcome `0` has weight zero, and outcome `1`
+contributes `rhoOne`, so every stand-in `σ` gives `rhoOne`, which is not
+`block`. -/
+theorem default_independent (σ : Op 2) :
+    (0 : ℝ) • σ + (1 : ℝ) • rhoOne ≠ block := by
+  intro h
+  have h01 : ((0 : ℝ) • σ + (1 : ℝ) • rhoOne) 0 1 = block 0 1 := by rw [h]
+  have hleft : ((0 : ℝ) • σ + (1 : ℝ) • rhoOne) 0 1 = 0 := by
+    simp [rhoOne_01]
+  have hright : block 0 1 = 1 := block_01
+  rw [hleft, hright] at h01
+  norm_num at h01
+
+end SoundnessCE
+
 /-- The distributivity rule `letcaseSum` does not preserve denotation.
 The scrutinee is a well-typed sum of measurements whose total Born weight
 for outcome `0` is zero, while `π₀ ρ π₀†` is nonzero. The paper's
 `letcase^∘` clause divides by that weight, so the clause is undefined on
-the redex. Under the total convention used by the rewrite rule, the redex
-denotes `rhoOne` and the reduct denotes `block`. -/
+the redex. The inequality does not depend on the stand-in matrix used for
+that undefined state: the vanishing coefficient multiplies the stand-in by
+zero, and the remaining outcome contributes `rhoOne`, which differs from
+`block`. -/
 theorem soundness_counterexample :
-    Typing Ctx.empty soundnessLeft (.dens 2) ∧
-      Step soundnessLeft soundnessRight ∧
-      denote Env.empty soundnessLeft ≠ denote Env.empty soundnessRight ∧
-      bornProb π0 block = 0 ∧
-      (π0 * block * π0) 0 1 ≠ 0 :=
-  ⟨typing_soundnessLeft, soundnessLeft_step, denote_left_ne_right, born0_block,
-    by simp [sandwich0_block_01]⟩
+    Typing Ctx.empty SoundnessCE.soundnessLeft (.dens 2) ∧
+      Step SoundnessCE.soundnessLeft SoundnessCE.soundnessRight ∧
+      denote Env.empty SoundnessCE.soundnessLeft ≠ denote Env.empty SoundnessCE.soundnessRight ∧
+      bornProb SoundnessCE.π0 SoundnessCE.block = 0 ∧
+      (SoundnessCE.π0 * SoundnessCE.block * SoundnessCE.π0) 0 1 ≠ 0 :=
+  ⟨SoundnessCE.typing_soundnessLeft, SoundnessCE.soundnessLeft_step, SoundnessCE.denote_left_ne_right, SoundnessCE.born0_block,
+    by simp [SoundnessCE.sandwich0_block_01]⟩
+
+/-- For every stand-in matrix, the vanishing outcome contributes zero and the
+remaining outcome contributes `rhoOne`, which differs from `block`. -/
+theorem soundness_counterexample_default_independent (σ : Op 2) :
+    (0 : ℝ) • σ + (1 : ℝ) • SoundnessCE.rhoOne ≠ SoundnessCE.block :=
+  SoundnessCE.default_independent σ
 
 /-- Theorem 5.4, as stated, does not hold for the calculus of Tables 2 and 4
 with the coefficient revision of Section 3.4. -/
@@ -677,7 +1101,7 @@ theorem not_soundness :
         Typing Ctx.empty t (.dens 2) → Step t r →
           denote θ t = denote θ r := by
   intro h
-  exact denote_left_ne_right
-    (h Env.empty _ _ typing_soundnessLeft soundnessLeft_step)
+  exact SoundnessCE.denote_left_ne_right
+    (h Env.empty _ _ SoundnessCE.typing_soundnessLeft SoundnessCE.soundnessLeft_step)
 
 end LambdaRhoCirc
