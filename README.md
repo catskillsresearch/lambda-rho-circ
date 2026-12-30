@@ -97,8 +97,10 @@ Discard as partial trace (Proposition 5.1) is proved for discarding the first qu
 | 20 | Soundness, Theorem 5.4, repaired semantics | Proved |
 | 21 | Adequacy, Theorem 5.5 | Pending |
 | 22 | Discard as partial trace, Proposition 5.1 | Proved |
-| 23 | Teleportation and bit-flip examples | Pending |
+| 23 | Teleportation and bit-flip examples | Proved |
 | 24 | Qiskit compilation from the blueprint | Pending |
+
+Row 23 proves the typing claims of Section 6: `teleport : 1 ⊸ 1` and `bitflip : 1 ⊸ 1`, with their components. As an addition, the repaired denotation of the teleportation term with the standard branch order is reduced to an explicit sum over the four Bob branches (`teleportStd_value`); the printed branch order of Section 6.1 swaps the middle two corrections relative to the standard circuit, and the evaluation of that sum on concrete inputs is not yet proved.
 
 Finished theorems will be marked Proved. A stated theorem that fails on the paper's rules is marked Counterexample.
 
@@ -124,6 +126,10 @@ Finished theorems will be marked Proved. A stated theorem that fails on the pape
 * [`LambdaRhoCirc/Semantics/Soundness.lean`](LambdaRhoCirc/Semantics/Soundness.lean) type preservation of denotation, soundness lemmas for the original semantics, and the `letcaseSum` counterexample to Theorem 5.4
 * [`LambdaRhoCirc/Semantics/Repaired/`](LambdaRhoCirc/Semantics/Repaired/) repaired measurement semantics, semantic substitution, and soundness for every reduction rule
 * [`LambdaRhoCirc/Semantics/Discard.lean`](LambdaRhoCirc/Semantics/Discard.lean) Proposition 5.1 (discard as partial trace) and Example 5.2
+* [`LambdaRhoCirc/Examples/Gates.lean`](LambdaRhoCirc/Examples/Gates.lean) Hadamard, Pauli, CNOT, `Enc₃`, `Synd₅` and `Dec₃` matrices for Section 6
+* [`LambdaRhoCirc/Examples/Terms.lean`](LambdaRhoCirc/Examples/Terms.lean) teleportation and bit-flip terms of Section 6
+* [`LambdaRhoCirc/Examples/Typing.lean`](LambdaRhoCirc/Examples/Typing.lean) typing of the Section 6 examples
+* [`LambdaRhoCirc/Examples/Correctness.lean`](LambdaRhoCirc/Examples/Correctness.lean) partial correctness results for teleportation under the repaired semantics
 
 ## References
 
