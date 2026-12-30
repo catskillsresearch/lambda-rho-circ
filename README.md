@@ -98,7 +98,7 @@ Discard as partial trace (Proposition 5.1) is proved for discarding the first qu
 | 21 | Adequacy, Theorem 5.5 (original: Counterexample; repaired: Proved) | Proved (repaired) |
 | 22 | Discard as partial trace, Proposition 5.1 | Proved |
 | 23 | Teleportation and bit-flip examples | Proved |
-| 24 | Qiskit compilation from the blueprint | Pending |
+| 24 | Hardware operational semantics (Qiskit circuits), from the blueprint | Proved (addition beyond the paper) |
 
 Row 23 proves the typing claims of Section 6: `teleport : 1 ⊸ 1` and `bitflip : 1 ⊸ 1`, with their components. As an addition, the repaired denotation of the teleportation term with the standard branch order is reduced to an explicit sum over the four Bob branches (`teleportStd_value`); the printed branch order of Section 6.1 swaps the middle two corrections relative to the standard circuit.
 
@@ -143,3 +143,16 @@ Finished theorems will be marked Proved. A stated theorem that fails on the pape
 * A. Díaz-Caro and T. Miguez, *A quantum let within the lambda calculus*, [arXiv:2608.29380](https://arxiv.org/abs/2608.29380).
 * A. Díaz-Caro, *A lambda calculus for density matrices with classical and probabilistic controls*, [arXiv:1705.00097](https://arxiv.org/abs/1705.00097).
 * The Mathlib Community, [Mathlib](https://github.com/leanprover-community/mathlib4).
+
+
+## Hardware operational semantics (row 24)
+
+Row 24 comes from the blueprint (`lambda-rho-circ-blueprint-mpe.md`, section "Compiling to Qiskit (Hardware Operational Semantics)"), not from the paper, which does not mention Qiskit or OpenQASM. Both directions formalized here are therefore additions beyond the paper.
+
+The modules in [`LambdaRhoCirc/Semantics/Circuit/`](LambdaRhoCirc/Semantics/Circuit/) give dynamic circuits (`Circ`) a semantics `Circ.run` valued in the repaired semantic domains. The translation `toCircuit` sends λρ∘ terms to circuits, evaluating host-side computation such as beta reduction on the way. Its correctness is `circuit_semantics_agrees`: whenever the translation of a well-typed ground term succeeds, the circuit semantics equals the repaired denotation of the term. The translation is partial, because it is fuelled; the chosen fuel is not proved sufficient, so totality is not claimed.
+
+The translation `ofCircuit` sends a well-formed circuit back to a λρ∘ term. The translated term is well typed (`ofCircuit_typed`, at `WTyping false`), and its repaired denotation equals the circuit semantics (`ofCircuit_denote`). This is the expressiveness converse: every circuit in the fragment is denoted by a well-typed term.
+
+The two round trips hold up to semantic equality (`ofCircuit_toCircuit_denote`, `toCircuit_ofCircuit_run`). On the physical fragment, the two translations are mutually inverse up to semantic equality, which is the equivalence `circuit_term_equiv` between closed ground terms that translate to a circuit and denote a physical value, modulo equal repaired denotation, and closed well-formed circuits whose semantics is a physical value, modulo equal circuit semantics. A value is physical when it is a positive semidefinite matrix, or a measurement combination with nonnegative coefficients on positive semidefinite matrices. The unrestricted ground equivalence is `circuit_term_equiv_ground`.
+
+On raw syntax the correspondence is only almost an isomorphism. It is many-to-one: beta redexes and other host-side computation disappear (`beta_redex_same_circuit`), and lambda abstractions have no circuit. It also leaves out negative weights: the term `2 |0⟩⟨0| + (-1) |1⟩⟨1|` from the subject-reduction counterexample is closed and well typed and translates to a circuit, but denotes a matrix that is not positive semidefinite, so it lies outside the physical fragment, and no physical circuit has its semantics (`negative_weight_term_not_physical`, `negative_weight_term_no_physical_circuit`).
