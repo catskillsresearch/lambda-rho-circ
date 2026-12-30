@@ -27,6 +27,7 @@ public import LambdaRhoCirc.Examples.Gates
 public import LambdaRhoCirc.Examples.Terms
 public import LambdaRhoCirc.Examples.Typing
 public import LambdaRhoCirc.Examples.Correctness
+public import LambdaRhoCirc.Examples.TeleportEntries
 
 /-!
 # Density-matrix lambda calculus with a quantum let

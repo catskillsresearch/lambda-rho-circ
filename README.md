@@ -100,7 +100,9 @@ Discard as partial trace (Proposition 5.1) is proved for discarding the first qu
 | 23 | Teleportation and bit-flip examples | Proved |
 | 24 | Qiskit compilation from the blueprint | Pending |
 
-Row 23 proves the typing claims of Section 6: `teleport : 1 ⊸ 1` and `bitflip : 1 ⊸ 1`, with their components. As an addition, the repaired denotation of the teleportation term with the standard branch order is reduced to an explicit sum over the four Bob branches (`teleportStd_value`); the printed branch order of Section 6.1 swaps the middle two corrections relative to the standard circuit, and the evaluation of that sum on concrete inputs is not yet proved.
+Row 23 proves the typing claims of Section 6: `teleport : 1 ⊸ 1` and `bitflip : 1 ⊸ 1`, with their components. As an addition, the repaired denotation of the teleportation term with the standard branch order is reduced to an explicit sum over the four Bob branches (`teleportStd_value`); the printed branch order of Section 6.1 swaps the middle two corrections relative to the standard circuit.
+
+The evaluation on the input `|0⟩⟨0|` is proved in [`LambdaRhoCirc/Examples/TeleportEntries.lean`](LambdaRhoCirc/Examples/TeleportEntries.lean), by explicit entry computations for the circuit, the measurement and the partial trace. Under the repaired semantics, the term with the standard branch order returns its input (`teleportStd_ket0`), while the term as printed in Section 6.1, with branch order `{q₃, Z q₃, X q₃, Z (X q₃)}`, returns the maximally mixed state `(1/2)(|0⟩⟨0| + |1⟩⟨1|)` (`teleport_ket0`), so it does not return its input (`teleport_ket0_ne`). The terms `bobStd` and `teleportStd` are the refinement that uses the standard branch order `{q₃, X q₃, Z q₃, Z (X q₃)}`.
 
 Finished theorems will be marked Proved. A stated theorem that fails on the paper's rules is marked Counterexample.
 
@@ -130,6 +132,7 @@ Finished theorems will be marked Proved. A stated theorem that fails on the pape
 * [`LambdaRhoCirc/Examples/Terms.lean`](LambdaRhoCirc/Examples/Terms.lean) teleportation and bit-flip terms of Section 6
 * [`LambdaRhoCirc/Examples/Typing.lean`](LambdaRhoCirc/Examples/Typing.lean) typing of the Section 6 examples
 * [`LambdaRhoCirc/Examples/Correctness.lean`](LambdaRhoCirc/Examples/Correctness.lean) partial correctness results for teleportation under the repaired semantics
+* [`LambdaRhoCirc/Examples/TeleportEntries.lean`](LambdaRhoCirc/Examples/TeleportEntries.lean) evaluation of teleportation on `|0⟩⟨0|`: the standard branch order returns the input, the printed branch order does not
 
 ## References
 
