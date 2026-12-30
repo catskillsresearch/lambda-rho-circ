@@ -4,17 +4,17 @@ public import LambdaRhoCirc.Semantics.Repaired.Adequacy
 public import LambdaRhoCirc.Examples.Terms
 
 /-!
-# Compilation to dynamic circuits (README row 24)
+# Circuit operational semantics (README row 24)
 
-The paper arXiv:2608.29380 does not describe a compilation to Qiskit or
-OpenQASM. The compilation target comes from the blueprint
-(`lambda-rho-circ-blueprint-mpe.md`, "Compiling to Qiskit"): closed
-ground-type programs toCircuit to dynamic circuits with state preparation,
-unitary gates, mid-circuit measurement and classical branching, and the
-density-matrix semantics of the toCircuitd circuit agrees with the
-denotation of the term.
+The paper arXiv:2608.29380 does not mention Qiskit or OpenQASM. The circuit
+target comes from the blueprint (`lambda-rho-circ-blueprint-mpe.md`,
+"Compiling to Qiskit"): closed ground-type programs translate to dynamic
+circuits with state preparation, unitary gates, mid-circuit measurement and
+classical branching, and the semantics of the translated circuit agrees with
+the denotation of the term.
 
-This module formalizes that core.
+This module gives the forward translation `toCircuit` and its correctness
+theorem `circuit_semantics_agrees`. Both are additions beyond the paper.
 -/
 
 @[expose] public section
@@ -205,7 +205,7 @@ mutual
         | _ :: _ => addVal (scaleVal p.1 (Circ.run θ p.2)) (Circ.runMix θ ps)
 end
 
-/-! ## Compilation -/
+/-! ## Translation -/
 
 /-- One step of host-side evaluation in function position. The result is a
 one-step reduct of the input, so the host follows the operational rules of
@@ -266,7 +266,7 @@ noncomputable def hostStep (fuel : Nat) (t : Term) : Option Term :=
     | _ => none
 
 mutual
-  /-- Compile a term to a circuit. Beta redexes and function-position
+  /-- Translate a term to a circuit. Beta redexes and function-position
   redexes are evaluated on the classical host, following the blueprint;
   the remaining constructs are translated structurally. Bound variables of
   `letcase` and `let` become circuit variables. `none` means the host
@@ -330,7 +330,7 @@ application can enter one closure, and strong normalisation bounds the
 evaluation. We use a generous structural bound. -/
 def toCircuitFuel (t : Term) : Nat := 2 ^ (Term.size t + 1) * (Term.size t + 1)
 
-/-- Compile a closed term with the default fuel. -/
+/-- Translate a closed term to a circuit with the default fuel. -/
 noncomputable def toCircuitClosed (t : Term) : Option Circ := toCircuit (toCircuitFuel t) t
 
 /-! ## Soundness of host evaluation -/
@@ -1039,7 +1039,7 @@ theorem correct_bundle : ∀ fuel, CorrectC fuel ∧ CorrectS fuel ∧ CorrectB 
                   rw [hd] at hscrTy
                   simp only at hscrTy
                   subst hscrTy
-                  simp only [Repaired.denote, hd, ↓reduceIte, hbranch]
+                  simp only [Repaired.denote, hd, ↓reduceIte]
                   rw [hbranch]
                   cases hs : val.support.toList with
                   | nil =>
@@ -1050,12 +1050,12 @@ theorem correct_bundle : ∀ fuel, CorrectC fuel ∧ CorrectS fuel ∧ CorrectB 
                     rw [scaleVal_mk hA]
                     simp
                   | cons ρ ρs =>
-                    simp only [List.map_cons, List.cons_ne_nil, reduceCtorEq, ↓reduceIte]
+                    simp only [List.map_cons]
                     rw [valMix_mk hA]
                     · simp only [Option.getD_some]
                       refine congrArg (Repaired.Val.mk A) ?_
                       rw [Repaired.semSum_eq_sum]
-                      simp only [List.map_map, Function.comp_def, hfold, proj_mk_self]
+                      simp only [List.map_map, Function.comp_def, hfold]
                       rw [Finsupp.sum]
                       have hnd : (ρ :: ρs).Nodup := hs ▸ Finset.nodup_toList _
                       simp only [List.map_cons, List.map_map, Function.comp_def, proj_mk_self]
@@ -1085,7 +1085,7 @@ theorem correct_bundle : ∀ fuel, CorrectC fuel ∧ CorrectS fuel ∧ CorrectB 
                   simp only at hsrcTy
                   subst hsrcTy
                   simp only [Repaired.Val.asDens]
-                  rw [dif_pos trivial]
+                  rw [dite_eq_left trivial]
                   have hzeros : (List.replicate n (⟨.dens 1, (0 : Op 1)⟩ : Repaired.Val)).length = n := by simp
                   have hzty : ∀ v ∈ List.replicate n (⟨.dens 1, (0 : Op 1)⟩ : Repaired.Val), v.ty = .dens 1 := by
                     intro v hv; simp at hv; simp [hv]
@@ -1106,7 +1106,7 @@ theorem correct_bundle : ∀ fuel, CorrectC fuel ∧ CorrectS fuel ∧ CorrectB 
                   have htyF : ∀ p ∈ combinedDecomposition n (castOp (rfl : n = n) val),
                       (Repaired.denote (θ.consList (p.2.map fun σ => ⟨.dens 1, σ⟩)) body).ty = A :=
                     fun p hp => Repaired.wtyping_denote_typed (hmodelF p hp) hbodyTy
-                  simp only [Repaired.denote, hd, Repaired.Val.asDens, dif_pos trivial]
+                  simp only [Repaired.denote, hd, Repaired.Val.asDens, dite_eq_left trivial]
                   rw [hbodyTyA]
                   simp only [densMix]
                   rw [valMix_mk hA]
@@ -1147,7 +1147,7 @@ theorem correct_bundle : ∀ fuel, CorrectC fuel ∧ CorrectS fuel ∧ CorrectB 
               | nil =>
                 simp [toCircuitSum] at hccs
                 subst hccs
-                simp only [Circ.runMix, Repaired.denote, Repaired.denoteSum, hpc]
+                simp only [Circ.runMix, Repaired.denoteSum, hpc]
                 cases hd : Repaired.denote θ p.2 with
                 | mk ty val =>
                   cases ty <;> simp [scaleVal, Repaired.semSum, Repaired.semAdd, Repaired.semSmul, Repaired.semZero, Repaired.Val.proj, Repaired.sameTy, Repaired.summandSem]
@@ -1174,7 +1174,7 @@ theorem correct_bundle : ∀ fuel, CorrectC fuel ∧ CorrectS fuel ∧ CorrectB 
                   have htp := Repaired.wtyping_denote_typed hθ hp
                   have hsameTail : Repaired.sameTy θ (Repaired.denote θ q.2).ty qs = true := by
                     have := hsameR
-                    simp [Repaired.sameTy, htq, htp] at this ⊢
+                    simp [Repaired.sameTy, htq, ] at this ⊢
                     exact this
                   have hsameTail2 : Repaired.sameTy θ (Repaired.denote θ p.2).ty (q :: qs) = true := by
                     rw [htp]; exact hsameR
@@ -1185,10 +1185,9 @@ theorem correct_bundle : ∀ fuel, CorrectC fuel ∧ CorrectS fuel ∧ CorrectB 
                     have hty' : ty = A := by simpa [hd] using htp
                     subst hty'
                     cases ty
-                    all_goals try rw [htq]
-                    all_goals try simp [scaleVal, addVal, Repaired.semSum, Repaired.semAdd, Repaired.semSmul, Repaired.Val.proj, Repaired.summandSem, htq, castOp]
-                    all_goals try (simp [IsGround] at hA)
-                    all_goals (
+                    all_goals simp [scaleVal, addVal, Repaired.semSum, Repaired.semAdd, Repaired.semSmul, Repaired.Val.proj, Repaired.summandSem, htq, castOp]
+                    all_goals simp [IsGround] at hA
+                    (
                       have hc : ∀ {n : Nat} (h : n = n) (μ : Op n →₀ ℝ), Finsupp.mapDomain (castOp h) μ = μ := by
                         intro n h μ
                         have hr : h = rfl := Subsingleton.elim _ _

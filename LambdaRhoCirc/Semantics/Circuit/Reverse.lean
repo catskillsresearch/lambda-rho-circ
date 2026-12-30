@@ -355,7 +355,7 @@ theorem ofCircuit_denote {Γ : Ctx} {c : Circ} {A : Ty} (h : CTyping Γ c A)
           · simp only [Option.getD_some]
             refine congrArg (Repaired.Val.mk A) ?_
             rw [Repaired.semSum_eq_sum]
-            simp only [List.map_map, Function.comp_def, hfold, proj_mk_self]
+            simp only [List.map_map, Function.comp_def, hfold]
             rw [Finsupp.sum]
             have hnd : (ρ :: ρs).Nodup := hs ▸ Finset.nodup_toList _
             symm
@@ -729,7 +729,7 @@ theorem toCircuit_ofCircuit : ∀ (fuel : Nat) (k : Nat), k ≤ fuel → ∀ (c 
           simp only [Circ.run, hrc θ]
           congr 1
           funext n' ρ
-          split_ifs with h1 h2
+          split_ifs with h1
           · simp only [densMix]
             congr 1
             congr 1; apply List.map_congr_left
@@ -1069,7 +1069,7 @@ structure CTerm where
   ty : Ty
   typed : Repaired.WTyping false Ctx.empty term ty
   ground : IsGround ty
-  compiles : ∃ fuel c, toCircuit fuel term = some c
+  translates : ∃ fuel c, toCircuit fuel term = some c
 
 /-- Closed well-formed circuits. -/
 structure CCirc where
@@ -1078,10 +1078,10 @@ structure CCirc where
   typed : CTyping Ctx.empty circ ty
   ground : IsGround ty
 
-noncomputable def CTerm.toCirc (t : CTerm) : Circ := Classical.choose (Classical.choose_spec t.compiles)
+noncomputable def CTerm.toCirc (t : CTerm) : Circ := Classical.choose (Classical.choose_spec t.translates)
 
-lemma CTerm.toCirc_spec (t : CTerm) : toCircuit (Classical.choose t.compiles) t.term = some t.toCirc :=
-  Classical.choose_spec (Classical.choose_spec t.compiles)
+lemma CTerm.toCirc_spec (t : CTerm) : toCircuit (Classical.choose t.translates) t.term = some t.toCirc :=
+  Classical.choose_spec (Classical.choose_spec t.translates)
 
 lemma models_empty (θ : Repaired.Env) : Repaired.Models θ Ctx.empty := by
   intro i A h
@@ -1094,7 +1094,7 @@ noncomputable def termToCirc (t : CTerm) : CCirc :=
 /-- Translation of a circuit, as a closed ground term. -/
 def circToTerm (c : CCirc) : CTerm :=
   ⟨ofCircuit c.circ, c.ty, ofCircuit_typed c.typed, c.ground,
-    let ⟨c', hc', _⟩ := toCircuit_ofCircuit (c.circ.depth + 1) (c.circ.depth + 1) (le_refl _)
+    let ⟨_, hc', _⟩ := toCircuit_ofCircuit (c.circ.depth + 1) (c.circ.depth + 1) (le_refl _)
       c.circ (Nat.lt_succ_self _) _ _ c.typed
     ⟨_, _, hc'⟩⟩
 
@@ -1148,7 +1148,7 @@ noncomputable def circuit_term_equiv_ground : Quotient (inferInstance : Setoid C
       apply Quotient.sound
       intro θ
       obtain ⟨c', hc', hrun⟩ := toCircuit_ofCircuit_run c.typed (Nat.lt_succ_self c.circ.depth)
-      -- the chosen compilation has the same semantics as any successful one
+      -- the chosen translation has the same semantics as any successful one
       have hchosen := toCircuit_correct _ (ofCircuit c.circ) (termToCirc (circToTerm c)).circ _ _
         (CTerm.toCirc_spec (circToTerm c)) false (ofCircuit_typed c.typed) c.ground θ (models_empty θ)
       have hc'run := toCircuit_correct _ (ofCircuit c.circ) c' _ _ hc' false (ofCircuit_typed c.typed)
