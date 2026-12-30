@@ -270,7 +270,7 @@ mutual
   redexes are evaluated on the classical host, following the blueprint;
   the remaining constructs are translated structurally. Bound variables of
   `letcase` and `let` become circuit variables. `none` means the host
-  evaluation ran out of fuel or reached a term outside the toCircuitd
+  evaluation ran out of fuel or reached a term outside the circuit
   fragment. -/
   noncomputable def toCircuit (fuel : Nat) : Term → Option Circ :=
     match fuel with
@@ -325,9 +325,10 @@ mutual
           | _, _ => none
 end
 
-/-- Fuel large enough for the host evaluation of any well-typed term: each
-application can enter one closure, and strong normalisation bounds the
-evaluation. We use a generous structural bound. -/
+/-- Default fuel for `toCircuitClosed`. Strong normalisation guarantees that
+host-side reduction terminates, but this structural bound is not proved
+sufficient for every well-typed term, so totality of `toCircuitClosed` is not
+claimed. -/
 def toCircuitFuel (t : Term) : Nat := 2 ^ (Term.size t + 1) * (Term.size t + 1)
 
 /-- Translate a closed term to a circuit with the default fuel. -/
