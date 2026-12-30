@@ -95,7 +95,7 @@ Discard as partial trace (Proposition 5.1) is proved for discarding the first qu
 | 18 | Semantic substitution lemma, Appendix C.5 | Proved |
 | 19 | Soundness, Theorem 5.4, original semantics | Counterexample |
 | 20 | Soundness, Theorem 5.4, repaired semantics | Proved |
-| 21 | Adequacy, Theorem 5.5, original semantics | Counterexample |
+| 21 | Adequacy, Theorem 5.5 (original: Counterexample; repaired: Proved) | Proved (repaired) |
 | 22 | Discard as partial trace, Proposition 5.1 | Proved |
 | 23 | Teleportation and bit-flip examples | Proved |
 | 24 | Qiskit compilation from the blueprint | Pending |
@@ -104,7 +104,7 @@ Row 23 proves the typing claims of Section 6: `teleport : 1 ⊸ 1` and `bitflip 
 
 The evaluation on the input `|0⟩⟨0|` is proved in [`LambdaRhoCirc/Examples/TeleportEntries.lean`](LambdaRhoCirc/Examples/TeleportEntries.lean), by explicit entry computations for the circuit, the measurement and the partial trace. Under the repaired semantics, the term with the standard branch order returns its input (`teleportStd_ket0`), while the term as printed in Section 6.1, with branch order `{q₃, Z q₃, X q₃, Z (X q₃)}`, returns the maximally mixed state `(1/2)(|0⟩⟨0| + |1⟩⟨1|)` (`teleport_ket0`), so it does not return its input (`teleport_ket0_ne`). The terms `bobStd` and `teleportStd` are the refinement that uses the standard branch order `{q₃, X q₃, Z q₃, Z (X q₃)}`.
 
-Row 21 is stated as in Theorem 5.5 and Definition 5.1, with contexts formalised as terms with one hole. For the original semantics it does not hold: the counterexample term of the soundness counterexample and the density constant `rhoOne` are closed, well typed of type `2`, and have the same denotation, but the empty context separates them, because the counterexample term reduces only through `soundnessRight` and never reaches `rhoOne` (`adequacy_counterexample`, `not_adequacy`). For the repaired semantics, compositionality of contexts is proved (`compositionality_repaired`). The remaining steps of the adequacy argument, iterated soundness and normalisation of closed ground terms, are not yet formalised, so the repaired adequacy statement is not yet proved.
+Row 21 is stated as in Theorem 5.5 and Definition 5.1, with contexts formalised as terms with one hole. For the original semantics it does not hold: the counterexample term of the soundness counterexample and the density constant `rhoOne` are closed, well typed of type `2`, and have the same denotation, but the empty context separates them, because the counterexample term reduces only through `soundnessRight` and never reaches `rhoOne` (`adequacy_counterexample`, `not_adequacy`). For the repaired semantics, [`LambdaRhoCirc/Semantics/Repaired/Adequacy.lean`](LambdaRhoCirc/Semantics/Repaired/Adequacy.lean) proves the full adequacy theorem (`Repaired.adequacy_repaired`) via a relaxed typing invariant (`Repaired.WTyping`) that tracks unit-trace Hermitian matrices (`Repaired.IsUnitHerm`) on nonzero-weight branches, yielding unconditional Subject Reduction, closed Progress, iterated Repaired Soundness, and Ground Normalisation (`Repaired.ground_normalisation`, using Theorem 5.3). Because Section 3.4 allows negative weights, literal `ObsEq` requiring a positive-semidefinite normal form cannot hold even for `t = r = subjectReductionCounterTerm` (`Repaired.not_adequacy_repaired_density`); the refinement `Repaired.ObsEqHerm` requires a unit-trace Hermitian matrix normal form and `HoleFresh` contexts (no stray hole-index occurrences in sibling `sumAt` summands).
 
 Finished theorems will be marked Proved. A stated theorem that fails on the paper's rules is marked Counterexample.
 
@@ -129,7 +129,7 @@ Finished theorems will be marked Proved. A stated theorem that fails on the pape
 * [`LambdaRhoCirc/Semantics/Progress.lean`](LambdaRhoCirc/Semantics/Progress.lean) Progress, Theorem 5.2 and Appendix C.3
 * [`LambdaRhoCirc/Semantics/StrongNormalisation.lean`](LambdaRhoCirc/Semantics/StrongNormalisation.lean) Strong Normalisation, Theorem 5.3 and Appendix C.4 (reducibility candidates with sum projection)
 * [`LambdaRhoCirc/Semantics/Soundness.lean`](LambdaRhoCirc/Semantics/Soundness.lean) type preservation of denotation, soundness lemmas for the original semantics, and the `letcaseSum` counterexample to Theorem 5.4
-* [`LambdaRhoCirc/Semantics/Repaired/`](LambdaRhoCirc/Semantics/Repaired/) repaired measurement semantics, semantic substitution, and soundness for every reduction rule
+* [`LambdaRhoCirc/Semantics/Repaired/`](LambdaRhoCirc/Semantics/Repaired/) repaired measurement semantics, semantic substitution, soundness for every reduction rule, ground normalisation, and adequacy (Theorem 5.5)
 * [`LambdaRhoCirc/Semantics/Adequacy.lean`](LambdaRhoCirc/Semantics/Adequacy.lean) contexts, observational equivalence, the counterexample to Theorem 5.5 for the original semantics, and compositionality for the repaired semantics
 * [`LambdaRhoCirc/Semantics/Discard.lean`](LambdaRhoCirc/Semantics/Discard.lean) Proposition 5.1 (discard as partial trace) and Example 5.2
 * [`LambdaRhoCirc/Examples/Gates.lean`](LambdaRhoCirc/Examples/Gates.lean) Hadamard, Pauli, CNOT, `Enc₃`, `Synd₅` and `Dec₃` matrices for Section 6
