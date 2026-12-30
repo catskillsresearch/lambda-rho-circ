@@ -65,6 +65,8 @@ The denotation follows Section 4. It is a total function of the term and a total
 
 Progress is proved in the open-term form of Appendix C.3, and Theorem 5.2 follows for the empty context. Sums are lists, so a nested sum is a different term from its flattening. The paper treats `∑` as associative, which identifies those two terms. The proof uses the list reading. A well-typed sum of type `n` is never a value, and a nested sum reduces by congruence when an inner summand reduces. Table 2 has no flattening rule, and the closed theorem does not need one.
 
+A well-typed term denotes a value of its type, so soundness comparisons do not use the default value of an ill-typed term. Appendix C.6 treats a `letcase^∘` branch as linear in the bound matrix. Affinity allows a branch to discard that variable, and a discarding branch is constant rather than linear. The `letcase^∘` clause of Section 4 also divides by the Born weight. Section 3.4 allows negative coefficients, and a well-typed measurement can have Born weight zero while `π ρ π†` is nonzero. On that input the clause is undefined. The rewrite rule and the total denotation use the same default post-measurement matrix. The distributivity rule `letcaseSum` does not preserve the denotation: the combined scrutinee drops an outcome whose total weight vanishes, while the distributed reduct keeps the contributions of the summands.
+
 ## Status
 
 | # | Result | Status |
@@ -87,7 +89,7 @@ Progress is proved in the open-term form of Appendix C.3, and Theorem 5.2 follow
 | 16 | Strong Normalisation, Theorem 5.3 | Pending |
 | 17 | Denotational semantics, Section 4 | Implemented |
 | 18 | Semantic substitution lemma, Appendix C.5 | Proved |
-| 19 | Soundness, Theorem 5.4 | Pending |
+| 19 | Soundness, Theorem 5.4 | Counterexample |
 | 20 | Adequacy, Theorem 5.5 | Pending |
 | 21 | Discard as partial trace, Proposition 5.1 | Pending |
 | 22 | Teleportation and bit-flip examples | Pending |
@@ -113,6 +115,7 @@ Finished theorems will be marked Proved. A stated theorem that fails on the pape
 * [`LambdaRhoCirc/Semantics/Denotational.lean`](LambdaRhoCirc/Semantics/Denotational.lean) denotational semantics, Section 4
 * [`LambdaRhoCirc/Semantics/SemanticSubstitution.lean`](LambdaRhoCirc/Semantics/SemanticSubstitution.lean) semantic substitution lemma, Appendix C.5
 * [`LambdaRhoCirc/Semantics/Progress.lean`](LambdaRhoCirc/Semantics/Progress.lean) Progress, Theorem 5.2 and Appendix C.3
+* [`LambdaRhoCirc/Semantics/Soundness.lean`](LambdaRhoCirc/Semantics/Soundness.lean) type preservation of denotation and the `letcaseSum` counterexample to Theorem 5.4
 
 ## References
 
