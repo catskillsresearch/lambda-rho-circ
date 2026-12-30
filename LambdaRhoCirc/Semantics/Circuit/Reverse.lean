@@ -13,7 +13,7 @@ the circuit target comes from the blueprint.
 @[expose] public section
 
 open Matrix
-open scoped Kronecker Classical
+open scoped Kronecker Classical ComplexOrder
 
 namespace LambdaRhoCirc.Circuit
 
@@ -492,176 +492,235 @@ lemma noHost_ofCircuitSum : ∀ xs : List (ℝ × Circ), NoHostSum (ofCircuitSum
 end
 
 
-mutual
-theorem toCircuit_mono : ∀ fuel fuel', fuel ≤ fuel' →
-    ∀ t c, NoHost t → toCircuit fuel t = some c → toCircuit fuel' t = some c := by
-  intro fuel
-  induction fuel with
-  | zero =>
-    intro fuel' _ t c _ h
-    simp [toCircuit] at h
-  | succ fuel ih =>
-    intro fuel' hle t c hnh h
-    obtain ⟨f', rfl⟩ : ∃ f', fuel' = f' + 1 := by
-      cases fuel' with
-      | zero => omega
-      | succ f' => exact ⟨f', rfl⟩
-    have hle' : fuel ≤ f' := by omega
-    cases t with
-    | var i => simpa [toCircuit] using h
-    | lam A B b => exact hnh.elim
-    | app f a => exact hnh.elim
-    | dens n ρ => simpa [toCircuit] using h
-    | unitary m U u =>
-      simp only [toCircuit] at h ⊢
-      obtain ⟨c0, hc0, rfl⟩ := Option.map_eq_some_iff.mp h
-      rw [ih f' hle' u c0 hnh hc0]
-    | meas m u =>
-      simp only [toCircuit] at h ⊢
-      obtain ⟨c0, hc0, rfl⟩ := Option.map_eq_some_iff.mp h
-      rw [ih f' hle' u c0 hnh hc0]
-    | tensor u r =>
-      simp only [toCircuit] at h ⊢
-      cases hu : toCircuit fuel u with
-      | none => simp [hu] at h
-      | some c1 =>
-        cases hr : toCircuit fuel r with
-        | none => simp [hu, hr] at h
-        | some c2 =>
-          simp [hu, hr] at h
-          subst h
-          rw [ih f' hle' u c1 hnh.1 hu, ih f' hle' r c2 hnh.2 hr]
-    | sum xs =>
-      simp only [toCircuit] at h ⊢
-      obtain ⟨cs, hcs, rfl⟩ := Option.map_eq_some_iff.mp h
-      rw [toCircuitSum_mono fuel f' hle' xs cs hnh hcs]
-    | letcase m s bs =>
-      simp only [toCircuit] at h ⊢
-      cases hs : toCircuit fuel s with
-      | none => simp [hs] at h
-      | some c1 =>
-        cases hb : toCircuitBranches fuel bs with
-        | none => simp [hs, hb] at h
-        | some cs =>
-          simp [hs, hb] at h
-          subst h
-          rw [ih f' hle' s c1 hnh.1 hs, toCircuitBranches_mono fuel f' hle' bs cs hnh.2 hb]
-    | qlet n s b =>
-      simp only [toCircuit] at h ⊢
-      cases hs : toCircuit fuel s with
-      | none => simp [hs] at h
-      | some c1 =>
-        cases hb : toCircuit fuel b with
-        | none => simp [hs, hb] at h
-        | some c2 =>
-          simp [hs, hb] at h
-          subst h
-          rw [ih f' hle' s c1 hnh.1 hs, ih f' hle' b c2 hnh.2 hb]
+def MonoC (fuel : Nat) : Prop :=
+  ∀ fuel', fuel ≤ fuel' → ∀ t c, NoHost t → toCircuit fuel t = some c → toCircuit fuel' t = some c
 
-theorem toCircuitSum_mono : ∀ fuel fuel', fuel ≤ fuel' →
-    ∀ xs cs, NoHostSum xs → toCircuitSum fuel xs = some cs → toCircuitSum fuel' xs = some cs := by
+def MonoS (fuel : Nat) : Prop :=
+  ∀ fuel', fuel ≤ fuel' → ∀ xs cs, NoHostSum xs → toCircuitSum fuel xs = some cs →
+    toCircuitSum fuel' xs = some cs
+
+def MonoB (fuel : Nat) : Prop :=
+  ∀ fuel', fuel ≤ fuel' → ∀ bs cs, NoHostList bs → toCircuitBranches fuel bs = some cs →
+    toCircuitBranches fuel' bs = some cs
+
+theorem mono_bundle : ∀ fuel, MonoC fuel ∧ MonoS fuel ∧ MonoB fuel := by
   intro fuel
   induction fuel with
   | zero =>
-    intro fuel' hle xs cs hnh h
-    cases xs with
-    | nil => simpa [toCircuitSum] using h
-    | cons p ps => simp [toCircuitSum] at h
+    refine ⟨?_, ?_, ?_⟩
+    · intro fuel' _ t c _ h; simp [toCircuit] at h
+    · intro fuel' _ xs cs _ h
+      cases xs with
+      | nil => simpa [toCircuitSum] using h
+      | cons p ps => simp [toCircuitSum] at h
+    · intro fuel' _ bs cs _ h
+      cases bs with
+      | nil => simpa [toCircuitBranches] using h
+      | cons b bs => simp [toCircuitBranches] at h
   | succ fuel ih =>
-    intro fuel' hle xs cs hnh h
-    cases xs with
-    | nil => simpa [toCircuitSum] using h
-    | cons p ps =>
+    obtain ⟨ihC, ihS, ihB⟩ := ih
+    refine ⟨?_, ?_, ?_⟩
+    · intro fuel' hle t c hnh h
       obtain ⟨f', rfl⟩ : ∃ f', fuel' = f' + 1 := by
         cases fuel' with
         | zero => omega
         | succ f' => exact ⟨f', rfl⟩
       have hle' : fuel ≤ f' := by omega
-      simp only [toCircuitSum] at h ⊢
-      cases hc : toCircuit fuel p.2 with
-      | none => simp [hc] at h
-      | some c =>
-        cases hs : toCircuitSum fuel ps with
-        | none => simp [hc, hs] at h
-        | some cs' =>
-          simp [hc, hs] at h
-          subst h
-          rw [toCircuit_mono fuel f' hle' p.2 c hnh.1 hc, ih f' hle' ps cs' hnh.2 hs]
+      cases t with
+      | var i => simpa [toCircuit] using h
+      | lam A B b => exact hnh.elim
+      | app f a => exact hnh.elim
+      | dens n ρ => simpa [toCircuit] using h
+      | unitary m U u =>
+        simp only [toCircuit] at h ⊢
+        obtain ⟨c0, hc0, rfl⟩ := Option.map_eq_some_iff.mp h
+        rw [ihC f' hle' u c0 hnh hc0]
+        rfl
+      | meas m u =>
+        simp only [toCircuit] at h ⊢
+        obtain ⟨c0, hc0, rfl⟩ := Option.map_eq_some_iff.mp h
+        rw [ihC f' hle' u c0 hnh hc0]
+        rfl
+      | tensor u r =>
+        simp only [toCircuit] at h ⊢
+        cases hu : toCircuit fuel u with
+        | none => simp [hu] at h
+        | some c1 =>
+          cases hr : toCircuit fuel r with
+          | none => simp [hu, hr] at h
+          | some c2 =>
+            simp [hu, hr] at h
+            subst h
+            rw [ihC f' hle' u c1 hnh.1 hu, ihC f' hle' r c2 hnh.2 hr]
+      | sum xs =>
+        simp only [toCircuit] at h ⊢
+        obtain ⟨cs, hcs, rfl⟩ := Option.map_eq_some_iff.mp h
+        rw [ihS f' hle' xs cs hnh hcs]
+        rfl
+      | letcase m s bs =>
+        simp only [toCircuit] at h ⊢
+        cases hs : toCircuit fuel s with
+        | none => simp [hs] at h
+        | some c1 =>
+          cases hb : toCircuitBranches fuel bs with
+          | none => simp [hs, hb] at h
+          | some cs =>
+            simp [hs, hb] at h
+            subst h
+            rw [ihC f' hle' s c1 hnh.1 hs, ihB f' hle' bs cs hnh.2 hb]
+      | qlet n s b =>
+        simp only [toCircuit] at h ⊢
+        cases hs : toCircuit fuel s with
+        | none => simp [hs] at h
+        | some c1 =>
+          cases hb : toCircuit fuel b with
+          | none => simp [hs, hb] at h
+          | some c2 =>
+            simp [hs, hb] at h
+            subst h
+            rw [ihC f' hle' s c1 hnh.1 hs, ihC f' hle' b c2 hnh.2 hb]
+    · intro fuel' hle xs cs hnh h
+      cases xs with
+      | nil => simpa [toCircuitSum] using h
+      | cons p ps =>
+        obtain ⟨f', rfl⟩ : ∃ f', fuel' = f' + 1 := by
+          cases fuel' with
+          | zero => omega
+          | succ f' => exact ⟨f', rfl⟩
+        have hle' : fuel ≤ f' := by omega
+        simp only [toCircuitSum] at h ⊢
+        cases hc : toCircuit fuel p.2 with
+        | none => simp [hc] at h
+        | some c =>
+          cases hs : toCircuitSum fuel ps with
+          | none => simp [hc, hs] at h
+          | some cs' =>
+            simp [hc, hs] at h
+            subst h
+            rw [ihC f' hle' p.2 c hnh.1 hc, ihS f' hle' ps cs' hnh.2 hs]
+    · intro fuel' hle bs cs hnh h
+      cases bs with
+      | nil => simpa [toCircuitBranches] using h
+      | cons b bs =>
+        obtain ⟨f', rfl⟩ : ∃ f', fuel' = f' + 1 := by
+          cases fuel' with
+          | zero => omega
+          | succ f' => exact ⟨f', rfl⟩
+        have hle' : fuel ≤ f' := by omega
+        simp only [toCircuitBranches] at h ⊢
+        cases hc : toCircuit fuel b with
+        | none => simp [hc] at h
+        | some c =>
+          cases hs : toCircuitBranches fuel bs with
+          | none => simp [hc, hs] at h
+          | some cs' =>
+            simp [hc, hs] at h
+            subst h
+            rw [ihC f' hle' b c hnh.1 hc, ihB f' hle' bs cs' hnh.2 hs]
 
-theorem toCircuitBranches_mono : ∀ fuel fuel', fuel ≤ fuel' →
-    ∀ bs cs, NoHostList bs → toCircuitBranches fuel bs = some cs → toCircuitBranches fuel' bs = some cs := by
-  intro fuel
-  induction fuel with
-  | zero =>
-    intro fuel' hle bs cs hnh h
-    cases bs with
-    | nil => simpa [toCircuitBranches] using h
-    | cons b bs => simp [toCircuitBranches] at h
-  | succ fuel ih =>
-    intro fuel' hle bs cs hnh h
-    cases bs with
-    | nil => simpa [toCircuitBranches] using h
-    | cons b bs =>
-      obtain ⟨f', rfl⟩ : ∃ f', fuel' = f' + 1 := by
-        cases fuel' with
-        | zero => omega
-        | succ f' => exact ⟨f', rfl⟩
-      have hle' : fuel ≤ f' := by omega
-      simp only [toCircuitBranches] at h ⊢
-      cases hc : toCircuit fuel b with
-      | none => simp [hc] at h
-      | some c =>
-        cases hs : toCircuitBranches fuel bs with
-        | none => simp [hc, hs] at h
-        | some cs' =>
-          simp [hc, hs] at h
-          subst h
-          rw [toCircuit_mono fuel f' hle' b c hnh.1 hc, ih f' hle' bs cs' hnh.2 hs]
-end
+theorem toCircuit_mono : MonoC fuel := (mono_bundle fuel).1
+theorem toCircuitSum_mono : MonoS fuel := (mono_bundle fuel).2.1
+theorem toCircuitBranches_mono : MonoB fuel := (mono_bundle fuel).2.2
+
+
+lemma runMix_cons_cons' (θ : Repaired.Env) (p q : ℝ × Circ) (qs : List (ℝ × Circ)) :
+    Circ.runMix θ (p :: q :: qs) =
+      addVal (scaleVal p.1 (Circ.run θ p.2)) (Circ.runMix θ (q :: qs)) := runMix_cons_cons θ p q qs
+
+lemma runMix_congr (θ : Repaired.Env) : ∀ (xs ys : List (ℝ × Circ)),
+    List.Forall₂ (fun p q => p.1 = q.1 ∧ Circ.run θ p.2 = Circ.run θ q.2) xs ys →
+    Circ.runMix θ xs = Circ.runMix θ ys
+  | [], [], _ => rfl
+  | [], _ :: _, h => by cases h
+  | _ :: _, [], h => by cases h
+  | p :: ps, q :: qs, h => by
+    cases h with
+    | cons hpq htl =>
+      cases ps with
+      | nil =>
+        cases qs with
+        | nil => simp [Circ.runMix, hpq.1, hpq.2]
+        | cons _ _ => cases htl
+      | cons r rs =>
+        cases qs with
+        | nil => cases htl
+        | cons s ss =>
+          rw [runMix_cons_cons, runMix_cons_cons, hpq.1, hpq.2]
+          rw [runMix_congr θ (r :: rs) (s :: ss) htl]
+
+
+lemma branchFold_congr (θ : Repaired.Env) (m n : Nat) (ρ : Op n) :
+    ∀ (cs ds : List Circ) (i : Nat),
+    List.Forall₂ (fun d e => ∀ θ', Circ.run θ' d = Circ.run θ' e) cs ds →
+    branchFold θ m n ρ cs i = branchFold θ m n ρ ds i
+  | [], [], _, _ => rfl
+  | [], _ :: _, _, h => by cases h
+  | _ :: _, [], _, h => by cases h
+  | c :: cs, d :: ds, i, h => by
+    cases h with
+    | cons hcd htl =>
+      cases cs with
+      | nil =>
+        cases ds with
+        | nil => simp [branchFold, hcd]
+        | cons _ _ => cases htl
+      | cons c' cs' =>
+        cases ds with
+        | nil => cases htl
+        | cons d' ds' =>
+          rw [branchFold_cons_cons, branchFold_cons_cons, hcd]
+          rw [branchFold_congr θ m n ρ (c' :: cs') (d' :: ds') (i + 1) htl]
 
 /-- Translating a well-formed circuit to a term and back returns a circuit
 with the same semantics, given enough fuel. -/
-theorem toCircuit_ofCircuit : ∀ (fuel : Nat) (c : Circ), c.depth < fuel →
+theorem toCircuit_ofCircuit : ∀ (fuel : Nat) (k : Nat), k ≤ fuel → ∀ (c : Circ), c.depth < k →
     ∀ Γ A, CTyping Γ c A →
-    ∃ c', toCircuit fuel (ofCircuit c) = some c' ∧ ∀ θ, Circ.run θ c' = Circ.run θ c := by
+    ∃ c', toCircuit k (ofCircuit c) = some c' ∧ ∀ θ, Circ.run θ c' = Circ.run θ c := by
   intro fuel
   induction fuel with
   | zero =>
-    intro c hf
+    intro k hk c hf
+    have hk0 : k = 0 := by omega
+    subst hk0
     have := depth_pos c
     omega
   | succ fuel ih =>
-    intro c hf Γ A ht
+    intro k hk c hf Γ A ht
+    obtain ⟨k', rfl⟩ : ∃ k', k = k' + 1 := by
+      cases k with
+      | zero => have := depth_pos c; omega
+      | succ k' => exact ⟨k', rfl⟩
+    have hk' : k' ≤ fuel := by omega
     cases c with
     | var i => exact ⟨.var i, by simp [ofCircuit, toCircuit], fun θ => rfl⟩
     | prep n ρ => exact ⟨.prep n ρ, by simp [ofCircuit, toCircuit], fun θ => rfl⟩
     | gate m U c =>
       cases ht with
       | gate hle hU hc =>
-        obtain ⟨c', hc', hrun⟩ := ih c (by simp [Circ.depth] at hf; omega) _ _ hc
+        obtain ⟨c', hc', hrun⟩ := ih k' hk' c (by simp [Circ.depth] at hf; omega) _ _ hc
         refine ⟨.gate m U c', ?_, ?_⟩
         · simp [ofCircuit, toCircuit, hc']
         · intro θ; simp only [Circ.run, hrun θ]
     | tensor c d =>
       cases ht with
       | tensor hc hd =>
-        obtain ⟨c', hc', hrc⟩ := ih c (by simp [Circ.depth] at hf; omega) _ _ hc
-        obtain ⟨d', hd', hrd⟩ := ih d (by simp [Circ.depth] at hf; omega) _ _ hd
+        obtain ⟨c', hc', hrc⟩ := ih k' hk' c (by simp [Circ.depth] at hf; omega) _ _ hc
+        obtain ⟨d', hd', hrd⟩ := ih k' hk' d (by simp [Circ.depth] at hf; omega) _ _ hd
         refine ⟨.tensor c' d', ?_, ?_⟩
         · simp [ofCircuit, toCircuit, hc', hd']
         · intro θ; simp only [Circ.run, hrc θ, hrd θ]
     | measureTag m c =>
       cases ht with
       | measureTag hle hc =>
-        obtain ⟨c', hc', hrun⟩ := ih c (by simp [Circ.depth] at hf; omega) _ _ hc
+        obtain ⟨c', hc', hrun⟩ := ih k' hk' c (by simp [Circ.depth] at hf; omega) _ _ hc
         refine ⟨.measureTag m c', ?_, ?_⟩
         · simp [ofCircuit, toCircuit, hc']
         · intro θ; simp only [Circ.run, hrun θ]
     | split n c b =>
       cases ht with
       | split hc hb =>
-        obtain ⟨c', hc', hrc⟩ := ih c (by simp [Circ.depth] at hf; omega) _ _ hc
-        obtain ⟨b', hb', hrb⟩ := ih b (by simp [Circ.depth] at hf; omega) _ _ hb
+        obtain ⟨c', hc', hrc⟩ := ih k' hk' c (by simp [Circ.depth] at hf; omega) _ _ hc
+        obtain ⟨b', hb', hrb⟩ := ih k' hk' b (by simp [Circ.depth] at hf; omega) _ _ hb
         refine ⟨.split n c' b', ?_, ?_⟩
         · simp [ofCircuit, toCircuit, hc', hb']
         · intro θ
@@ -678,34 +737,30 @@ theorem toCircuit_ofCircuit : ∀ (fuel : Nat) (c : Circ), c.depth < fuel →
     | mix xs =>
       cases ht with
       | mix hne hxs =>
-        have hsum : ∀ ys : List (ℝ × Circ), Circ.depthSum ys < fuel + 1 →
+        have hsum : ∀ (g : Nat) (ys : List (ℝ × Circ)), g ≤ k' → Circ.depthSum ys < g →
             (∀ p ∈ ys, ∃ Γ A, CTyping Γ p.2 A) →
-            ∃ cs, toCircuitSum (fuel + 1) (ofCircuitSum ys) = some cs ∧
+            ∃ cs, toCircuitSum g (ofCircuitSum ys) = some cs ∧
               List.Forall₂ (fun p q => p.1 = q.1 ∧ ∀ θ, Circ.run θ p.2 = Circ.run θ q.2) cs ys := by
-          intro ys
-          induction ys with
+          intro g ys
+          induction ys generalizing g with
           | nil =>
-            intro _ _
-            exact ⟨[], by simp [ofCircuitSum, toCircuitSum], List.Forall₂.nil⟩
+            intro _ _ _
+            exact ⟨[], by cases g <;> simp [ofCircuitSum, toCircuitSum], List.Forall₂.nil⟩
           | cons p ps ihps =>
-            intro hd hty
-            obtain ⟨f, rfl⟩ : ∃ f, fuel = f + 1 := by
-              rcases fuel with _ | f
-              · have : 1 ≤ Circ.depthSum (p :: ps) := by
-                  simp only [Circ.depthSum]
-                  exact le_trans (depth_pos p.2) (le_max_left _ _)
-                omega
-              · exact ⟨f, rfl⟩
+            intro hg hd hty
+            obtain ⟨g', rfl⟩ : ∃ g', g = g' + 1 := by
+              rcases g with _ | g'
+              · simp [Circ.depthSum] at hd
+              · exact ⟨g', rfl⟩
             obtain ⟨Γp, Ap, htp⟩ := hty p (by simp)
-            obtain ⟨c', hc', hrc⟩ := ih p.2 (by
+            obtain ⟨c', hc', hrc⟩ := ih g' (by omega) p.2 (by
               simp [Circ.depthSum] at hd; omega) _ _ htp
-            obtain ⟨cs, hcs, hrel⟩ := ihps (by
+            obtain ⟨cs, hcs, hrel⟩ := ihps g' (by omega) (by
               simp [Circ.depthSum] at hd; omega) (fun q hq => hty q (by simp [hq]))
             refine ⟨(p.1, c') :: cs, ?_, ?_⟩
-            · simp [ofCircuitSum, toCircuitSum, hc']
-              convert hcs
+            · simp [ofCircuitSum, toCircuitSum, hc', hcs]
             · exact List.Forall₂.cons ⟨rfl, hrc⟩ hrel
-        obtain ⟨cs, hcs, hrel⟩ := hsum xs (by simp [Circ.depth] at hf; omega)
+        obtain ⟨cs, hcs, hrel⟩ := hsum k' xs (le_refl _) (by simp [Circ.depth] at hf; omega)
           (fun p hp => ⟨Γ, A, hxs p hp⟩)
         refine ⟨.mix cs, ?_, ?_⟩
         · simp [ofCircuit, toCircuit, hcs]
@@ -713,6 +768,415 @@ theorem toCircuit_ofCircuit : ∀ (fuel : Nat) (c : Circ), c.depth < fuel →
           simp only [Circ.run]
           apply runMix_congr
           exact hrel.imp (fun p q hpq => ⟨hpq.1, hpq.2 θ⟩)
-    | measureCase m c bs => sorry
+    | measureCase m c bs =>
+      cases ht with
+      | measureCase hlen hc hbs =>
+        obtain ⟨c', hc', hrc⟩ := ih k' hk' c (by simp [Circ.depth] at hf; omega) _ _ hc
+        have hbr : ∀ (g : Nat) (ds : List Circ), g ≤ k' → Circ.depthList ds < g →
+            (∀ d ∈ ds, ∃ Γ A, CTyping Γ d A) →
+            ∃ cs, toCircuitBranches g (ofCircuitList ds) = some cs ∧
+              List.Forall₂ (fun d e => ∀ θ, Circ.run θ d = Circ.run θ e) cs ds := by
+          intro g ds
+          induction ds generalizing g with
+          | nil =>
+            intro _ _ _
+            exact ⟨[], by cases g <;> simp [ofCircuitList, toCircuitBranches], List.Forall₂.nil⟩
+          | cons d ds ihds =>
+            intro hg hd hty
+            obtain ⟨g', rfl⟩ : ∃ g', g = g' + 1 := by
+              rcases g with _ | g'
+              · simp [Circ.depthList] at hd
+              · exact ⟨g', rfl⟩
+            obtain ⟨Γd, Ad, htd⟩ := hty d (by simp)
+            obtain ⟨e', he', hre⟩ := ih g' (by omega) d (by
+              simp [Circ.depthList] at hd; omega) _ _ htd
+            obtain ⟨es, hes, hrel⟩ := ihds g' (by omega) (by
+              simp [Circ.depthList] at hd; omega) (fun e he => hty e (by simp [he]))
+            refine ⟨e' :: es, ?_, ?_⟩
+            · simp [ofCircuitList, toCircuitBranches, he', hes]
+            · exact List.Forall₂.cons hre hrel
+        obtain ⟨cs, hcs, hrel⟩ := hbr k' bs (le_refl _) (by simp [Circ.depth] at hf; omega)
+          (fun d hd => ⟨_, _, hbs d hd⟩)
+        refine ⟨.measureCase m c' cs, ?_, ?_⟩
+        · simp [ofCircuit, toCircuit, hc', hcs]
+        · intro θ
+          simp only [Circ.run, hrc θ]
+          cases hv : Circ.run θ c with
+          | mk ty val =>
+            cases ty <;> simp [branchFold_congr θ m _ _ cs bs _ hrel]
+
+
+
+lemma toCircuitBranches_length : ∀ fuel bs cs, toCircuitBranches fuel bs = some cs → cs.length = bs.length := by
+  intro fuel
+  induction fuel with
+  | zero =>
+    intro bs cs h
+    cases bs with
+    | nil => simp [toCircuitBranches] at h; subst h; rfl
+    | cons b bs => simp [toCircuitBranches] at h
+  | succ fuel ih =>
+    intro bs cs h
+    cases bs with
+    | nil => simp [toCircuitBranches] at h; subst h; rfl
+    | cons b bs =>
+      simp only [toCircuitBranches] at h
+      cases hc : toCircuit fuel b with
+      | none => simp [hc] at h
+      | some c =>
+        cases hs : toCircuitBranches fuel bs with
+        | none => simp [hc, hs] at h
+        | some cs' =>
+          simp [hc, hs] at h; subst h
+          simp [ih bs cs' hs]
+
+/-- A successful translation produces a well-formed circuit of the same type. -/
+theorem toCircuit_typed : ∀ fuel,
+    (∀ t c Γ A, toCircuit fuel t = some c → ∀ b, Repaired.WTyping b Γ t A → CTyping Γ c A) ∧
+    (∀ xs cs Γ A, toCircuitSum fuel xs = some cs →
+      ∀ b, (∀ p ∈ xs, Repaired.WTyping b Γ p.2 A) → ∀ p ∈ cs, CTyping Γ p.2 A) ∧
+    (∀ bs cs n A, toCircuitBranches fuel bs = some cs →
+      ∀ b, (∀ t ∈ bs, Repaired.WTyping b (Ctx.single (.dens n)) t A) → ∀ c ∈ cs, CTyping (Ctx.single (.dens n)) c A) := by
+  intro fuel
+  induction fuel with
+  | zero =>
+    refine ⟨?_, ?_, ?_⟩
+    · intro t c Γ A h; simp [toCircuit] at h
+    · intro xs cs Γ A h
+      cases xs with
+      | nil => simp [toCircuitSum] at h; subst h; intro _ _ p hp; simp at hp
+      | cons p ps => simp [toCircuitSum] at h
+    · intro bs cs n A h
+      cases bs with
+      | nil => simp [toCircuitBranches] at h; subst h; intro _ _ c hc; simp at hc
+      | cons b bs => simp [toCircuitBranches] at h
+  | succ fuel ih =>
+    obtain ⟨ihC, ihS, ihB⟩ := ih
+    refine ⟨?_, ?_, ?_⟩
+    · intro t c Γ A h b ht
+      cases t with
+      | var i =>
+        simp [toCircuit] at h; subst h
+        cases ht with
+        | ax hi => exact .var hi
+      | lam A0 B body => simp [toCircuit] at h
+      | app f a =>
+        simp only [toCircuit] at h
+        cases ht with
+        | lolliE hfn harg =>
+          cases f with
+          | lam A0 B0 body =>
+            have ht' := Repaired.wtyping_subject_reduction (.lolliE hfn harg) (Step.beta _ _ _ _)
+            exact ihC _ _ _ _ h b ht'
+          | sum xs =>
+            have ht' := Repaired.wtyping_subject_reduction (.lolliE hfn harg) (Step.sumApp _ _)
+            exact ihC _ _ _ _ h b ht'
+          | var i =>
+            simp only at h
+            cases hs : hostStep fuel (Term.var i) with
+            | none => simp [hs] at h
+            | some f' =>
+              simp [hs] at h
+              have := hostStep_step fuel _ _ hs
+              exact ihC _ _ _ _ h b (Repaired.wtyping_subject_reduction (.lolliE hfn harg) (Step.appL this))
+          | app f1 a1 =>
+            simp only at h
+            cases hs : hostStep fuel (.app f1 a1) with
+            | none => simp [hs] at h
+            | some f' =>
+              simp [hs] at h
+              have := hostStep_step fuel _ _ hs
+              exact ihC _ _ _ _ h b (Repaired.wtyping_subject_reduction (.lolliE hfn harg) (Step.appL this))
+          | dens n ρ =>
+            simp only at h
+            cases hs : hostStep fuel (.dens n ρ) with
+            | none => simp [hs] at h
+            | some f' =>
+              simp [hs] at h
+              have := hostStep_step fuel _ _ hs
+              exact ihC _ _ _ _ h b (Repaired.wtyping_subject_reduction (.lolliE hfn harg) (Step.appL this))
+          | unitary m U u =>
+            simp only at h
+            cases hs : hostStep fuel (.unitary m U u) with
+            | none => simp [hs] at h
+            | some f' =>
+              simp [hs] at h
+              have := hostStep_step fuel _ _ hs
+              exact ihC _ _ _ _ h b (Repaired.wtyping_subject_reduction (.lolliE hfn harg) (Step.appL this))
+          | meas m u =>
+            simp only at h
+            cases hs : hostStep fuel (.meas m u) with
+            | none => simp [hs] at h
+            | some f' =>
+              simp [hs] at h
+              have := hostStep_step fuel _ _ hs
+              exact ihC _ _ _ _ h b (Repaired.wtyping_subject_reduction (.lolliE hfn harg) (Step.appL this))
+          | tensor u r =>
+            simp only at h
+            cases hs : hostStep fuel (.tensor u r) with
+            | none => simp [hs] at h
+            | some f' =>
+              simp [hs] at h
+              have := hostStep_step fuel _ _ hs
+              exact ihC _ _ _ _ h b (Repaired.wtyping_subject_reduction (.lolliE hfn harg) (Step.appL this))
+          | letcase m s bs =>
+            simp only at h
+            cases hs : hostStep fuel (.letcase m s bs) with
+            | none => simp [hs] at h
+            | some f' =>
+              simp [hs] at h
+              have := hostStep_step fuel _ _ hs
+              exact ihC _ _ _ _ h b (Repaired.wtyping_subject_reduction (.lolliE hfn harg) (Step.appL this))
+          | qlet n s body =>
+            simp only at h
+            cases hs : hostStep fuel (.qlet n s body) with
+            | none => simp [hs] at h
+            | some f' =>
+              simp [hs] at h
+              have := hostStep_step fuel _ _ hs
+              exact ihC _ _ _ _ h b (Repaired.wtyping_subject_reduction (.lolliE hfn harg) (Step.appL this))
+      | dens n ρ =>
+        simp [toCircuit] at h; subst h
+        cases ht with
+        | densAx _ => exact .prep
+      | unitary m U u =>
+        simp only [toCircuit] at h
+        obtain ⟨c0, hc0, rfl⟩ := Option.map_eq_some_iff.mp h
+        cases ht with
+        | unitary hle hU hu => exact .gate hle hU (ihC _ _ _ _ hc0 b hu)
+      | meas m u =>
+        simp only [toCircuit] at h
+        obtain ⟨c0, hc0, rfl⟩ := Option.map_eq_some_iff.mp h
+        cases ht with
+        | meas hle hu => exact .measureTag hle (ihC _ _ _ _ hc0 b hu)
+      | tensor u r =>
+        simp only [toCircuit] at h
+        cases hu : toCircuit fuel u with
+        | none => simp [hu] at h
+        | some c1 =>
+          cases hr : toCircuit fuel r with
+          | none => simp [hu, hr] at h
+          | some c2 =>
+            simp [hu, hr] at h; subst h
+            cases ht with
+            | tensor h1 h2 => exact .tensor (ihC _ _ _ _ hu b h1) (ihC _ _ _ _ hr b h2)
+      | sum xs =>
+        simp only [toCircuit] at h
+        obtain ⟨cs, hcs, rfl⟩ := Option.map_eq_some_iff.mp h
+        cases ht with
+        | sum hne hsum hxs =>
+          refine .mix ?_ (ihS xs cs Γ A hcs false ?_)
+          · intro hnil
+            subst hnil
+            cases xs with
+            | nil => exact hne rfl
+            | cons p ps =>
+              cases fuel with
+              | zero => simp [toCircuitSum] at hcs
+              | succ f =>
+                simp only [toCircuitSum] at hcs
+                split at hcs <;> simp_all
+          · intro p hp
+            exact Repaired.wtyping_mono (by simp) (hxs p hp)
+      | letcase m scrut bs =>
+        simp only [toCircuit] at h
+        cases hs : toCircuit fuel scrut with
+        | none => simp [hs] at h
+        | some c1 =>
+          cases hb : toCircuitBranches fuel bs with
+          | none => simp [hs, hb] at h
+          | some cs =>
+            simp [hs, hb] at h; subst h
+            cases ht with
+            | letcase hlen hbr hscr =>
+              exact .measureCase (by
+                rw [toCircuitBranches_length _ _ _ hb]
+                exact hlen) (ihC _ _ _ _ hs b hscr) (ihB bs cs _ A hb b hbr)
+      | qlet n src body =>
+        simp only [toCircuit] at h
+        cases hs : toCircuit fuel src with
+        | none => simp [hs] at h
+        | some c1 =>
+          cases hb : toCircuit fuel body with
+          | none => simp [hs, hb] at h
+          | some c2 =>
+            simp [hs, hb] at h; subst h
+            cases ht with
+            | qlet h1 h2 => exact .split (ihC _ _ _ _ hs b h1) (ihC _ _ _ _ hb b h2)
+    · intro xs cs Γ A h b hxs
+      cases xs with
+      | nil =>
+        simp [toCircuitSum] at h; subst h; intro p hp; simp at hp
+      | cons p ps =>
+        simp only [toCircuitSum] at h
+        cases hc : toCircuit fuel p.2 with
+        | none => simp [hc] at h
+        | some c =>
+          cases hs : toCircuitSum fuel ps with
+          | none => simp [hc, hs] at h
+          | some cs' =>
+            simp [hc, hs] at h; subst h
+            intro q hq
+            simp only [List.mem_cons] at hq
+            rcases hq with rfl | hq
+            · exact ihC _ _ _ _ hc b (hxs p (by simp))
+            · exact ihS ps cs' Γ A hs b (fun r hr => hxs r (by simp [hr])) q hq
+    · intro bs cs n A h b hbs
+      cases bs with
+      | nil =>
+        simp [toCircuitBranches] at h; subst h; intro c hc; simp at hc
+      | cons bb bs =>
+        simp only [toCircuitBranches] at h
+        cases hc : toCircuit fuel bb with
+        | none => simp [hc] at h
+        | some c =>
+          cases hs : toCircuitBranches fuel bs with
+          | none => simp [hc, hs] at h
+          | some cs' =>
+            simp [hc, hs] at h; subst h
+            intro d hd
+            simp only [List.mem_cons] at hd
+            rcases hd with rfl | hd
+            · exact ihC _ _ _ _ hc b (hbs bb (by simp))
+            · exact ihB bs cs' n A hs b (fun t ht => hbs t (by simp [ht])) d hd
+
+lemma CtxGround.empty : CtxGround Ctx.empty := by
+  intro i B h
+  simp [Ctx.empty] at h
+
+/-- Round trip from terms to circuits and back preserves the repaired denotation. -/
+theorem ofCircuit_toCircuit_denote {fuel : Nat} {t : Term} {c : Circ} {Γ : Ctx} {A : Ty}
+    (hc : toCircuit fuel t = some c) {b : Bool} (ht : Repaired.WTyping b Γ t A)
+    (hA : IsGround A) (hΓ : CtxGround Γ) (θ : Repaired.Env) (hθ : Repaired.Models θ Γ) :
+    Repaired.denote θ (ofCircuit c) = Repaired.denote θ t := by
+  have hct := (toCircuit_typed fuel).1 t c Γ A hc b ht
+  rw [ofCircuit_denote hct hΓ hA θ hθ]
+  exact toCircuit_correct fuel t c Γ A hc b ht hA θ hθ
+
+/-- Round trip from circuits to terms and back preserves the circuit semantics,
+given enough fuel. -/
+theorem toCircuit_ofCircuit_run {c : Circ} {Γ : Ctx} {A : Ty} (ht : CTyping Γ c A)
+    {fuel : Nat} (hf : c.depth < fuel) :
+    ∃ c', toCircuit fuel (ofCircuit c) = some c' ∧ ∀ θ, Circ.run θ c' = Circ.run θ c :=
+  toCircuit_ofCircuit fuel fuel (le_refl _) c hf Γ A ht
+
+
+/-- Closed ground terms that translate to a circuit. -/
+structure CTerm where
+  term : Term
+  ty : Ty
+  typed : Repaired.WTyping false Ctx.empty term ty
+  ground : IsGround ty
+  compiles : ∃ fuel c, toCircuit fuel term = some c
+
+/-- Closed well-formed circuits. -/
+structure CCirc where
+  circ : Circ
+  ty : Ty
+  typed : CTyping Ctx.empty circ ty
+  ground : IsGround ty
+
+noncomputable def CTerm.toCirc (t : CTerm) : Circ := Classical.choose (Classical.choose_spec t.compiles)
+
+lemma CTerm.toCirc_spec (t : CTerm) : toCircuit (Classical.choose t.compiles) t.term = some t.toCirc :=
+  Classical.choose_spec (Classical.choose_spec t.compiles)
+
+lemma models_empty (θ : Repaired.Env) : Repaired.Models θ Ctx.empty := by
+  intro i A h
+  simp [Ctx.empty] at h
+
+/-- Translation of a term, as a closed well-formed circuit. -/
+noncomputable def termToCirc (t : CTerm) : CCirc :=
+  ⟨t.toCirc, t.ty, (toCircuit_typed _).1 _ _ _ _ t.toCirc_spec false t.typed, t.ground⟩
+
+/-- Translation of a circuit, as a closed ground term. -/
+def circToTerm (c : CCirc) : CTerm :=
+  ⟨ofCircuit c.circ, c.ty, ofCircuit_typed c.typed, c.ground,
+    let ⟨c', hc', _⟩ := toCircuit_ofCircuit (c.circ.depth + 1) (c.circ.depth + 1) (le_refl _)
+      c.circ (Nat.lt_succ_self _) _ _ c.typed
+    ⟨_, _, hc'⟩⟩
+
+def TermEq (t u : CTerm) : Prop :=
+  ∀ θ, Repaired.denote θ t.term = Repaired.denote θ u.term
+
+def CircEq (c d : CCirc) : Prop :=
+  ∀ θ, Circ.run θ c.circ = Circ.run θ d.circ
+
+lemma termEq_equiv : Equivalence TermEq where
+  refl _ _ := rfl
+  symm h θ := (h θ).symm
+  trans h1 h2 θ := (h1 θ).trans (h2 θ)
+
+lemma circEq_equiv : Equivalence CircEq where
+  refl _ _ := rfl
+  symm h θ := (h θ).symm
+  trans h1 h2 θ := (h1 θ).trans (h2 θ)
+
+instance : Setoid CTerm := ⟨TermEq, termEq_equiv⟩
+instance : Setoid CCirc := ⟨CircEq, circEq_equiv⟩
+
+lemma termToCirc_respects {t u : CTerm} (h : t ≈ u) : termToCirc t ≈ termToCirc u := by
+  intro θ
+  have h1 := toCircuit_correct _ t.term t.toCirc _ _ t.toCirc_spec false t.typed t.ground θ (models_empty θ)
+  have h2 := toCircuit_correct _ u.term u.toCirc _ _ u.toCirc_spec false u.typed u.ground θ (models_empty θ)
+  exact h1.trans ((h θ).trans h2.symm)
+
+lemma circToTerm_respects {c d : CCirc} (h : c ≈ d) : circToTerm c ≈ circToTerm d := by
+  intro θ
+  have h1 := ofCircuit_denote c.typed CtxGround.empty c.ground θ (models_empty θ)
+  have h2 := ofCircuit_denote d.typed CtxGround.empty d.ground θ (models_empty θ)
+  exact h1.trans ((h θ).trans h2.symm)
+
+/-- The two translations are mutually inverse up to semantic equality. -/
+noncomputable def circuit_term_equiv : Quotient (inferInstance : Setoid CTerm) ≃
+    Quotient (inferInstance : Setoid CCirc) where
+  toFun := Quotient.map termToCirc (fun _ _ h => termToCirc_respects h)
+  invFun := Quotient.map circToTerm (fun _ _ h => circToTerm_respects h)
+  left_inv := by
+    intro q
+    induction q using Quotient.inductionOn with
+    | h t =>
+      apply Quotient.sound
+      intro θ
+      exact ofCircuit_toCircuit_denote t.toCirc_spec t.typed t.ground CtxGround.empty θ (models_empty θ)
+  right_inv := by
+    intro q
+    induction q using Quotient.inductionOn with
+    | h c =>
+      apply Quotient.sound
+      intro θ
+      obtain ⟨c', hc', hrun⟩ := toCircuit_ofCircuit_run c.typed (Nat.lt_succ_self c.circ.depth)
+      -- the chosen compilation has the same semantics as any successful one
+      have hchosen := toCircuit_correct _ (ofCircuit c.circ) (termToCirc (circToTerm c)).circ _ _
+        (CTerm.toCirc_spec (circToTerm c)) false (ofCircuit_typed c.typed) c.ground θ (models_empty θ)
+      have hc'run := toCircuit_correct _ (ofCircuit c.circ) c' _ _ hc' false (ofCircuit_typed c.typed)
+        c.ground θ (models_empty θ)
+      have hden := ofCircuit_denote c.typed CtxGround.empty c.ground θ (models_empty θ)
+      show Circ.run θ (termToCirc (circToTerm c)).circ = Circ.run θ c.circ
+      rw [hchosen, ← hc'run, hrun]
+
+
+mutual
+  /-- A circuit is physical when every preparation is positive semidefinite
+  and every mixture coefficient is nonnegative. -/
+  def Circ.Physical : Circ → Prop
+    | .var _ => True
+    | .prep _ ρ => Matrix.PosSemidef ρ
+    | .gate _ _ c => c.Physical
+    | .tensor c d => c.Physical ∧ d.Physical
+    | .mix xs => (∀ p ∈ xs, 0 ≤ p.1) ∧ Circ.PhysicalSum xs
+    | .measureCase _ c bs => c.Physical ∧ Circ.PhysicalList bs
+    | .measureTag _ c => c.Physical
+    | .split _ c b => c.Physical ∧ b.Physical
+  def Circ.PhysicalList : List Circ → Prop
+    | [] => True
+    | c :: cs => c.Physical ∧ Circ.PhysicalList cs
+  def Circ.PhysicalSum : List (ℝ × Circ) → Prop
+    | [] => True
+    | p :: ps => p.2.Physical ∧ Circ.PhysicalSum ps
+end
 
 end LambdaRhoCirc.Circuit
+
+
+
