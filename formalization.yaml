@@ -1,0 +1,122 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/mathlib-initiative/formalization.yaml/main/schema/formalization.schema.json
+version: "v0.4"
+
+project:
+  name: "A Quantum Let within the Lambda Calculus in Lean 4"
+  description: >-
+    A Lean 4 and Mathlib v4.37.1 formalization of Alejandro Diaz-Caro and
+    Tomas Miguez, "A quantum let within the lambda calculus" (arXiv:2608.29380),
+    extending lambda_rho^circ (Diaz-Caro, APLAS 2017, arXiv:1705.00097) with
+    a quantum let construct based on the combined Pauli and spectral
+    decomposition. The repository formalizes the syntax (using de Bruijn
+    indices and explicitly typed abstractions), affine type system with
+    functional contexts, call-by-value reduction, Proposition 3.1
+    (reconstruction of any n-qubit Hermitian matrix and unit coefficient sum
+    for density matrices), Progress (Theorem 5.2), Strong Normalisation
+    (Theorem 5.3, via Girard-style reducibility candidates with sum
+    projection), and first-qubit Discard as Partial Trace (Proposition 5.1
+    and Examples 5.1 and 5.2; general k-th qubit discard is not separately
+    formalized). Formalizing the paper as written yields machine-checked
+    counterexamples to Subject Reduction (Theorem 5.1, due to negative real
+    weights in sum collapse), Soundness (Theorem 5.4, on letcaseSum under
+    the original measurement semantics), and Adequacy (Theorem 5.5, under
+    the original semantics and for positive-semidefinite normal forms under
+    negative weights), each paired with a proved refinement: conditional
+    Subject Reduction on density-preserving collapses and unconditional
+    Subject Reduction under the unit-trace Hermitian invariant WTyping,
+    unconditional Soundness under a componentwise measurement semantics
+    (namespace Repaired), and full Adequacy under ObsEqHerm with HoleFresh
+    contexts. For Section 6, all typing claims for quantum teleportation and
+    the three-qubit bit-flip code (1 -o 1) are proved, with Enc3, Synd5, and
+    Dec3 given as explicit permutation unitaries; on input |0><0|, the
+    printed teleportation branch ordering yields the maximally mixed state
+    while the standard branch ordering returns |0><0| (arbitrary input states
+    and bit-flip semantic correctness are not proved). Beyond the source
+    paper, the repository includes an abstract dynamic-circuit hardware
+    operational semantics derived from lambda-rho-circ-blueprint-mpe.md,
+    with meaning-preserving translations in both directions and an
+    equivalence on the semantically defined physical fragment up to equal
+    denotation (without Qiskit or OpenQASM code generation, keeping the
+    Pauli split primitive, and with a fuel-limited forward translation whose
+    totality is not proved). All theorems use only propext, Classical.choice,
+    and Quot.sound. None of the authors of the source papers was contacted
+    during this formalization.
+  authors:
+    - "Lars Warren Ericson"
+  repository: "https://github.com/catskillsresearch/lambda-rho-circ"
+  lean_version: "v4.37.1"
+  mathlib_version: "v4.37.1"
+
+source:
+  title: "A quantum let within the lambda calculus"
+  authors:
+    - "Alejandro Diaz-Caro"
+    - "Tomas Miguez"
+  year: 2026
+  arxiv: "2608.29380"
+  url: "https://arxiv.org/abs/2608.29380"
+
+theorems:
+  - name: "LambdaRhoCirc.reconstructed_eq"
+    paper_ref: "Proposition 3.1 (reconstruction)"
+    status: "proved"
+  - name: "LambdaRhoCirc.combinedDecomposition_coeff_sum"
+    paper_ref: "Proposition 3.1 (unit coefficient sum)"
+    status: "proved"
+  - name: "LambdaRhoCirc.not_subject_reduction"
+    paper_ref: "Theorem 5.1 (counterexample under negative weights)"
+    status: "proved"
+  - name: "LambdaRhoCirc.subject_reduction_of_density_collapses"
+    paper_ref: "Theorem 5.1 (refinement for density-preserving sum collapses)"
+    status: "proved"
+  - name: "LambdaRhoCirc.Repaired.wtyping_subject_reduction"
+    paper_ref: "Theorem 5.1 (unconditional refinement under unit-trace Hermitian WTyping)"
+    status: "proved"
+  - name: "LambdaRhoCirc.progress"
+    paper_ref: "Theorem 5.2 (Progress)"
+    status: "proved"
+  - name: "LambdaRhoCirc.strong_normalisation"
+    paper_ref: "Theorem 5.3 (Strong Normalisation)"
+    status: "proved"
+  - name: "LambdaRhoCirc.not_soundness"
+    paper_ref: "Theorem 5.4 (counterexample under original measurement semantics)"
+    status: "proved"
+  - name: "LambdaRhoCirc.Repaired.soundness"
+    paper_ref: "Theorem 5.4 (refinement under componentwise measurement semantics)"
+    status: "proved"
+  - name: "LambdaRhoCirc.AdequacyCE.not_adequacy"
+    paper_ref: "Theorem 5.5 (counterexample under original semantics)"
+    status: "proved"
+  - name: "LambdaRhoCirc.Repaired.not_adequacy_repaired_density"
+    paper_ref: "Theorem 5.5 (negative-weight obstruction to positive-semidefinite ObsEq)"
+    status: "proved"
+  - name: "LambdaRhoCirc.Repaired.adequacy_repaired"
+    paper_ref: "Theorem 5.5 (refinement under ObsEqHerm and HoleFresh contexts)"
+    status: "proved"
+  - name: "LambdaRhoCirc.proposition_5_1"
+    paper_ref: "Proposition 5.1 (Discard as partial trace, first qubit)"
+    status: "proved"
+  - name: "LambdaRhoCirc.example_5_2"
+    paper_ref: "Example 5.2 (Bell-state discard)"
+    status: "proved"
+  - name: "LambdaRhoCirc.Examples.typing_teleport"
+    paper_ref: "Section 6.1 (Teleportation typing 1 -o 1)"
+    status: "proved"
+  - name: "LambdaRhoCirc.Examples.typing_bitflip"
+    paper_ref: "Section 6.2 (Bit-flip typing 1 -o 1)"
+    status: "proved"
+  - name: "LambdaRhoCirc.Examples.teleport_ket0_ne"
+    paper_ref: "Section 6.1 (Printed branch-order counterexample on |0><0|)"
+    status: "proved"
+  - name: "LambdaRhoCirc.Examples.teleportStd_ket0"
+    paper_ref: "Section 6.1 (Standard branch-order evaluation on |0><0|)"
+    status: "proved"
+  - name: "LambdaRhoCirc.Circuit.circuit_semantics_agrees"
+    paper_ref: "Blueprint addition (Forward term-to-circuit semantic agreement, fuelled)"
+    status: "proved"
+  - name: "LambdaRhoCirc.Circuit.ofCircuit_denote"
+    paper_ref: "Blueprint addition (Reverse circuit-to-term semantic agreement)"
+    status: "proved"
+  - name: "LambdaRhoCirc.Circuit.circuit_term_equiv"
+    paper_ref: "Blueprint addition (Equivalence on the semantically defined physical fragment)"
+    status: "proved"
