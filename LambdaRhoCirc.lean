@@ -22,6 +22,7 @@ public import LambdaRhoCirc.Semantics.Repaired.Denotational
 public import LambdaRhoCirc.Semantics.Repaired.Substitution
 public import LambdaRhoCirc.Semantics.Repaired.Soundness
 public import LambdaRhoCirc.Semantics.Discard
+public import LambdaRhoCirc.Semantics.Adequacy
 public import LambdaRhoCirc.Examples.Gates
 public import LambdaRhoCirc.Examples.Terms
 public import LambdaRhoCirc.Examples.Typing
