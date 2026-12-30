@@ -180,10 +180,8 @@ lemma combinedDecomposition_ne_nil (n : Nat) (ρ : Op n) :
   intro h
   let s : Fin n → Pauli := fun _ => Pauli.I
   let ls : Fin n → Fin 2 := fun _ => 0
-  have hs : s ∈ (Finset.univ : Finset (Fin n → Pauli)).toList :=
-    Finset.mem_toList.mpr (Finset.mem_univ _)
-  have hls : ls ∈ (Finset.univ : Finset (Fin n → Fin 2)).toList :=
-    Finset.mem_toList.mpr (Finset.mem_univ _)
+  have hs : s ∈ allPauliStrings n := mem_allPauliStrings n s
+  have hls : ls ∈ allChoices n := mem_allChoices n ls
   have hmem : (pauliCoeff (pauliStringOp n s) ρ * eigProdFun n s ls,
       combinedFactors n s ls) ∈ combinedDecomposition n ρ := by
     refine List.mem_flatMap.mpr ⟨s, hs, ?_⟩

@@ -437,10 +437,85 @@ lemma combinedMatrix_factors (n : Nat) (s : Fin n → Pauli) (ls : Fin n → Fin
   funext i
   simp [combinedFactors]
 
-lemma sum_toList {α M : Type*} [DecidableEq α] [AddCommMonoid M]
-    (t : Finset α) (f : α → M) :
-    (t.toList.map f).sum = ∑ x ∈ t, f x := by
-  rw [← List.sum_toFinset f t.nodup_toList, Finset.toList_toFinset]
+lemma mem_allPauliStrings : ∀ (n : Nat) (s : Fin n → Pauli), s ∈ allPauliStrings n
+  | 0, s => by
+      simp only [allPauliStrings, List.mem_singleton]
+      exact Subsingleton.elim _ _
+  | n + 1, s => by
+      simp only [allPauliStrings, List.mem_flatMap, List.mem_map]
+      refine ⟨s 0, ?_, fun k => s k.succ, mem_allPauliStrings n _, ?_⟩
+      · cases s 0 <;> simp [pauliList]
+      · funext k
+        refine Fin.cases ?_ ?_ k <;> simp
+
+lemma mem_allChoices : ∀ (n : Nat) (ls : Fin n → Fin 2), ls ∈ allChoices n
+  | 0, ls => by
+      simp only [allChoices, List.mem_singleton]
+      exact Subsingleton.elim _ _
+  | n + 1, ls => by
+      simp only [allChoices, List.mem_flatMap, List.mem_map]
+      refine ⟨ls 0, ?_, fun k => ls k.succ, mem_allChoices n _, ?_⟩
+      · generalize ls 0 = b
+        fin_cases b <;> simp [bitList]
+      · funext k
+        refine Fin.cases ?_ ?_ k <;> simp
+
+lemma fin_cons_injective {α : Type*} {n : Nat} (a : α) :
+    Function.Injective (fun f : Fin n → α => (Fin.cons a f : Fin (n + 1) → α)) := by
+  intro f g h
+  funext k
+  have hk := congrFun h k.succ
+  simpa using hk
+
+lemma allPauliStrings_nodup : ∀ (n : Nat), (allPauliStrings n).Nodup
+  | 0 => by simp [allPauliStrings]
+  | n + 1 => by
+      simp only [allPauliStrings]
+      refine List.nodup_flatMap.mpr ⟨?_, ?_⟩
+      · intro P _
+        exact (allPauliStrings_nodup n).map (fin_cons_injective P)
+      · have hnd : pauliList.Nodup := by decide
+        refine hnd.imp_of_mem ?_
+        intro P Q _ _ hPQ s hsP hsQ
+        simp only [List.mem_map] at hsP hsQ
+        obtain ⟨f, _, rfl⟩ := hsP
+        obtain ⟨g, _, hfg⟩ := hsQ
+        have h0 := congrFun hfg 0
+        simp at h0
+        exact hPQ h0.symm
+
+lemma allChoices_nodup : ∀ (n : Nat), (allChoices n).Nodup
+  | 0 => by simp [allChoices]
+  | n + 1 => by
+      simp only [allChoices]
+      refine List.nodup_flatMap.mpr ⟨?_, ?_⟩
+      · intro l _
+        exact (allChoices_nodup n).map (fin_cons_injective l)
+      · have hnd : bitList.Nodup := by decide
+        refine hnd.imp_of_mem ?_
+        intro l1 l2 _ _ hl s hs1 hs2
+        simp only [List.mem_map] at hs1 hs2
+        obtain ⟨f, _, rfl⟩ := hs1
+        obtain ⟨g, _, hfg⟩ := hs2
+        have h0 := congrFun hfg 0
+        simp at h0
+        exact hl h0.symm
+
+lemma sum_allPauliStrings {M : Type*} [AddCommMonoid M]
+    (n : Nat) (f : (Fin n → Pauli) → M) :
+    ((allPauliStrings n).map f).sum = ∑ s : Fin n → Pauli, f s := by
+  rw [← List.sum_toFinset f (allPauliStrings_nodup n)]
+  refine Finset.sum_congr ?_ fun _ _ => rfl
+  ext s
+  simp [mem_allPauliStrings]
+
+lemma sum_allChoices {M : Type*} [AddCommMonoid M]
+    (n : Nat) (f : (Fin n → Fin 2) → M) :
+    ((allChoices n).map f).sum = ∑ ls : Fin n → Fin 2, f ls := by
+  rw [← List.sum_toFinset f (allChoices_nodup n)]
+  refine Finset.sum_congr ?_ fun _ _ => rfl
+  ext ls
+  simp [mem_allChoices]
 
 lemma sum_map_flatMap {α β M : Type*} [AddCommMonoid M]
     (xs : List α) (f : α → List β) (g : β → M) :
@@ -457,10 +532,10 @@ lemma reconstructed_eq_sum (n : Nat) (ρ : Op n) :
         ((pauliCoeff (pauliStringOp n s) ρ * eigProdFun n s ls : ℝ) : ℂ) •
           projStringOp n s ls := by
   unfold reconstructed combinedDecomposition
-  rw [sum_map_flatMap, sum_toList]
+  rw [sum_map_flatMap, sum_allPauliStrings]
   refine Finset.sum_congr rfl ?_
   intro s _
-  rw [List.map_map, sum_toList]
+  rw [List.map_map, sum_allChoices]
   refine Finset.sum_congr rfl ?_
   intro ls _
   simp [combinedMatrix_factors]

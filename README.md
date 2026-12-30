@@ -69,6 +69,8 @@ The repaired semantics is an improvement of Section 4. A measurement type `(m, n
 
 A well-typed term denotes a value of its type, so soundness comparisons do not use the default value of an ill-typed term. A discarding `letcase^∘` branch is affine: if the branch ignores its variable, its denotation is a constant `c`, and `p · F(σ/p) = L(σ) + tr(σ) · c` is linear in `σ` when `p ≠ 0`. Discard alone therefore preserves the combination. The intermediate step of Appendix C.6 needs that affine argument in place of linearity. The `letcase^∘` clause of Section 4 divides by the Born weight. Section 3.4 allows negative coefficients, and a well-typed measurement can have Born weight zero while `π ρ π†` is nonzero. On that input the clause is undefined. For every stand-in matrix `σ`, the counterexample still has `0 • σ + 1 • rhoOne ≠ block`, so the failure does not depend on the default chosen in `postMeas`. The distributivity rule `letcaseSum` does not preserve the denotation: the combined scrutinee drops an outcome whose total weight vanishes, while the distributed reduct keeps the contributions of the summands. Several other rules of the original semantics are recorded as separate soundness lemmas.
 
+Discard as partial trace (Proposition 5.1) is proved for discarding the first qubit, together with Example 5.1 (`tr_1(β_00) = I / 2`) and Example 5.2 (`let x^{⊗2} = β_00 in x_2 →* I / 2`). The combined decomposition enumerates Pauli strings and eigenspace choices in canonical lexicographic order so that `sumMerge` merges the `P = I` eigenspaces into the combined decomposition of `tr_1(ρ)` and cancels the `P ∈ {X, Y, Z}` blocks to zero, reducing the left-hand side to the exact one-step reduct of the right-hand side. Generalizing `partialTrace1` and Proposition 5.1 to an arbitrary qubit position `k` or to subsets of qubits (Remark 5.1) is pending.
+
 ## Status
 
 | # | Result | Status |
@@ -94,7 +96,7 @@ A well-typed term denotes a value of its type, so soundness comparisons do not u
 | 19 | Soundness, Theorem 5.4, original semantics | Counterexample |
 | 20 | Soundness, Theorem 5.4, repaired semantics | Proved |
 | 21 | Adequacy, Theorem 5.5 | Pending |
-| 22 | Discard as partial trace, Proposition 5.1 | Pending |
+| 22 | Discard as partial trace, Proposition 5.1 | Proved |
 | 23 | Teleportation and bit-flip examples | Pending |
 | 24 | Qiskit compilation from the blueprint | Pending |
 
@@ -109,6 +111,7 @@ Finished theorems will be marked Proved. A stated theorem that fails on the pape
 * [`LambdaRhoCirc/Quantum/MatrixLemmas.lean`](LambdaRhoCirc/Quantum/MatrixLemmas.lean) density preservation for the matrix rewrite rules
 * [`LambdaRhoCirc/Quantum/PauliLemmas.lean`](LambdaRhoCirc/Quantum/PauliLemmas.lean) Pauli spectral facts used by Proposition 3.1
 * [`LambdaRhoCirc/Quantum/PauliProp.lean`](LambdaRhoCirc/Quantum/PauliProp.lean) Proposition 3.1, reconstruction and coefficient sum
+* [`LambdaRhoCirc/Quantum/PartialTrace.lean`](LambdaRhoCirc/Quantum/PartialTrace.lean) first-qubit partial trace `tr_1`, density preservation, Pauli trace identity, Bell state `β_00`, and Example 5.1
 * [`LambdaRhoCirc/Semantics/Substitution.lean`](LambdaRhoCirc/Semantics/Substitution.lean) de Bruijn substitution
 * [`LambdaRhoCirc/Semantics/Typing.lean`](LambdaRhoCirc/Semantics/Typing.lean) affine typing with functional contexts
 * [`LambdaRhoCirc/Semantics/SubstitutionLemma.lean`](LambdaRhoCirc/Semantics/SubstitutionLemma.lean) renaming and substitution lemmas
@@ -120,6 +123,7 @@ Finished theorems will be marked Proved. A stated theorem that fails on the pape
 * [`LambdaRhoCirc/Semantics/Progress.lean`](LambdaRhoCirc/Semantics/Progress.lean) Progress, Theorem 5.2 and Appendix C.3
 * [`LambdaRhoCirc/Semantics/Soundness.lean`](LambdaRhoCirc/Semantics/Soundness.lean) type preservation of denotation, soundness lemmas for the original semantics, and the `letcaseSum` counterexample to Theorem 5.4
 * [`LambdaRhoCirc/Semantics/Repaired/`](LambdaRhoCirc/Semantics/Repaired/) repaired measurement semantics, semantic substitution, and soundness for every reduction rule
+* [`LambdaRhoCirc/Semantics/Discard.lean`](LambdaRhoCirc/Semantics/Discard.lean) Proposition 5.1 (discard as partial trace) and Example 5.2
 
 ## References
 
