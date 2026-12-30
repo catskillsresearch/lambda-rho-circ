@@ -2,7 +2,7 @@
 version: "v0.4"
 
 project:
-  name: "A Quantum Let within the Lambda Calculus in Lean 4"
+  name: "Formalization of lambda calculus with quantum let in Lean 4"
   description: >-
     A Lean 4 and Mathlib v4.37.1 formalization of Alejandro Diaz-Caro and
     Tomas Miguez, "A quantum let within the lambda calculus" (arXiv:2608.29380),
