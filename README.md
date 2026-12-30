@@ -63,6 +63,8 @@ Substitution and renaming are parallel maps, lifted under binders and under the 
 
 The denotation follows Section 4. It is a total function of the term and a total environment. Ground values are raw matrices, and function values are plain functions with pointwise addition and scaling. `letcase^∘` uses the same `postMeas` operation as the rewrite rule. `let` uses the combined decomposition. The semantic substitution lemma is proved for parallel substitution, for beta substitution, and for `substMany`.
 
+Progress is proved in the open-term form of Appendix C.3, and Theorem 5.2 follows for the empty context. Sums are lists, so a nested sum is a different term from its flattening. The paper treats `∑` as associative, which identifies those two terms. The proof uses the list reading. A well-typed sum of type `n` is never a value, and a nested sum reduces by congruence when an inner summand reduces. Table 2 has no flattening rule, and the closed theorem does not need one.
+
 ## Status
 
 | # | Result | Status |
@@ -81,15 +83,15 @@ The denotation follows Section 4. It is a total function of the term and a total
 | 12 | Pauli Hermitian matrices, all eigenprojectors, and spectral decomposition of each Pauli matrix | Proved |
 | 13 | Substitution lemma, Appendix C.1 | Proved |
 | 14 | Subject Reduction, Theorem 5.1 | Counterexample |
-| 15 | Progress, Theorem 5.2 | Pending |
+| 15 | Progress, Theorem 5.2 | Proved |
 | 16 | Strong Normalisation, Theorem 5.3 | Pending |
 | 17 | Denotational semantics, Section 4 | Implemented |
-| 17a | Semantic substitution lemma, Appendix C.5 | Proved |
-| 18 | Soundness, Theorem 5.4 | Pending |
-| 19 | Adequacy, Theorem 5.5 | Pending |
-| 20 | Discard as partial trace, Proposition 5.1 | Pending |
-| 21 | Teleportation and bit-flip examples | Pending |
-| 22 | Qiskit compilation from the blueprint | Pending |
+| 18 | Semantic substitution lemma, Appendix C.5 | Proved |
+| 19 | Soundness, Theorem 5.4 | Pending |
+| 20 | Adequacy, Theorem 5.5 | Pending |
+| 21 | Discard as partial trace, Proposition 5.1 | Pending |
+| 22 | Teleportation and bit-flip examples | Pending |
+| 23 | Qiskit compilation from the blueprint | Pending |
 
 Finished theorems will be marked Proved. A stated theorem that fails on the paper's rules is marked Counterexample.
 
@@ -110,6 +112,7 @@ Finished theorems will be marked Proved. A stated theorem that fails on the pape
 * [`LambdaRhoCirc/Semantics/SubjectReduction.lean`](LambdaRhoCirc/Semantics/SubjectReduction.lean) Subject Reduction cases and the counterexample to Theorem 5.1
 * [`LambdaRhoCirc/Semantics/Denotational.lean`](LambdaRhoCirc/Semantics/Denotational.lean) denotational semantics, Section 4
 * [`LambdaRhoCirc/Semantics/SemanticSubstitution.lean`](LambdaRhoCirc/Semantics/SemanticSubstitution.lean) semantic substitution lemma, Appendix C.5
+* [`LambdaRhoCirc/Semantics/Progress.lean`](LambdaRhoCirc/Semantics/Progress.lean) Progress, Theorem 5.2 and Appendix C.3
 
 ## References
 
