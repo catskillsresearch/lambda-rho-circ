@@ -24,7 +24,7 @@ Mathlib is a pinned Lake dependency. Credit for that library belongs to the Math
 ## Design choices
 
 * Types are the paper's `n`, `(m, n)`, and `A ⊸ B`.
-* Terms follow Table 1, plus `let x^{⊗n} = t in s`. Lambda abstractions are untyped.
+* Terms follow Table 1, plus `let x^{⊗n} = t in s`. Abstractions carry their domain and codomain, `λ^{A ⊸ B}.t`, so the denotation of an application is a function of the term.
 * Variables are de Bruijn indices. Index `0` is the innermost binder. This changes the representation, not the calculus: the paper's named syntax and Barendregt convention are replaced by index substitution.
 * Contexts are functions from de Bruijn indices to optional types. `none` is an unused slot. Binary rules split a context pointwise: a used slot belongs to exactly one side. Exchange is unnecessary for Subject Reduction and Progress because the de Bruijn order is fixed.
 * Linear combinations are lists of real coefficient-term pairs. The paper treats sums as associative and commutative.
@@ -40,7 +40,7 @@ Each item is a revision of the sketch toward the paper.
 2. Contexts. The sketch splits contexts so that bits and `!A` may be duplicated. The paper's system is affine for every type. Variables may be discarded and may not be duplicated.
 3. Measurement. The sketch reduces `meas ρ` to a convex sum of `true ⊗ ρ_0` and `false ⊗ ρ_1`. In the paper, `π^m ρ^n` is a value. The Born-rule split happens only under `letcase^∘`.
 4. Coefficients. The sketch uses convex weights. The 2026 extension allows negative real coefficients whose sum is still one, because the Pauli spectral decomposition of an entangled state is not a convex combination.
-5. Binders. The sketch annotates lambdas with types and uses de Bruijn indices. The paper uses untyped `λx.t` and named variables. The formalization keeps the paper's untyped abstractions and uses de Bruijn indices, so substitution does not rename binders.
+5. Binders. The sketch annotates lambdas with types and uses de Bruijn indices. The paper uses untyped `λx.t` and named variables. The formalization uses de Bruijn indices, so substitution does not rename binders, and annotates each abstraction with its domain and codomain so the denotation does not depend on a typing derivation.
 6. Extra sketch constructors. Bits, conditionals, a zero term, and a separate scalar multiplication former are absent from Table 1.
 7. Adequacy. The sketch asks for reduction of a closed `qbit_n` term to a single density matrix equal to its denotation. The paper states adequacy as observational equivalence of denotationally equal closed terms, because function types admit distinct normal forms with the same denotation.
 8. Trace preservation. The sketch asks that a closed term of type `qbit_n` have trace one. The paper's ground type `n` is interpreted as density matrices, and the metatheorems proved in the paper are Subject Reduction, Progress, Strong Normalisation, Soundness, and Adequacy, together with discard as partial trace.
@@ -49,17 +49,19 @@ Two further revisions follow the paper's own proofs rather than the sketch.
 
 * Combining two identical summands is included in the rewrite system because the Progress argument of Appendix C.3 uses it. The merge applies at arbitrary positions, matching the paper's commutative treatment of sums. Adjacent transposition is not a rewrite rule, because swapping two summands twice is a loop and would defeat strong normalisation.
 * The typing rules for `U^m` and `π^m` record the side condition `m ≤ n` from the type grammar.
-* A real combination of density matrices with negative coefficients need not be positive semidefinite. Appendix C.2 treats the collapse `∑ p_i ρ_i → ρ'` by rule `ax_ρ`, which requires `ρ'` to be a density matrix. The collapse rule therefore fires only when the weighted sum is a density matrix. A convex combination always satisfies that side condition. A well-typed sum of density matrices whose weighted sum is not positive semidefinite does not collapse; Progress will have to account for that normal form.
+* A real combination of density matrices with negative coefficients need not be positive semidefinite. Table 2 collapses `∑ p_i ρ_i` with no side condition. Appendix C.2 types the collapsed matrix by `ax_ρ`, which requires a density matrix. The closed term `2 |0⟩⟨0| + (-1) |1⟩⟨1|` has type `1` and reduces to `2 |0⟩⟨0| - |1⟩⟨1|`, which is not positive semidefinite. Theorem 5.1 therefore fails for this calculus. The other cases of Appendix C.2 are proved for derivations in which every collapse happens to produce a density matrix.
 
 ## Representation check before the later proofs
 
-The syntax now uses de Bruijn indices. Named capture-avoiding substitution needed fuel and binder renaming, which would make the substitution lemma and the later Subject Reduction proof heavier. Intrinsically typed terms would make the untyped reduction relation and the open-term Progress argument harder, so the syntax stays untyped.
+The syntax uses de Bruijn indices. Named capture-avoiding substitution needed fuel and binder renaming. Abstractions carry type annotations, which is a representational choice for the denotational semantics. The reduction relation remains defined on the annotated syntax.
 
 Contexts are functions rather than lists. A pointwise split needs no length invariant, and weakening is the statement that every used slot of the smaller context is used, with the same type, in the larger one.
 
 Substitution and renaming are parallel maps, lifted under binders and under the `n` binders of `let`. The general renaming lemma and the general substitution lemma are proved. Renaming is injective on used indices. Substitution assigns each used source variable a resource context contained in the target, and those resource contexts are disjoint. The beta instance and the simultaneous substitution of `n` closed terms for the binders of `let` follow from that invariant, with no leftover side hypotheses.
 
 `sumApp` duplicates the argument, as in Table 2. Remark 5.2 records that this replication is why a simple decreasing measure is not obvious. Strong normalisation will follow the paper and add the projection rules of Appendix C.4.
+
+The denotation follows Section 4. It is a total function of the term and a total environment. Ground values are raw matrices, and function values are plain functions with pointwise addition and scaling. `letcase^∘` uses the same `postMeas` operation as the rewrite rule. `let` uses the combined decomposition. The semantic substitution lemma is proved for parallel substitution, for beta substitution, and for `substMany`.
 
 ## Status
 
@@ -78,17 +80,18 @@ Substitution and renaming are parallel maps, lifted under binders and under the 
 | 11 | Matrix lemmas for unitary evolution, tensor, weighted sums, and measurement | Proved |
 | 12 | Pauli Hermitian matrices, all eigenprojectors, and spectral decomposition of each Pauli matrix | Proved |
 | 13 | Substitution lemma, Appendix C.1 | Proved |
-| 14 | Subject Reduction, Theorem 5.1 | Proved |
+| 14 | Subject Reduction, Theorem 5.1 | Counterexample |
 | 15 | Progress, Theorem 5.2 | Pending |
 | 16 | Strong Normalisation, Theorem 5.3 | Pending |
-| 17 | Denotational semantics, Section 4 | Pending |
+| 17 | Denotational semantics, Section 4 | Implemented |
+| 17a | Semantic substitution lemma, Appendix C.5 | Proved |
 | 18 | Soundness, Theorem 5.4 | Pending |
 | 19 | Adequacy, Theorem 5.5 | Pending |
 | 20 | Discard as partial trace, Proposition 5.1 | Pending |
 | 21 | Teleportation and bit-flip examples | Pending |
 | 22 | Qiskit compilation from the blueprint | Pending |
 
-Finished theorems will be marked Proved.
+Finished theorems will be marked Proved. A stated theorem that fails on the paper's rules is marked Counterexample.
 
 ## Layout
 
@@ -104,7 +107,9 @@ Finished theorems will be marked Proved.
 * [`LambdaRhoCirc/Semantics/SubstitutionLemma.lean`](LambdaRhoCirc/Semantics/SubstitutionLemma.lean) renaming and substitution lemmas
 * [`LambdaRhoCirc/Semantics/Values.lean`](LambdaRhoCirc/Semantics/Values.lean) values
 * [`LambdaRhoCirc/Semantics/Reduction.lean`](LambdaRhoCirc/Semantics/Reduction.lean) reduction
-* [`LambdaRhoCirc/Semantics/SubjectReduction.lean`](LambdaRhoCirc/Semantics/SubjectReduction.lean) Subject Reduction, Theorem 5.1
+* [`LambdaRhoCirc/Semantics/SubjectReduction.lean`](LambdaRhoCirc/Semantics/SubjectReduction.lean) Subject Reduction cases and the counterexample to Theorem 5.1
+* [`LambdaRhoCirc/Semantics/Denotational.lean`](LambdaRhoCirc/Semantics/Denotational.lean) denotational semantics, Section 4
+* [`LambdaRhoCirc/Semantics/SemanticSubstitution.lean`](LambdaRhoCirc/Semantics/SemanticSubstitution.lean) semantic substitution lemma, Appendix C.5
 
 ## References
 
