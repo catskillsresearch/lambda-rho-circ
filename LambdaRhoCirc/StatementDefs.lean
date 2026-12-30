@@ -60,7 +60,7 @@ noncomputable def partialTrace1 {n : Nat} (ρ : Op (n + 1)) : Op n :=
 /-- The two-qubit Bell state `β_00 = |Φ^+⟩⟨Φ^+|`, Example 5.1. -/
 noncomputable def bell00 : Op 2 :=
   Matrix.of fun i j =>
-    if (i.val = 0 ∨ i.val = 3) ∧ (j.val = 0 ∨ j.val = 3) then (1 / 2 : ℂ) else 0
+    if (i.val = 0 ∨ i.val = 3) ∧ (j.val = 0 ∨ j.val = 3) then (1 / ((2 : ℕ) : ℂ)) else 0
 
 /-- A de Bruijn index is free when no enclosing binder captures it. -/
 inductive Free : Nat → Term → Prop where
@@ -249,11 +249,11 @@ namespace LambdaRhoCirc
 
 /-- The matrix `2 |0⟩⟨0| + (-1) |1⟩⟨1|`. -/
 noncomputable def subjectReductionCounterMatrix : Op 1 :=
-  weightedSum [(2, proj0), (-1, proj1)]
+  weightedSum [(((2 : ℕ) : ℝ), proj0), (-1, proj1)]
 
 /-- The closed term `2 |0⟩⟨0| + (-1) |1⟩⟨1|`. -/
 noncomputable def subjectReductionCounterTerm : Term :=
-  .sum [(2, .dens 1 proj0), (-1, .dens 1 proj1)]
+  .sum [(((2 : ℕ) : ℝ), .dens 1 proj0), (-1, .dens 1 proj1)]
 
 end LambdaRhoCirc
 
@@ -268,7 +268,7 @@ def ket1 : Op 1 :=
   Matrix.of fun i j => if i.val = 1 ∧ j.val = 1 then 1 else 0
 
 /-- The constant `1 / √2`. -/
-noncomputable def invSqrt2 : ℂ := ((Real.sqrt 2)⁻¹ : ℝ)
+noncomputable def invSqrt2 : ℂ := ((Real.sqrt ((2 : ℕ) : ℝ))⁻¹ : ℝ)
 
 /-- The Hadamard gate. -/
 noncomputable def hadamard : Op 1 :=
@@ -295,9 +295,7 @@ def ofBits (bs : List Nat) : Nat :=
 
 /-- Controlled-NOT on basis indices: flip the second bit when the first is set. -/
 def cnotIdx (j : Qubit 2) : Qubit 2 :=
-  ⟨if j.val < 2 then j.val else 5 - j.val, by
-    have := j.isLt
-    split_ifs <;> omega⟩
+  ⟨if j.val < 2 then j.val else 5 - j.val, by revert j; decide⟩
 
 /-- The controlled-NOT gate, control on the first qubit. -/
 def cnot : Op 2 := permOp cnotIdx
@@ -533,7 +531,7 @@ mutual
       List Circ → Nat → Option Repaired.Val
     | [], _ => none
     | b :: bs, i =>
-        let π := padProj m n ⟨i % (2 ^ m), Nat.mod_lt _ (Nat.pow_pos (by decide))⟩
+        let π := padProj m n ⟨i % (2 ^ m), Nat.mod_lt _ (Nat.pow_pos Nat.zero_lt_two)⟩
         let p := bornProb π ρ
         let v := Circ.run (θ.cons ⟨.dens n, postMeas π ρ⟩) b
         match branchFold θ m n ρ bs (i + 1) with
@@ -545,22 +543,19 @@ mutual
     | .var i => θ i
     | .prep n ρ => ⟨.dens n, ρ⟩
     | .measureTag m c =>
-        match (Circ.run θ c).asDens with
-        | some ⟨n, ρ⟩ =>
-            if m ≤ n then ⟨.meas m n, Finsupp.single ρ (1 : ℝ)⟩ else Repaired.defaultVal
-        | none => Repaired.defaultVal
+        Option.casesOn (Circ.run θ c).asDens Repaired.defaultVal fun s =>
+          if m ≤ s.1 then ⟨.meas m s.1, Finsupp.single s.2 (1 : ℝ)⟩ else Repaired.defaultVal
     | .gate m U c =>
-        match (Circ.run θ c).asDens with
-        | some ⟨n, ρ⟩ =>
-            if h : m ≤ n then ⟨.dens n, evolve (padRight h U) ρ⟩ else Repaired.defaultVal
-        | none => Repaired.defaultVal
+        Option.casesOn (Circ.run θ c).asDens Repaired.defaultVal fun s =>
+          if h : m ≤ s.1 then ⟨.dens s.1, evolve (padRight h U) s.2⟩ else Repaired.defaultVal
     | .tensor c d =>
-        match (Circ.run θ c).asDens, (Circ.run θ d).asDens with
-        | some ⟨n, ρ⟩, some ⟨k, σ⟩ => ⟨.dens (n + k), kronOp ρ σ⟩
-        | _, _ => Repaired.defaultVal
+        Option.casesOn (Circ.run θ c).asDens Repaired.defaultVal fun s₁ =>
+          Option.casesOn (Circ.run θ d).asDens Repaired.defaultVal fun s₂ =>
+            ⟨.dens (s₁.1 + s₂.1), kronOp s₁.2 s₂.2⟩
     | .mix xs => Circ.runMix θ xs
     | .measureCase m c bs =>
         match Circ.run θ c with
+        | ⟨.lolli _ _, _⟩ => Repaired.defaultVal
         | ⟨.meas m' n, μ⟩ =>
             if m' = m then
               match μ.support.toList with
@@ -574,16 +569,13 @@ mutual
             else Repaired.defaultVal
         | ⟨.dens n, ρ⟩ =>
             (branchFold θ m n ρ bs 0).getD Repaired.defaultVal
-        | ⟨.lolli _ _, _⟩ => Repaired.defaultVal
     | .split n c b =>
-        match (Circ.run θ c).asDens with
-        | some ⟨n', ρ⟩ =>
-            if h : n' = n then
-              let ρn := castOp h ρ
-              densMix ((combinedDecomposition n ρn).map fun p =>
-                (p.1, Circ.run (θ.consList (p.2.map fun σ => ⟨.dens 1, σ⟩)) b))
-            else Repaired.defaultVal
-        | none => Repaired.defaultVal
+        Option.casesOn (Circ.run θ c).asDens Repaired.defaultVal fun s =>
+          if h : s.1 = n then
+            let ρn := castOp h s.2
+            densMix ((combinedDecomposition n ρn).map fun p =>
+              (p.1, Circ.run (θ.consList (p.2.map fun σ => ⟨.dens 1, σ⟩)) b))
+          else Repaired.defaultVal
 
   noncomputable def Circ.runMix (θ : Repaired.Env) : List (ℝ × Circ) → Repaired.Val
     | [] => Repaired.defaultVal
@@ -597,10 +589,9 @@ end
 one-step reduct of the input, so the host follows the operational rules of
 the calculus: beta, distributivity of application over sums, the
 `letcase` and `let` rules, and congruence in function position. -/
-noncomputable def hostStep (fuel : Nat) (t : Term) : Option Term :=
-  match fuel with
-  | 0 => none
-  | fuel' + 1 =>
+noncomputable def hostStep : Nat → Term → Option Term
+  | 0, _ => none
+  | fuel' + 1, t =>
     match t with
     | .app g b =>
         match g with
@@ -658,10 +649,9 @@ mutual
   `letcase` and `let` become circuit variables. `none` means the host
   evaluation ran out of fuel or reached a term outside the circuit
   fragment. -/
-  noncomputable def toCircuit (fuel : Nat) : Term → Option Circ :=
-    match fuel with
-    | 0 => fun _ => none
-    | fuel' + 1 => fun t =>
+  noncomputable def toCircuit : Nat → Term → Option Circ
+    | 0, _ => none
+    | fuel' + 1, t =>
       match t with
       | .var i => some (.var i)
       | .lam _ _ _ => none
@@ -670,45 +660,44 @@ mutual
           | .lam _ _ body => toCircuit fuel' (Term.subst (Term.subst0 a) body)
           | .sum xs => toCircuit fuel' (.sum (xs.map fun p => (p.1, .app p.2 a)))
           | _ =>
-            match hostStep fuel' f with
-            | some f' => toCircuit fuel' (.app f' a)
-            | none => none
+            Option.casesOn (hostStep fuel' f) none fun f' => toCircuit fuel' (.app f' a)
       | .dens n ρ => some (.prep n ρ)
       | .unitary m U u => (toCircuit fuel' u).map fun c => .gate m U c
       | .meas m u => (toCircuit fuel' u).map fun c => .measureTag m c
       | .tensor u r =>
           match toCircuit fuel' u, toCircuit fuel' r with
           | some c, some d => some (.tensor c d)
-          | _, _ => none
+          | none, _ => none
+          | some _, none => none
       | .sum xs => (toCircuitSum fuel' xs).map fun cs => .mix cs
       | .letcase m scrut bs =>
           match toCircuit fuel' scrut, toCircuitBranches fuel' bs with
           | some c, some cs => some (.measureCase m c cs)
-          | _, _ => none
+          | none, _ => none
+          | some _, none => none
       | .qlet n src body =>
           match toCircuit fuel' src, toCircuit fuel' body with
           | some c, some b => some (.split n c b)
-          | _, _ => none
+          | none, _ => none
+          | some _, none => none
 
-  noncomputable def toCircuitSum (fuel : Nat) : List (ℝ × Term) → Option (List (ℝ × Circ))
-    | [] => some []
-    | p :: ps =>
-        match fuel with
-        | 0 => none
-        | fuel' + 1 =>
-          match toCircuit fuel' p.2, toCircuitSum fuel' ps with
-          | some c, some cs => some ((p.1, c) :: cs)
-          | _, _ => none
+  noncomputable def toCircuitSum : Nat → List (ℝ × Term) → Option (List (ℝ × Circ))
+    | _, [] => some []
+    | 0, _ :: _ => none
+    | fuel' + 1, p :: ps =>
+        match toCircuit fuel' p.2, toCircuitSum fuel' ps with
+        | some c, some cs => some ((p.1, c) :: cs)
+        | none, _ => none
+        | some _, none => none
 
-  noncomputable def toCircuitBranches (fuel : Nat) : List Term → Option (List Circ)
-    | [] => some []
-    | b :: bs =>
-        match fuel with
-        | 0 => none
-        | fuel' + 1 =>
-          match toCircuit fuel' b, toCircuitBranches fuel' bs with
-          | some c, some cs => some (c :: cs)
-          | _, _ => none
+  noncomputable def toCircuitBranches : Nat → List Term → Option (List Circ)
+    | _, [] => some []
+    | 0, _ :: _ => none
+    | fuel' + 1, b :: bs =>
+        match toCircuit fuel' b, toCircuitBranches fuel' bs with
+        | some c, some cs => some (c :: cs)
+        | none, _ => none
+        | some _, none => none
 end
 
 /-- Default fuel for `toCircuitClosed`. Strong normalisation guarantees that
@@ -724,9 +713,9 @@ noncomputable def toCircuitClosed (t : Term) : Option Circ := toCircuit (toCircu
 
 /-- Ground types: density matrices and measurement combinations. -/
 def IsGround : Ty → Prop
-  | .dens _ => True
-  | .meas _ _ => True
   | .lolli _ _ => False
+  | .meas _ _ => True
+  | .dens _ => True
 
 /-! ## Combination lemmas -/
 
@@ -892,9 +881,9 @@ end
 or a measurement combination with nonnegative coefficients on positive
 semidefinite matrices. -/
 def PhysicalVal : Repaired.Val → Prop
-  | ⟨.dens _, ρ⟩ => Matrix.PosSemidef ρ
-  | ⟨.meas _ _, μ⟩ => ∀ ρ, 0 ≤ μ ρ ∧ (μ ρ ≠ 0 → Matrix.PosSemidef ρ)
   | ⟨.lolli _ _, _⟩ => False
+  | ⟨.meas _ _, μ⟩ => ∀ ρ, 0 ≤ μ ρ ∧ (μ ρ ≠ 0 → Matrix.PosSemidef ρ)
+  | ⟨.dens _, ρ⟩ => Matrix.PosSemidef ρ
 
 /-- Closed ground terms of the physical fragment: they translate to a circuit
 and denote a physical value in every environment. -/

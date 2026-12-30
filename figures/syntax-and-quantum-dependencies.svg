@@ -13,9 +13,9 @@
 <path d='M 109.2 26.2 C 109.2 100.8, 0.0 100.8, 0.0 175.3' fill='none' stroke='#1b5e20' stroke-width='1.5' marker-end='url(#arr)'/>
 <path d='M 109.2 26.2 C 109.2 50.4, 0.0 50.4, 0.0 74.5' fill='none' stroke='#1b5e20' stroke-width='1.5' marker-end='url(#arr)'/>
 <rect x='-92.4' y='175.3' width='184.8' height='52.5' rx='5' fill='#f2f8f2' stroke='#1b5e20' stroke-width='1.4'/>
-<text x='0.0' y='190.6' text-anchor='middle' font-family='Times, serif' font-size='12.5' fill='#111'>Definitions Shared by</text>
-<text x='0.0' y='205.6' text-anchor='middle' font-family='Times, serif' font-size='12.5' fill='#111'>the Palomar Challenge</text>
-<text x='0.0' y='220.6' text-anchor='middle' font-family='Times, serif' font-size='12.5' fill='#111'>and the Library</text>
+<text x='0.0' y='190.6' text-anchor='middle' font-family='Times, serif' font-size='12.5' fill='#111'>Shared Statement</text>
+<text x='0.0' y='205.6' text-anchor='middle' font-family='Times, serif' font-size='12.5' fill='#111'>Definitions of the</text>
+<text x='0.0' y='220.6' text-anchor='middle' font-family='Times, serif' font-size='12.5' fill='#111'>Library</text>
 <rect x='-92.4' y='578.5' width='184.8' height='52.5' rx='5' fill='#f2f8f2' stroke='#1b5e20' stroke-width='1.4'/>
 <text x='0.0' y='593.8' text-anchor='middle' font-family='Times, serif' font-size='12.5' fill='#111'>Types of the</text>
 <text x='0.0' y='608.8' text-anchor='middle' font-family='Times, serif' font-size='12.5' fill='#111'>Density-Matrix Lambda</text>

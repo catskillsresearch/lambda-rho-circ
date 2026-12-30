@@ -15,6 +15,13 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      - name: Checkout palomar-preflight
+        uses: actions/checkout@v4
+        with:
+          repository: catskillsresearch/palomar-preflight
+          ref: cd89b1336ad1f189f44dd6facd2634ce8a9a4447
+          path: palomar-preflight
+
       - name: Check module format and sorry placement
         run: python3 .github/check.py sources
 
@@ -41,5 +48,6 @@ jobs:
         run: |
           lake build 2>&1 | tee build.log
           python3 .github/check.py log build.log
-      - name: Build Palomar Challenge and Solution
-        run: lake build Challenge Solution
+
+      - name: Mechanical Palomar preflight
+        run: bash scripts/palomar_preflight.sh --mechanical-only

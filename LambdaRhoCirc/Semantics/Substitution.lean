@@ -20,9 +20,8 @@ namespace LambdaRhoCirc
 namespace Term
 
 /-- Lift a renaming under one binder. Index `0` stays `0`. -/
-def liftRen (ρ : Nat → Nat) : Nat → Nat
-  | 0 => 0
-  | i + 1 => ρ i + 1
+def liftRen (ρ : Nat → Nat) (i : Nat) : Nat :=
+  Nat.casesOn i 0 fun j => ρ j + 1
 
 /-- Lift a renaming under `n` binders. -/
 def liftRenN : Nat → (Nat → Nat) → Nat → Nat
@@ -32,8 +31,8 @@ def liftRenN : Nat → (Nat → Nat) → Nat → Nat
 mutual
   /-- Apply a parallel renaming. -/
   def rename (ρ : Nat → Nat) : Term → Term
-    | var i => var (ρ i)
     | lam A B body => lam A B (rename (liftRen ρ) body)
+    | var i => var (ρ i)
     | app fn arg => app (rename ρ fn) (rename ρ arg)
     | dens n ρm => dens n ρm
     | unitary m U t => unitary m U (rename ρ t)
@@ -47,13 +46,13 @@ mutual
 
   /-- Rename every term in a list. -/
   def renameList (ρ : Nat → Nat) : List Term → List Term
-    | [] => []
     | t :: ts => rename ρ t :: renameList ρ ts
+    | [] => []
 
   /-- Rename every term in a linear combination. -/
   def renameSum (ρ : Nat → Nat) : List (ℝ × Term) → List (ℝ × Term)
-    | [] => []
     | p :: ps => (p.1, rename ρ p.2) :: renameSum ρ ps
+    | [] => []
 end
 
 /-- Lift a term under one binder. -/
@@ -62,9 +61,8 @@ def lift (t : Term) : Term :=
 
 /-- Lift a parallel substitution under one binder. Index `0` becomes the
 new bound variable, and every other image is lifted. -/
-def liftSubst (σ : Nat → Term) : Nat → Term
-  | 0 => var 0
-  | i + 1 => lift (σ i)
+def liftSubst (σ : Nat → Term) (i : Nat) : Term :=
+  Nat.casesOn i (var 0) fun j => lift (σ j)
 
 /-- Lift a parallel substitution under `n` binders. -/
 def liftSubstN : Nat → (Nat → Term) → Nat → Term
@@ -74,8 +72,8 @@ def liftSubstN : Nat → (Nat → Term) → Nat → Term
 mutual
   /-- Apply a parallel substitution. -/
   def subst (σ : Nat → Term) : Term → Term
-    | var i => σ i
     | lam A B body => lam A B (subst (liftSubst σ) body)
+    | var i => σ i
     | app fn arg => app (subst σ fn) (subst σ arg)
     | dens n ρ => dens n ρ
     | unitary m U t => unitary m U (subst σ t)
@@ -89,19 +87,18 @@ mutual
 
   /-- Substitute in every term of a list. -/
   def substList (σ : Nat → Term) : List Term → List Term
-    | [] => []
     | t :: ts => subst σ t :: substList σ ts
+    | [] => []
 
   /-- Substitute in every term of a linear combination. -/
   def substSum (σ : Nat → Term) : List (ℝ × Term) → List (ℝ × Term)
-    | [] => []
     | p :: ps => (p.1, subst σ p.2) :: substSum σ ps
+    | [] => []
 end
 
 /-- Substitute `r` for index `0` and decrease every higher index by one. -/
-def subst0 (r : Term) : Nat → Term
-  | 0 => r
-  | i + 1 => var i
+def subst0 (r : Term) (i : Nat) : Term :=
+  Nat.casesOn i r fun j => var j
 
 /-- Substitute the terms of `rs` for indices `0, …, rs.length - 1`, and
 decrease every higher index by `rs.length`. -/

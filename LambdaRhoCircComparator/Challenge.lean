@@ -1,8 +1,8 @@
 module
-public import Mathlib.Analysis.Matrix.Order
 public import Mathlib.Algebra.Module.Pi
 public import Mathlib.Algebra.Module.RingHom
 public import Mathlib.Analysis.Complex.Order
+public import Mathlib.Analysis.Matrix.Order
 public import Mathlib.Analysis.Matrix.PosDef
 public import Mathlib.Basic.Complex.Basic
 public import Mathlib.Data.Finset.Dedup
@@ -28,7 +28,7 @@ abbrev Qubit (n : Nat) := Fin (2 ^ n)
 abbrev Op (n : Nat) := Matrix (Qubit n) (Qubit n) ℂ
 def IsDensity {n : Nat} (ρ : Op n) : Prop := ρ.IsHermitian ∧ ρ.PosSemidef ∧ ρ.trace = 1
 def IsUnitary {n : Nat} (U : Op n) : Prop := U.conjTranspose * U = 1
-noncomputable def maximallyMixed (n : Nat) : Op n := ((2 ^ n : ℂ)⁻¹) • (1 : Op n)
+noncomputable def maximallyMixed (n : Nat) : Op n := ((((2 : ℕ) : ℂ) ^ n)⁻¹) • (1 : Op n)
 def prodIndexEquiv (n m : Nat) : Qubit n × Qubit m ≃ Qubit (n + m) where
   toFun := fun ⟨i, j⟩ =>
     ⟨i.val * 2 ^ m + j.val, by
@@ -57,15 +57,15 @@ def prodIndexEquiv (n m : Nat) : Qubit n × Qubit m ≃ Qubit (n + m) where
         exact (Nat.div_lt_iff_lt_mul hq).2 hk'⟩,
       ⟨k.val % q, Nat.mod_lt _ (Nat.pow_pos (by decide : 0 < 2))⟩)
   left_inv := by
-    intro ⟨i, j⟩
-    have hq : 0 < 2 ^ m := Nat.pow_pos (by decide : 0 < 2)
-    have hj : j.val < 2 ^ m := j.isLt
+    intro p
+    have hq : 0 < 2 ^ m := Nat.pow_pos Nat.zero_lt_two
+    have hj : p.2.val < 2 ^ m := p.2.isLt
     apply Prod.ext
     · apply Fin.ext
-      change (i.val * 2 ^ m + j.val) / 2 ^ m = i.val
+      change (p.1.val * 2 ^ m + p.2.val) / 2 ^ m = p.1.val
       rw [Nat.mul_comm, Nat.mul_add_div hq, Nat.div_eq_of_lt hj, Nat.add_zero]
     · apply Fin.ext
-      change (i.val * 2 ^ m + j.val) % 2 ^ m = j.val
+      change (p.1.val * 2 ^ m + p.2.val) % 2 ^ m = p.2.val
       rw [Nat.mul_comm, Nat.mul_add_mod, Nat.mod_eq_of_lt hj]
   right_inv := by
     intro k
@@ -99,30 +99,28 @@ noncomputable def pauliMat : Pauli → Op 1
 noncomputable def pauliProj (P : Pauli) (l : Fin 2) : Op 1 := match P, l.val with
   | .I, 0 | .Z, 0 => Matrix.of fun i j => if i.val = 0 ∧ j.val = 0 then 1 else 0
   | .I, _ | .Z, _ => Matrix.of fun i j => if i.val = 1 ∧ j.val = 1 then 1 else 0
-  | .X, 0 => Matrix.of fun _ _ => (1 / 2 : ℂ)
-  | .X, _ => Matrix.of fun i j => if i = j then (1 / 2 : ℂ) else (-1 / 2 : ℂ)
-  | .Y, 0 => Matrix.of fun i j => if i = j then (1 / 2 : ℂ) else if i.val = 0 then -Complex.I / 2 else Complex.I / 2
-  | .Y, _ => Matrix.of fun i j => if i = j then (1 / 2 : ℂ) else if i.val = 0 then Complex.I / 2 else -Complex.I / 2
+  | .X, 0 => Matrix.of fun _ _ => (1 / ((2 : ℕ) : ℂ))
+  | .X, _ => Matrix.of fun i j => if i = j then (1 / ((2 : ℕ) : ℂ)) else (-1 / ((2 : ℕ) : ℂ))
+  | .Y, 0 => Matrix.of fun i j => if i = j then (1 / ((2 : ℕ) : ℂ)) else if i.val = 0 then -Complex.I / ((2 : ℕ) : ℂ) else Complex.I / ((2 : ℕ) : ℂ)
+  | .Y, _ => Matrix.of fun i j => if i = j then (1 / ((2 : ℕ) : ℂ)) else if i.val = 0 then Complex.I / ((2 : ℕ) : ℂ) else -Complex.I / ((2 : ℕ) : ℂ)
 def pauliEig (P : Pauli) (l : Fin 2) : ℝ := match P with
   | .I => 1
   | _ => if l.val = 0 then 1 else -1
-noncomputable def pauliCoeff {n : Nat} (P ρ : Op n) : ℝ := ((P * ρ).trace.re) / (2 ^ n : ℝ)
+noncomputable def pauliCoeff {n : Nat} (P ρ : Op n) : ℝ := ((P * ρ).trace.re) / (((2 : ℕ) : ℝ) ^ n)
 def castSuccOp (n : Nat) (A : Op (1 + n)) : Op (n + 1) := castOp (Nat.add_comm 1 n) A
 noncomputable def kronFun : (n : Nat) → (Fin n → Op 1) → Op n
   | 0, _ => (1 : Op 0) | n + 1, f => castSuccOp n (kronOp (f 0) (kronFun n fun i => f i.succ))
 noncomputable def pauliStringOp (n : Nat) (s : Fin n → Pauli) : Op n := kronFun n fun k => pauliMat (s k)
 noncomputable def projStringOp (n : Nat) (s : Fin n → Pauli) (ls : Fin n → Fin 2) : Op n := kronFun n fun k => pauliProj (s k) (ls k)
 noncomputable def eigProdFun (n : Nat) (s : Fin n → Pauli) (ls : Fin n → Fin 2) : ℝ := ∏ k : Fin n, pauliEig (s k) (ls k)
-noncomputable def combinedFactors (n : Nat) (s : Fin n → Pauli) (ls : Fin n → Fin 2) : List (Op 1) :=
-  List.ofFn fun k => pauliProj (s k) (ls k)
+noncomputable def combinedFactors (n : Nat) (s : Fin n → Pauli) (ls : Fin n → Fin 2) : List (Op 1) := List.ofFn fun k => pauliProj (s k) (ls k)
 def pauliList : List Pauli := [.I, .X, .Y, .Z]
 def bitList : List (Fin 2) := [0, 1]
 def allPauliStrings : (n : Nat) → List (Fin n → Pauli)
   | 0 => [Fin.elim0] | n + 1 => pauliList.flatMap fun P => (allPauliStrings n).map (Fin.cons P)
 def allChoices : (n : Nat) → List (Fin n → Fin 2)
   | 0 => [Fin.elim0] | n + 1 => bitList.flatMap fun l => (allChoices n).map (Fin.cons l)
-noncomputable def combinedDecomposition (n : Nat) (ρ : Op n) : List (ℝ × List (Op 1)) := (allPauliStrings n).flatMap fun s =>
-    (allChoices n).map fun ls =>
+noncomputable def combinedDecomposition (n : Nat) (ρ : Op n) : List (ℝ × List (Op 1)) := (allPauliStrings n).flatMap fun s => (allChoices n).map fun ls =>
       let α := pauliCoeff (pauliStringOp n s) ρ
       (α * eigProdFun n s ls, combinedFactors n s ls)
 noncomputable def proj0 : Op 1 := Matrix.of fun i j => if i.val = 0 ∧ j.val = 0 then 1 else 0
@@ -130,15 +128,15 @@ noncomputable def proj1 : Op 1 := Matrix.of fun i j => if i.val = 1 ∧ j.val = 
 inductive Term where
   | var (i : Nat) : Term | lam (A B : Ty) (body : Term) : Term | app (fn arg : Term) : Term | dens (n : Nat) (ρ : Op n) : Term
   | unitary (m : Nat) (U : Op m) (t : Term) : Term | meas (m : Nat) (t : Term) : Term | tensor (t r : Term) : Term
-  | sum (summands : List (ℝ × Term)) : Term | letcase (m : Nat) (scrut : Term) (branches : List Term) : Term
-  | qlet (n : Nat) (src body : Term) : Term
+  | sum (summands : List (ℝ × Term)) : Term | letcase (m : Nat) (scrut : Term) (branches : List Term) : Term | qlet (n : Nat) (src body : Term) : Term
 namespace Term
-def isDens : Term → Bool
-  | dens _ _ => true | _ => false
+def isDens (t : Term) : Bool := Term.casesOn t (fun _ => false) (fun _ _ _ => false) (fun _ _ => false)
+    (fun _ _ => true) (fun _ _ _ => false) (fun _ _ => false) (fun _ _ => false)
+    (fun _ => false) (fun _ _ _ => false) (fun _ _ _ => false)
 mutual
   def size : Term → Nat
-    | var _ => 1 | lam _ _ body => size body + 1 | app fn arg => size fn + size arg + 1 | dens _ _ => 1 | unitary _ _ t => size t + 1
-    | meas _ t => size t + 1 | tensor t r => size t + size r + 1 | sum xs => sizeSum xs + 1
+    | meas _ t => size t + 1 | var _ => 1 | lam _ _ body => size body + 1 | app fn arg => size fn + size arg + 1 | dens _ _ => 1
+    | unitary _ _ t => size t + 1 | tensor t r => size t + size r + 1 | sum xs => sizeSum xs + 1
     | letcase _ scrut branches => size scrut + sizeList branches + 1 | qlet _ src body => size src + size body + 1
   def sizeList : List Term → Nat
     | [] => 0 | t :: ts => size t + sizeList ts
@@ -148,8 +146,7 @@ end
 end Term
 mutual
   inductive HatValue : Term → Prop where
-    | lam (A B : Ty) (t : Term) : HatValue (.lam A B t) | measDens (m n : Nat) (ρ : Op n) : HatValue (.meas m (.dens n ρ))
-    | sum {xs : List (ℝ × Term)} :
+    | lam (A B : Ty) (t : Term) : HatValue (.lam A B t) | measDens (m n : Nat) (ρ : Op n) : HatValue (.meas m (.dens n ρ)) | sum {xs : List (ℝ × Term)} :
         xs ≠ [] →
         (∀ p ∈ xs, HatValue p.2) →
         (xs.map Prod.snd).Nodup →
@@ -158,41 +155,36 @@ mutual
     | hat {t : Term} : HatValue t → Value t | dens (n : Nat) (ρ : Op n) : Value (.dens n ρ)
 end
 namespace Term
-def liftRen (ρ : Nat → Nat) : Nat → Nat
-  | 0 => 0 | i + 1 => ρ i + 1
+def liftRen (ρ : Nat → Nat) (i : Nat) : Nat := Nat.casesOn i 0 fun j => ρ j + 1
 def liftRenN : Nat → (Nat → Nat) → Nat → Nat
   | 0, ρ => ρ | n + 1, ρ => liftRen (liftRenN n ρ)
 mutual
   def rename (ρ : Nat → Nat) : Term → Term
-    | var i => var (ρ i) | lam A B body => lam A B (rename (liftRen ρ) body) | app fn arg => app (rename ρ fn) (rename ρ arg)
-    | dens n ρm => dens n ρm | unitary m U t => unitary m U (rename ρ t) | meas m t => meas m (rename ρ t)
-    | tensor t r => tensor (rename ρ t) (rename ρ r) | sum xs => sum (renameSum ρ xs)
-    | letcase m scrut branches => letcase m (rename ρ scrut) (renameList (liftRen ρ) branches)
+    | lam A B body => lam A B (rename (liftRen ρ) body) | var i => var (ρ i) | app fn arg => app (rename ρ fn) (rename ρ arg) | dens n ρm => dens n ρm
+    | unitary m U t => unitary m U (rename ρ t) | meas m t => meas m (rename ρ t) | tensor t r => tensor (rename ρ t) (rename ρ r)
+    | sum xs => sum (renameSum ρ xs) | letcase m scrut branches => letcase m (rename ρ scrut) (renameList (liftRen ρ) branches)
     | qlet n src body => qlet n (rename ρ src) (rename (liftRenN n ρ) body)
   def renameList (ρ : Nat → Nat) : List Term → List Term
-    | [] => [] | t :: ts => rename ρ t :: renameList ρ ts
+    | t :: ts => rename ρ t :: renameList ρ ts | [] => []
   def renameSum (ρ : Nat → Nat) : List (ℝ × Term) → List (ℝ × Term)
-    | [] => [] | p :: ps => (p.1, rename ρ p.2) :: renameSum ρ ps
+    | p :: ps => (p.1, rename ρ p.2) :: renameSum ρ ps | [] => []
 end
 def lift (t : Term) : Term := rename Nat.succ t
-def liftSubst (σ : Nat → Term) : Nat → Term
-  | 0 => var 0 | i + 1 => lift (σ i)
+def liftSubst (σ : Nat → Term) (i : Nat) : Term := Nat.casesOn i (var 0) fun j => lift (σ j)
 def liftSubstN : Nat → (Nat → Term) → Nat → Term
   | 0, σ => σ | n + 1, σ => liftSubst (liftSubstN n σ)
 mutual
   def subst (σ : Nat → Term) : Term → Term
-    | var i => σ i | lam A B body => lam A B (subst (liftSubst σ) body) | app fn arg => app (subst σ fn) (subst σ arg)
-    | dens n ρ => dens n ρ | unitary m U t => unitary m U (subst σ t) | meas m t => meas m (subst σ t)
-    | tensor t r => tensor (subst σ t) (subst σ r) | sum xs => sum (substSum σ xs)
-    | letcase m scrut branches => letcase m (subst σ scrut) (substList (liftSubst σ) branches)
+    | lam A B body => lam A B (subst (liftSubst σ) body) | var i => σ i | app fn arg => app (subst σ fn) (subst σ arg) | dens n ρ => dens n ρ
+    | unitary m U t => unitary m U (subst σ t) | meas m t => meas m (subst σ t) | tensor t r => tensor (subst σ t) (subst σ r)
+    | sum xs => sum (substSum σ xs) | letcase m scrut branches => letcase m (subst σ scrut) (substList (liftSubst σ) branches)
     | qlet n src body => qlet n (subst σ src) (subst (liftSubstN n σ) body)
   def substList (σ : Nat → Term) : List Term → List Term
-    | [] => [] | t :: ts => subst σ t :: substList σ ts
+    | t :: ts => subst σ t :: substList σ ts | [] => []
   def substSum (σ : Nat → Term) : List (ℝ × Term) → List (ℝ × Term)
-    | [] => [] | p :: ps => (p.1, subst σ p.2) :: substSum σ ps
+    | p :: ps => (p.1, subst σ p.2) :: substSum σ ps | [] => []
 end
-def subst0 (r : Term) : Nat → Term
-  | 0 => r | i + 1 => var i
+def subst0 (r : Term) (i : Nat) : Term := Nat.casesOn i r fun j => var j
 def substMany (rs : List Term) (i : Nat) : Term := if h : i < rs.length then rs[i] else var (i - rs.length)
 end Term
 inductive Step : Term → Term → Prop where
@@ -237,8 +229,8 @@ inductive Step : Term → Term → Prop where
       Step t t' → Step (.unitary m U t) (.unitary m U t')
   | meas {m : Nat} {t t' : Term} :
       Step t t' → Step (.meas m t) (.meas m t')
-  | tensorL {t t' r : Term} : Step t t' → Step (.tensor t r) (.tensor t' r)
-  | tensorR {t r r' : Term} : Step r r' → Step (.tensor t r) (.tensor t r') | sumAt (pref : List (ℝ × Term)) (p : ℝ) {t t' : Term}
+  | tensorL {t t' r : Term} : Step t t' → Step (.tensor t r) (.tensor t' r) | tensorR {t r r' : Term} : Step r r' → Step (.tensor t r) (.tensor t r')
+  | sumAt (pref : List (ℝ × Term)) (p : ℝ) {t t' : Term}
       (suff : List (ℝ × Term)) :
       Step t t' →
       Step (.sum (pref ++ (p, t) :: suff)) (.sum (pref ++ (p, t') :: suff))
@@ -251,8 +243,7 @@ def Join (t r : Term) : Prop := ∃ u, Steps t u ∧ Steps r u
 abbrev Ctx := Nat → Option Ty
 namespace Ctx
 def empty : Ctx := fun _ => none
-def cons (a : Option Ty) (Γ : Ctx) : Ctx
-  | 0 => a | i + 1 => Γ i
+def cons (a : Option Ty) (Γ : Ctx) : Ctx := fun i => Nat.casesOn i a Γ
 def consN : Nat → Option Ty → Ctx → Ctx
   | 0, _, Γ => Γ | n + 1, a, Γ => cons a (consN n a Γ)
 def single (A : Ty) : Ctx := cons (some A) empty
@@ -309,7 +300,7 @@ inductive Typing : Ctx → Term → Ty → Prop where
       Typing Γ (.qlet n t s) A
 def RenOk (ρ : Nat → Nat) (Γ Δ : Ctx) : Prop := ∀ i A, Γ i = some A → Δ (ρ i) = some A
 @[reducible] def Sem : Ty → Type
-  | .dens n => Op n | .meas _ n => Op n | .lolli A B => Sem A → Sem B
+  | .meas _ n => Op n | .dens n => Op n | .lolli A B => Sem A → Sem B
 noncomputable instance instModuleRealOp (n : Nat) : Module ℝ (Op n) := Module.compHom (Op n) (algebraMap ℝ ℂ)
 noncomputable instance instAddCommGroupSem : (A : Ty) → AddCommGroup (Sem A)
   | .dens n => inferInstanceAs (AddCommGroup (Op n)) | .meas _ n => inferInstanceAs (AddCommGroup (Op n))
@@ -323,7 +314,7 @@ noncomputable instance instModuleRealSem : (A : Ty) → Module ℝ (Sem A)
       let _ := instModuleRealSem B
       inferInstance
 noncomputable def semZero : (A : Ty) → Sem A
-  | .dens _ => 0 | .meas _ _ => 0 | .lolli _ B => fun _ => semZero B
+  | .meas _ _ => 0 | .dens _ => 0 | .lolli _ B => fun _ => semZero B
 noncomputable def semAdd : (A : Ty) → Sem A → Sem A → Sem A
   | .dens _, ρ, σ => ρ + σ | .meas _ _, ρ, σ => ρ + σ | .lolli _ B, f, g => fun x => semAdd B (f x) (g x)
 noncomputable def semSmul : (A : Ty) → ℝ → Sem A → Sem A
@@ -344,8 +335,7 @@ noncomputable def Val.apply (f a : Val) : Val := match f with
   | ⟨.dens _, _⟩ => defaultVal | ⟨.meas _ _, _⟩ => defaultVal
 def Env := Nat → Val
 noncomputable def Env.empty : Env := fun _ => defaultVal
-def Env.cons (v : Val) (θ : Env) : Env
-  | 0 => v | i + 1 => θ i
+def Env.cons (v : Val) (θ : Env) : Env := fun i => Nat.casesOn i v θ
 def Env.consList (vs : List Val) (θ : Env) : Env := fun i => if h : i < vs.length then vs[i] else θ (i - vs.length)
 noncomputable def padProj (m n : Nat) (i : Fin (2 ^ m)) : Op n := if h : m ≤ n then padRight h (basisProj m i) else 0
 noncomputable def measureOp {m n : Nat} (h : m ≤ n) (ρ : Op n) : Op n := ∑ i : Qubit m,
@@ -354,11 +344,10 @@ noncomputable def measureOp {m n : Nat} (h : m ≤ n) (ρ : Op n) : Op n := ∑ 
 noncomputable def qletSem (A : Ty) (n : Nat) (ρ : Op n) (vals : List (Op 1) → Sem A) : Sem A :=
   semSum A ((combinedDecomposition n ρ).map fun p => (p.1, vals p.2))
 mutual
-  noncomputable def branchTy (θ : Env) (n : Nat) : List Term → Ty
-    | [] => .dens 0 | b :: _ => (denote (θ.cons ⟨.dens n, (0 : Op n)⟩) b).ty
+  noncomputable def branchTy (θ : Env) (n : Nat) (bs : List Term) : Ty := List.casesOn bs (.dens 0) fun b _ => (denote (θ.cons ⟨.dens n, (0 : Op n)⟩) b).ty
   noncomputable def denote (θ : Env) : Term → Val
-    | .var i => θ i | .lam A B body => ⟨.lolli A B, fun x => (denote (θ.cons ⟨A, x⟩) body).proj B⟩
-    | .app fn arg => (denote θ fn).apply (denote θ arg) | .dens n ρ => ⟨.dens n, ρ⟩
+    | .app fn arg => (denote θ fn).apply (denote θ arg) | .var i => θ i | .lam A B body => ⟨.lolli A B, fun x => (denote (θ.cons ⟨A, x⟩) body).proj B⟩
+    | .dens n ρ => ⟨.dens n, ρ⟩
     | .unitary m U t => match (denote θ t).asDens with
         | some ⟨n, ρ⟩ => if h : m ≤ n then ⟨.dens n, evolve (padRight h U) ρ⟩ else defaultVal
         | none => defaultVal
@@ -366,7 +355,7 @@ mutual
         | some ⟨n, ρ⟩ => if h : m ≤ n then ⟨.meas m n, measureOp h ρ⟩ else defaultVal
         | none => defaultVal
     | .tensor t r => match (denote θ t).asDens, (denote θ r).asDens with
-        | some ⟨n, ρ⟩, some ⟨k, σ⟩ => ⟨.dens (n + k), kronOp ρ σ⟩ | _, _ => defaultVal
+        | some ⟨n, ρ⟩, some ⟨k, σ⟩ => ⟨.dens (n + k), kronOp ρ σ⟩ | none, _ => defaultVal | some _, none => defaultVal
     | .sum xs => denoteSum θ xs
     | .letcase m scrut branches => match denote θ scrut with
         | ⟨.meas m' n, ρ⟩ => if m' = m then
@@ -384,39 +373,38 @@ mutual
         | none => defaultVal
   noncomputable def denoteSum (θ : Env) : List (ℝ × Term) → Val
     | [] => defaultVal
-    | p :: ps =>
-        let A := (denote θ p.2).ty
-        if sameTy θ A ps then ⟨A, semSum A ((p.1, (denote θ p.2).proj A) :: summandSem θ A ps)⟩
+    | (c, t) :: ps =>
+        let A := (denote θ t).ty
+        if sameTy θ A ps then ⟨A, semSum A ((c, (denote θ t).proj A) :: summandSem θ A ps)⟩
         else defaultVal
   noncomputable def sameTy (θ : Env) (A : Ty) : List (ℝ × Term) → Bool
-    | [] => true | p :: ps => (denote θ p.2).ty = A && sameTy θ A ps
+    | [] => true | (_, t) :: ps => (denote θ t).ty = A && sameTy θ A ps
   noncomputable def summandSem (θ : Env) (A : Ty) : List (ℝ × Term) → List (ℝ × Sem A)
-    | [] => [] | p :: ps => (p.1, (denote θ p.2).proj A) :: summandSem θ A ps
+    | [] => [] | (c, t) :: ps => (c, (denote θ t).proj A) :: summandSem θ A ps
   noncomputable def letcaseBranchVals (θ : Env) (m n : Nat) (A : Ty) (ρ : Op n) : Nat → List Term → List (ℝ × Sem A)
     | _, [] => []
     | i, b :: bs =>
-        let π := padProj m n ⟨i % (2 ^ m), Nat.mod_lt _ (Nat.pow_pos (by decide))⟩
+        let π := padProj m n ⟨i % (2 ^ m), Nat.mod_lt _ (Nat.pow_pos Nat.zero_lt_two)⟩
         let ρi := postMeas π ρ
         (bornProb π ρ, (denote (θ.cons ⟨.dens n, ρi⟩) b).proj A) :: letcaseBranchVals θ m n A ρ (i + 1) bs
 end
-noncomputable def branchDenote (θ : Env) (n : Nat) (A : Ty) (branch : Term) : Op n → Sem A :=
-  fun ρ => (denote (θ.cons ⟨.dens n, ρ⟩) branch).proj A
+noncomputable def branchDenote (θ : Env) (n : Nat) (A : Ty) (branch : Term) : Op n → Sem A := fun ρ => (denote (θ.cons ⟨.dens n, ρ⟩) branch).proj A
 noncomputable def denoteTy (A : Ty) (θ : Env) (t : Term) : Sem A := (denote θ t).proj A
 end LambdaRhoCirc
 namespace LambdaRhoCirc.Repaired
 @[reducible] def Sem : Ty → Type
-  | .dens n => Op n | .meas _ n => Op n →₀ ℝ | .lolli A B => Sem A → Sem B
+  | .lolli A B => Sem A → Sem B | .dens n => Op n | .meas _ n => Op n →₀ ℝ
 noncomputable instance instAddCommGroupSem : (A : Ty) → AddCommGroup (Sem A)
-  | .dens n => inferInstanceAs (AddCommGroup (Op n)) | .meas _ n => inferInstanceAs (AddCommGroup (Op n →₀ ℝ))
   | .lolli _ B =>
       let _ := instAddCommGroupSem B
       inferInstance
+  | .dens n => inferInstanceAs (AddCommGroup (Op n)) | .meas _ n => inferInstanceAs (AddCommGroup (Op n →₀ ℝ))
 noncomputable instance instModuleRealSem : (A : Ty) → Module ℝ (Sem A)
-  | .dens n => LambdaRhoCirc.instModuleRealOp n | .meas _ n => inferInstanceAs (Module ℝ (Op n →₀ ℝ))
   | .lolli _ B =>
       let _ := instAddCommGroupSem B
       let _ := instModuleRealSem B
       inferInstance
+  | .dens n => LambdaRhoCirc.instModuleRealOp n | .meas _ n => inferInstanceAs (Module ℝ (Op n →₀ ℝ))
 noncomputable def semZero (A : Ty) : Sem A := 0
 noncomputable def semAdd (A : Ty) (x y : Sem A) : Sem A := x + y
 noncomputable def semSmul (A : Ty) (c : ℝ) (x : Sem A) : Sem A := c • x
@@ -434,59 +422,57 @@ noncomputable def Val.apply (f a : Val) : Val := match f with
   | ⟨.dens _, _⟩ => defaultVal | ⟨.meas _ _, _⟩ => defaultVal
 def Env := Nat → Val
 noncomputable def Env.empty : Env := fun _ => defaultVal
-def Env.cons (v : Val) (θ : Env) : Env
-  | 0 => v | i + 1 => θ i
+def Env.cons (v : Val) (θ : Env) : Env := fun i => Nat.casesOn i v θ
 def Env.consList (vs : List Val) (θ : Env) : Env := fun i => if h : i < vs.length then vs[i] else θ (i - vs.length)
 noncomputable def qletSem (A : Ty) (n : Nat) (ρ : Op n) (vals : List (Op 1) → Sem A) : Sem A :=
   semSum A ((combinedDecomposition n ρ).map fun p => (p.1, vals p.2))
 mutual
   noncomputable def letcaseBranchVals (θ : Env) (m n : Nat) (A : Ty) (ρ : Op n) : Nat → List Term → List (ℝ × Sem A)
-    | _, [] => []
     | i, b :: bs =>
-        let π := padProj m n ⟨i % (2 ^ m), Nat.mod_lt _ (Nat.pow_pos (by decide))⟩
+        let π := padProj m n ⟨i % (2 ^ m), Nat.mod_lt _ (Nat.pow_pos Nat.zero_lt_two)⟩
         let ρi := postMeas π ρ
         (bornProb π ρ, (denote (θ.cons ⟨.dens n, ρi⟩) b).proj A) :: letcaseBranchVals θ m n A ρ (i + 1) bs
-  noncomputable def branchTy (θ : Env) (n : Nat) : List Term → Ty
-    | [] => .dens 0 | b :: _ => (denote (θ.cons ⟨.dens n, (0 : Op n)⟩) b).ty
+    | _, [] => []
+  noncomputable def branchTy (θ : Env) (n : Nat) (bs : List Term) : Ty := List.casesOn bs (.dens 0) fun b _ => (denote (θ.cons ⟨.dens n, (0 : Op n)⟩) b).ty
   noncomputable def denote (θ : Env) : Term → Val
-    | .var i => θ i | .lam A B body => ⟨.lolli A B, fun x => (denote (θ.cons ⟨A, x⟩) body).proj B⟩
-    | .app fn arg => (denote θ fn).apply (denote θ arg) | .dens n ρ => ⟨.dens n, ρ⟩
+    | .dens n ρ => ⟨.dens n, ρ⟩ | .var i => θ i | .lam A B body => ⟨.lolli A B, fun x => (denote (θ.cons ⟨A, x⟩) body).proj B⟩
+    | .app fn arg => (denote θ fn).apply (denote θ arg)
     | .unitary m U t => match (denote θ t).asDens with
+        | none => defaultVal
         | some ⟨n, ρ⟩ => if h : m ≤ n then ⟨.dens n, evolve (padRight h U) ρ⟩ else defaultVal
-        | none => defaultVal
     | .meas m t => match (denote θ t).asDens with
-        | some ⟨n, ρ⟩ => if m ≤ n then ⟨.meas m n, Finsupp.single ρ (1 : ℝ)⟩ else defaultVal
         | none => defaultVal
+        | some ⟨n, ρ⟩ => if m ≤ n then ⟨.meas m n, Finsupp.single ρ (1 : ℝ)⟩ else defaultVal
     | .tensor t r => match (denote θ t).asDens, (denote θ r).asDens with
-        | some ⟨n, ρ⟩, some ⟨k, σ⟩ => ⟨.dens (n + k), kronOp ρ σ⟩ | _, _ => defaultVal
+        | none, _ => defaultVal | some _, none => defaultVal | some ⟨n, ρ⟩, some ⟨k, σ⟩ => ⟨.dens (n + k), kronOp ρ σ⟩
     | .sum xs => denoteSum θ xs
     | .letcase m scrut branches => match denote θ scrut with
+        | ⟨.dens _, _⟩ => defaultVal
         | ⟨.meas m' n, μ⟩ => if m' = m then
               let A := branchTy θ n branches
               ⟨A, μ.sum fun ρ w => w • semSum A (letcaseBranchVals θ m n A ρ 0 branches)⟩
             else defaultVal
-        | ⟨.dens _, _⟩ => defaultVal | ⟨.lolli _ _, _⟩ => defaultVal
+        | ⟨.lolli _ _, _⟩ => defaultVal
     | .qlet n src body => match (denote θ src).asDens with
+        | none => defaultVal
         | some ⟨n', ρ⟩ => if h : n' = n then
               let ρn := castOp h ρ
               let zeros := List.replicate n (⟨.dens 1, (0 : Op 1)⟩ : Val)
               let A := (denote (θ.consList zeros) body).ty
               ⟨A, qletSem A n ρn fun fs => (denote (θ.consList (fs.map fun σ => ⟨.dens 1, σ⟩)) body).proj A⟩
             else defaultVal
-        | none => defaultVal
   noncomputable def denoteSum (θ : Env) : List (ℝ × Term) → Val
-    | [] => defaultVal
-    | p :: ps =>
-        let A := (denote θ p.2).ty
-        if sameTy θ A ps then ⟨A, semSum A ((p.1, (denote θ p.2).proj A) :: summandSem θ A ps)⟩
+    | (c, t) :: ps =>
+        let A := (denote θ t).ty
+        if sameTy θ A ps then ⟨A, semSum A ((c, (denote θ t).proj A) :: summandSem θ A ps)⟩
         else defaultVal
+    | [] => defaultVal
   noncomputable def sameTy (θ : Env) (A : Ty) : List (ℝ × Term) → Bool
-    | [] => true | p :: ps => (denote θ p.2).ty = A && sameTy θ A ps
+    | (_, t) :: ps => (denote θ t).ty = A && sameTy θ A ps | [] => true
   noncomputable def summandSem (θ : Env) (A : Ty) : List (ℝ × Term) → List (ℝ × Sem A)
-    | [] => [] | p :: ps => (p.1, (denote θ p.2).proj A) :: summandSem θ A ps
+    | (c, t) :: ps => (c, (denote θ t).proj A) :: summandSem θ A ps | [] => []
 end
-noncomputable def clause (θ : Env) (m n : Nat) (A : Ty) (ρ : Op n) (branches : List Term) : Sem A :=
-  semSum A (letcaseBranchVals θ m n A ρ 0 branches)
+noncomputable def clause (θ : Env) (m n : Nat) (A : Ty) (ρ : Op n) (branches : List Term) : Sem A := semSum A (letcaseBranchVals θ m n A ρ 0 branches)
 noncomputable def letcaseSem (θ : Env) (m n : Nat) (A : Ty) (μ : Op n →₀ ℝ) (branches : List Term) : Sem A :=
   μ.sum fun ρ w => w • clause θ m n A ρ branches
 end LambdaRhoCirc.Repaired
@@ -499,14 +485,12 @@ def succIndexEquiv (n : Nat) : Qubit (n + 1) ≃ Fin 2 × Qubit n where
     simp [Fin.cast_cast]
   right_inv p := by
     simp [Fin.cast_cast]
-noncomputable def combinedMatrix (n : Nat) (factors : List (Op 1)) : Op n := if h : factors.length = n then
-    kronFun n fun i => factors[i.1]'(by simp [h])
+noncomputable def combinedMatrix (n : Nat) (factors : List (Op 1)) : Op n := if h : factors.length = n then kronFun n fun i => factors[i.1]'(by simp [h])
   else 0
-noncomputable def reconstructed (n : Nat) (ρ : Op n) : Op n :=
-  ((combinedDecomposition n ρ).map fun p => (p.1 : ℂ) • combinedMatrix n p.2).sum
+noncomputable def reconstructed (n : Nat) (ρ : Op n) : Op n := ((combinedDecomposition n ρ).map fun p => (p.1 : ℂ) • combinedMatrix n p.2).sum
 noncomputable def partialTrace1 {n : Nat} (ρ : Op (n + 1)) : Op n := Matrix.of fun i j => ∑ a : Fin 2,
       ρ ((succIndexEquiv n).symm (a, i)) ((succIndexEquiv n).symm (a, j))
-noncomputable def bell00 : Op 2 := Matrix.of fun i j => if (i.val = 0 ∨ i.val = 3) ∧ (j.val = 0 ∨ j.val = 3) then (1 / 2 : ℂ) else 0
+noncomputable def bell00 : Op 2 := Matrix.of fun i j => if (i.val = 0 ∨ i.val = 3) ∧ (j.val = 0 ∨ j.val = 3) then (1 / ((2 : ℕ) : ℂ)) else 0
 inductive Free : Nat → Term → Prop where
   | var (i : Nat) : Free i (.var i) | lam {A B : Ty} {body : Term} {i : Nat} :
       Free (i + 1) body → Free i (.lam A B body)
@@ -531,26 +515,24 @@ inductive Ctx' where
   | unitary (m : Nat) (U : Op m) (t : Ctx') : Ctx' | meas (m : Nat) (t : Ctx') : Ctx' | tensorL (t : Ctx') (r : Term) : Ctx'
   | tensorR (t : Term) (r : Ctx') : Ctx' | sumAt (pref : List (ℝ × Term)) (p : ℝ) (t : Ctx') (suff : List (ℝ × Term)) : Ctx'
   | letcaseScrut (m : Nat) (scrut : Ctx') (branches : List Term) : Ctx'
-  | letcaseBranch (m : Nat) (scrut : Term) (pref : List Term) (b : Ctx') (suff : List Term) : Ctx'
-  | qletSrc (n : Nat) (src : Ctx') (body : Term) : Ctx' | qletBody (n : Nat) (src : Term) (body : Ctx') : Ctx'
+  | letcaseBranch (m : Nat) (scrut : Term) (pref : List Term) (b : Ctx') (suff : List Term) : Ctx' | qletSrc (n : Nat) (src : Ctx') (body : Term) : Ctx'
+  | qletBody (n : Nat) (src : Term) (body : Ctx') : Ctx'
 def Ctx'.plug : Ctx' → Term → Term
-  | .hole, t => t | .lam A B body, t => .lam A B (body.plug t) | .appL fn arg, t => .app (fn.plug t) arg
-  | .appR fn arg, t => .app fn (arg.plug t) | .unitary m U s, t => .unitary m U (s.plug t) | .meas m s, t => .meas m (s.plug t)
-  | .tensorL s r, t => .tensor (s.plug t) r | .tensorR s r, t => .tensor s (r.plug t)
-  | .sumAt pref p s suff, t => .sum (pref ++ (p, s.plug t) :: suff) | .letcaseScrut m s bs, t => .letcase m (s.plug t) bs
-  | .letcaseBranch m s pref b suff, t => .letcase m s (pref ++ b.plug t :: suff) | .qletSrc n s body, t => .qlet n (s.plug t) body
-  | .qletBody n s body, t => .qlet n s (body.plug t)
+  | .hole, t => t | .lam A B body, t => .lam A B (body.plug t) | .appL fn arg, t => .app (fn.plug t) arg | .appR fn arg, t => .app fn (arg.plug t)
+  | .unitary m U s, t => .unitary m U (s.plug t) | .meas m s, t => .meas m (s.plug t) | .tensorL s r, t => .tensor (s.plug t) r
+  | .tensorR s r, t => .tensor s (r.plug t) | .sumAt pref p s suff, t => .sum (pref ++ (p, s.plug t) :: suff)
+  | .letcaseScrut m s bs, t => .letcase m (s.plug t) bs | .letcaseBranch m s pref b suff, t => .letcase m s (pref ++ b.plug t :: suff)
+  | .qletSrc n s body, t => .qlet n (s.plug t) body | .qletBody n s body, t => .qlet n s (body.plug t)
 def Ctx'.fillVar : Ctx' → Nat → Term
   | .hole, k => .var k | .lam A B body, k => .lam A B (body.fillVar (k + 1)) | .appL fn arg, k => .app (fn.fillVar k) arg
   | .appR fn arg, k => .app fn (arg.fillVar k) | .unitary m U s, k => .unitary m U (s.fillVar k) | .meas m s, k => .meas m (s.fillVar k)
   | .tensorL s r, k => .tensor (s.fillVar k) r | .tensorR s r, k => .tensor s (r.fillVar k)
   | .sumAt pref p s suff, k => .sum (pref ++ (p, s.fillVar k) :: suff) | .letcaseScrut m s bs, k => .letcase m (s.fillVar k) bs
-  | .letcaseBranch m s pref b suff, k => .letcase m s (pref ++ b.fillVar (k + 1) :: suff)
-  | .qletSrc n s body, k => .qlet n (s.fillVar k) body | .qletBody n s body, k => .qlet n s (body.fillVar (k + n))
-def ObsEq (A : Ty) (t r : Term) : Prop := ∀ (C : Ctx') (n : Nat), Typing (Ctx.single A) (C.fillVar 0) (.dens n) →
-    ∃ (k : Nat) (ρ : Op k), IsDensity ρ ∧ Steps (C.plug t) (.dens k ρ) ∧ Steps (C.plug r) (.dens k ρ)
-def AdequacyStatement : Prop := ∀ (A : Ty) (t r : Term) (θ : Env), Typing Ctx.empty t A → Typing Ctx.empty r A →
-    denote θ t = denote θ r → ObsEq A t r
+  | .letcaseBranch m s pref b suff, k => .letcase m s (pref ++ b.fillVar (k + 1) :: suff) | .qletSrc n s body, k => .qlet n (s.fillVar k) body
+  | .qletBody n s body, k => .qlet n s (body.fillVar (k + n))
+def ObsEq (A : Ty) (t r : Term) : Prop := ∀ (C : Ctx') (n : Nat), Typing (Ctx.single A) (C.fillVar 0) (.dens n) → ∃ (k : Nat) (ρ : Op k), IsDensity ρ ∧
+      Steps (C.plug t) (.dens k ρ) ∧ Steps (C.plug r) (.dens k ρ)
+def AdequacyStatement : Prop := ∀ (A : Ty) (t r : Term) (θ : Env), Typing Ctx.empty t A → Typing Ctx.empty r A → denote θ t = denote θ r → ObsEq A t r
 end LambdaRhoCirc
 namespace LambdaRhoCirc.Repaired
 def Models (θ : Env) (Γ : Ctx) : Prop := ∀ i A, Γ i = some A → (θ i).ty = A
@@ -596,30 +578,27 @@ inductive WTyping : Bool → Ctx → Term → Ty → Prop where
       WTyping b Γ (.qlet n t s) A
 def HoleFresh : Ctx' → Nat → Prop
   | .hole, _ => True | .lam _ _ body, k => HoleFresh body (k + 1) | .appL fn _, k => HoleFresh fn k | .appR _ arg, k => HoleFresh arg k
-  | .unitary _ _ s, k => HoleFresh s k | .meas _ s, k => HoleFresh s k | .tensorL s _, k => HoleFresh s k
-  | .tensorR _ r, k => HoleFresh r k | .sumAt pref _ s suff, k => (∀ q ∈ pref, ¬ Free k q.2) ∧ HoleFresh s k ∧ (∀ q ∈ suff, ¬ Free k q.2)
-  | .letcaseScrut _ s _, k => HoleFresh s k | .letcaseBranch _ _ _ b _, k => HoleFresh b (k + 1) | .qletSrc _ s _, k => HoleFresh s k
-  | .qletBody n _ body, k => HoleFresh body (k + n)
+  | .unitary _ _ s, k => HoleFresh s k | .meas _ s, k => HoleFresh s k | .tensorL s _, k => HoleFresh s k | .tensorR _ r, k => HoleFresh r k
+  | .sumAt pref _ s suff, k => (∀ q ∈ pref, ¬ Free k q.2) ∧ HoleFresh s k ∧ (∀ q ∈ suff, ¬ Free k q.2) | .letcaseScrut _ s _, k => HoleFresh s k
+  | .letcaseBranch _ _ _ b _, k => HoleFresh b (k + 1) | .qletSrc _ s _, k => HoleFresh s k | .qletBody n _ body, k => HoleFresh body (k + n)
 def ObsEqHerm (A : Ty) (t r : Term) : Prop := ∀ (C : Ctx') (n : Nat), HoleFresh C 0 → Typing (Ctx.single A) (C.fillVar 0) (.dens n) →
     ∃ ρ : Op n, IsUnitHerm ρ ∧ Steps (C.plug t) (.dens n ρ) ∧ Steps (C.plug r) (.dens n ρ)
 end LambdaRhoCirc.Repaired
 namespace LambdaRhoCirc
-noncomputable def subjectReductionCounterMatrix : Op 1 := weightedSum [(2, proj0), (-1, proj1)]
-noncomputable def subjectReductionCounterTerm : Term := .sum [(2, .dens 1 proj0), (-1, .dens 1 proj1)]
+noncomputable def subjectReductionCounterMatrix : Op 1 := weightedSum [(((2 : ℕ) : ℝ), proj0), (-1, proj1)]
+noncomputable def subjectReductionCounterTerm : Term := .sum [(((2 : ℕ) : ℝ), .dens 1 proj0), (-1, .dens 1 proj1)]
 end LambdaRhoCirc
 namespace LambdaRhoCirc.Examples
 def ket0 : Op 1 := Matrix.of fun i j => if i.val = 0 ∧ j.val = 0 then 1 else 0
 def ket1 : Op 1 := Matrix.of fun i j => if i.val = 1 ∧ j.val = 1 then 1 else 0
-noncomputable def invSqrt2 : ℂ := ((Real.sqrt 2)⁻¹ : ℝ)
+noncomputable def invSqrt2 : ℂ := ((Real.sqrt ((2 : ℕ) : ℝ))⁻¹ : ℝ)
 noncomputable def hadamard : Op 1 := Matrix.of fun i j => if i.val = 1 ∧ j.val = 1 then -invSqrt2 else invSqrt2
 noncomputable def pauliX : Op 1 := pauliMat .X
 noncomputable def pauliZ : Op 1 := pauliMat .Z
 def permOp {n : Nat} (f : Qubit n → Qubit n) : Op n := Matrix.of fun i j => if i = f j then 1 else 0
 def bit (n : Nat) (k : Nat) (i : Qubit n) : Nat := i.val / 2 ^ (n - 1 - k) % 2
 def ofBits (bs : List Nat) : Nat := bs.foldl (fun acc b => 2 * acc + b) 0
-def cnotIdx (j : Qubit 2) : Qubit 2 := ⟨if j.val < 2 then j.val else 5 - j.val, by
-    have := j.isLt
-    split_ifs <;> omega⟩
+def cnotIdx (j : Qubit 2) : Qubit 2 := ⟨if j.val < 2 then j.val else 5 - j.val, by revert j; decide⟩
 def cnot : Op 2 := permOp cnotIdx
 def enc3Idx (j : Qubit 3) : Qubit 3 :=
   let x := bit 3 0 j
@@ -656,8 +635,7 @@ noncomputable def encode : Term := .lam (.dens 1) (.dens 3) (.unitary 3 enc3 (.t
 noncomputable def corrBranch (x3 x4 x5 : Bool) : Term :=
   let corr (b : Bool) (i : Nat) : Term := if b then .unitary 1 pauliX (.var i) else .var i
   .qlet 5 (.var 0) (.tensor (.tensor (corr x3 2) (corr x4 3)) (corr x5 4))
-noncomputable def correct : Term := .lam (.dens 3) (.dens 3) (.letcase 2
-      (.meas 2 (.unitary 5 synd5 (.tensor (.tensor beta beta) (.var 0))))
+noncomputable def correct : Term := .lam (.dens 3) (.dens 3) (.letcase 2 (.meas 2 (.unitary 5 synd5 (.tensor (.tensor beta beta) (.var 0))))
       [corrBranch false false false, corrBranch false false true, corrBranch true false false, corrBranch false true false])
 noncomputable def decode : Term := .lam (.dens 3) (.dens 1) (.qlet 3 (.unitary 3 dec3 (.var 0)) (.var 0))
 noncomputable def bitflip : Term := .lam (.dens 1) (.dens 1) (.app decode (.app correct (.app encode (.var 0))))
@@ -665,17 +643,16 @@ end LambdaRhoCirc.Examples
 namespace LambdaRhoCirc.Circuit
 inductive Circ where
   | var (i : Nat) : Circ | prep (n : Nat) (ρ : Op n) : Circ | gate (m : Nat) (U : Op m) (c : Circ) : Circ | tensor (c d : Circ) : Circ
-  | mix (xs : List (ℝ × Circ)) : Circ | measureCase (m : Nat) (c : Circ) (branches : List Circ) : Circ
-  | measureTag (m : Nat) (c : Circ) : Circ | split (n : Nat) (c body : Circ) : Circ
+  | mix (xs : List (ℝ × Circ)) : Circ | measureCase (m : Nat) (c : Circ) (branches : List Circ) : Circ | measureTag (m : Nat) (c : Circ) : Circ
+  | split (n : Nat) (c body : Circ) : Circ
 def Circ.liftRen (ρ : Nat → Nat) : Nat → Nat
   | 0 => 0 | i + 1 => ρ i + 1
 def Circ.liftRenN : Nat → (Nat → Nat) → Nat → Nat
   | 0, ρ => ρ | n + 1, ρ => Circ.liftRen (Circ.liftRenN n ρ)
 mutual
   def Circ.rename (ρ : Nat → Nat) : Circ → Circ
-    | .var i => .var (ρ i) | .prep n σ => .prep n σ | .measureTag m c => .measureTag m (Circ.rename ρ c)
-    | .gate m U c => .gate m U (Circ.rename ρ c) | .tensor c d => .tensor (Circ.rename ρ c) (Circ.rename ρ d)
-    | .mix xs => .mix (Circ.renameSum ρ xs)
+    | .var i => .var (ρ i) | .prep n σ => .prep n σ | .measureTag m c => .measureTag m (Circ.rename ρ c) | .gate m U c => .gate m U (Circ.rename ρ c)
+    | .tensor c d => .tensor (Circ.rename ρ c) (Circ.rename ρ d) | .mix xs => .mix (Circ.renameSum ρ xs)
     | .measureCase m c bs => .measureCase m (Circ.rename ρ c) (Circ.renameList (Circ.liftRen ρ) bs)
     | .split n c b => .split n (Circ.rename ρ c) (Circ.rename (Circ.liftRenN n ρ) b)
   def Circ.renameList (ρ : Nat → Nat) : List Circ → List Circ
@@ -691,9 +668,9 @@ def Circ.liftSubstN : Nat → (Nat → Circ) → Nat → Circ
   | 0, σ => σ | n + 1, σ => Circ.liftSubst (Circ.liftSubstN n σ)
 mutual
   def Circ.subst (σ : Nat → Circ) : Circ → Circ
-    | .var i => σ i | .prep n ρ => .prep n ρ | .measureTag m c => .measureTag m (Circ.subst σ c)
-    | .gate m U c => .gate m U (Circ.subst σ c) | .tensor c d => .tensor (Circ.subst σ c) (Circ.subst σ d)
-    | .mix xs => .mix (Circ.substSum σ xs) | .measureCase m c bs => .measureCase m (Circ.subst σ c) (Circ.substList (Circ.liftSubst σ) bs)
+    | .var i => σ i | .prep n ρ => .prep n ρ | .measureTag m c => .measureTag m (Circ.subst σ c) | .gate m U c => .gate m U (Circ.subst σ c)
+    | .tensor c d => .tensor (Circ.subst σ c) (Circ.subst σ d) | .mix xs => .mix (Circ.substSum σ xs)
+    | .measureCase m c bs => .measureCase m (Circ.subst σ c) (Circ.substList (Circ.liftSubst σ) bs)
     | .split n c b => .split n (Circ.subst σ c) (Circ.subst (Circ.liftSubstN n σ) b)
   def Circ.substList (σ : Nat → Circ) : List Circ → List Circ
     | [] => [] | c :: cs => Circ.subst σ c :: Circ.substList σ cs
@@ -718,43 +695,39 @@ mutual
   noncomputable def branchFold (θ : Repaired.Env) (m n : Nat) (ρ : Op n) : List Circ → Nat → Option Repaired.Val
     | [], _ => none
     | b :: bs, i =>
-        let π := padProj m n ⟨i % (2 ^ m), Nat.mod_lt _ (Nat.pow_pos (by decide))⟩
+        let π := padProj m n ⟨i % (2 ^ m), Nat.mod_lt _ (Nat.pow_pos Nat.zero_lt_two)⟩
         let p := bornProb π ρ
         let v := Circ.run (θ.cons ⟨.dens n, postMeas π ρ⟩) b
         match branchFold θ m n ρ bs (i + 1) with
         | none => some (scaleVal p v) | some w => some (addVal (scaleVal p v) w)
   noncomputable def Circ.run (θ : Repaired.Env) : Circ → Repaired.Val
     | .var i => θ i | .prep n ρ => ⟨.dens n, ρ⟩
-    | .measureTag m c => match (Circ.run θ c).asDens with
-        | some ⟨n, ρ⟩ => if m ≤ n then ⟨.meas m n, Finsupp.single ρ (1 : ℝ)⟩ else Repaired.defaultVal
-        | none => Repaired.defaultVal
-    | .gate m U c => match (Circ.run θ c).asDens with
-        | some ⟨n, ρ⟩ => if h : m ≤ n then ⟨.dens n, evolve (padRight h U) ρ⟩ else Repaired.defaultVal
-        | none => Repaired.defaultVal
-    | .tensor c d => match (Circ.run θ c).asDens, (Circ.run θ d).asDens with
-        | some ⟨n, ρ⟩, some ⟨k, σ⟩ => ⟨.dens (n + k), kronOp ρ σ⟩ | _, _ => Repaired.defaultVal
+    | .measureTag m c => Option.casesOn (Circ.run θ c).asDens Repaired.defaultVal fun s =>
+          if m ≤ s.1 then ⟨.meas m s.1, Finsupp.single s.2 (1 : ℝ)⟩ else Repaired.defaultVal
+    | .gate m U c => Option.casesOn (Circ.run θ c).asDens Repaired.defaultVal fun s =>
+          if h : m ≤ s.1 then ⟨.dens s.1, evolve (padRight h U) s.2⟩ else Repaired.defaultVal
+    | .tensor c d => Option.casesOn (Circ.run θ c).asDens Repaired.defaultVal fun s₁ => Option.casesOn (Circ.run θ d).asDens Repaired.defaultVal fun s₂ =>
+            ⟨.dens (s₁.1 + s₂.1), kronOp s₁.2 s₂.2⟩
     | .mix xs => Circ.runMix θ xs
     | .measureCase m c bs => match Circ.run θ c with
+        | ⟨.lolli _ _, _⟩ => Repaired.defaultVal
         | ⟨.meas m' n, μ⟩ => if m' = m then match μ.support.toList with
               | [] => scaleVal 0 ((branchFold θ m n 0 bs 0).getD Repaired.defaultVal)
-              | ρ :: ρs => (valMix ((ρ :: ρs).map fun ρ => (μ ρ, (branchFold θ m n ρ bs 0).getD Repaired.defaultVal))).getD
-                    Repaired.defaultVal
+              | ρ :: ρs => (valMix ((ρ :: ρs).map fun ρ => (μ ρ, (branchFold θ m n ρ bs 0).getD Repaired.defaultVal))).getD Repaired.defaultVal
             else Repaired.defaultVal
-        | ⟨.dens n, ρ⟩ => (branchFold θ m n ρ bs 0).getD Repaired.defaultVal | ⟨.lolli _ _, _⟩ => Repaired.defaultVal
-    | .split n c b => match (Circ.run θ c).asDens with
-        | some ⟨n', ρ⟩ => if h : n' = n then
-              let ρn := castOp h ρ
-              densMix ((combinedDecomposition n ρn).map fun p => (p.1, Circ.run (θ.consList (p.2.map fun σ => ⟨.dens 1, σ⟩)) b))
-            else Repaired.defaultVal
-        | none => Repaired.defaultVal
+        | ⟨.dens n, ρ⟩ => (branchFold θ m n ρ bs 0).getD Repaired.defaultVal
+    | .split n c b => Option.casesOn (Circ.run θ c).asDens Repaired.defaultVal fun s => if h : s.1 = n then
+            let ρn := castOp h s.2
+            densMix ((combinedDecomposition n ρn).map fun p => (p.1, Circ.run (θ.consList (p.2.map fun σ => ⟨.dens 1, σ⟩)) b))
+          else Repaired.defaultVal
   noncomputable def Circ.runMix (θ : Repaired.Env) : List (ℝ × Circ) → Repaired.Val
     | [] => Repaired.defaultVal
     | p :: ps => match ps with
         | [] => scaleVal p.1 (Circ.run θ p.2) | _ :: _ => addVal (scaleVal p.1 (Circ.run θ p.2)) (Circ.runMix θ ps)
 end
-noncomputable def hostStep (fuel : Nat) (t : Term) : Option Term := match fuel with
-  | 0 => none
-  | fuel' + 1 => match t with
+noncomputable def hostStep : Nat → Term → Option Term
+  | 0, _ => none
+  | fuel' + 1, t => match t with
     | .app g b => match g with
         | .lam _ _ body => some (Term.subst (Term.subst0 b) body) | .sum xs => some (.sum (xs.map fun p => (p.1, .app p.2 b)))
         | _ => (hostStep fuel' g).map fun g' => .app g' b
@@ -767,8 +740,7 @@ noncomputable def hostStep (fuel : Nat) (t : Term) : Option Term := match fuel w
         | _, _ => match hostStep fuel' u with
           | some u' => some (.tensor u' r) | none => (hostStep fuel' r).map fun r' => .tensor u r'
     | .letcase m scrut bs => match scrut with
-        | .meas m₂ (.dens n ρ) => if m₂ = m then if h : m ≤ n then if bs.length = 2 ^ m then
-                  some (.sum ((List.finRange (2 ^ m)).map fun i =>
+        | .meas m₂ (.dens n ρ) => if m₂ = m then if h : m ≤ n then if bs.length = 2 ^ m then some (.sum ((List.finRange (2 ^ m)).map fun i =>
                     let π := padRight h (basisProj m i)
                     let p := bornProb π ρ
                     let ρi := postMeas π ρ
@@ -776,8 +748,7 @@ noncomputable def hostStep (fuel : Nat) (t : Term) : Option Term := match fuel w
                 else none
               else none
             else (hostStep fuel' scrut).map fun s' => .letcase m s' bs
-        | .sum xs => if xs ≠ [] ∧ (xs.map Prod.snd).Nodup ∧ ∀ p ∈ xs, HatValue p.2 then
-              some (.sum (xs.map fun p => (p.1, .letcase m p.2 bs)))
+        | .sum xs => if xs ≠ [] ∧ (xs.map Prod.snd).Nodup ∧ ∀ p ∈ xs, HatValue p.2 then some (.sum (xs.map fun p => (p.1, .letcase m p.2 bs)))
             else (hostStep fuel' scrut).map fun s' => .letcase m s' bs
         | _ => (hostStep fuel' scrut).map fun s' => .letcase m s' bs
     | .qlet n src body => match src with
@@ -787,55 +758,47 @@ noncomputable def hostStep (fuel : Nat) (t : Term) : Option Term := match fuel w
         | _ => (hostStep fuel' src).map fun s' => .qlet n s' body
     | _ => none
 mutual
-  noncomputable def toCircuit (fuel : Nat) : Term → Option Circ := match fuel with
-    | 0 => fun _ => none
-    | fuel' + 1 => fun t => match t with
+  noncomputable def toCircuit : Nat → Term → Option Circ
+    | 0, _ => none
+    | fuel' + 1, t => match t with
       | .var i => some (.var i) | .lam _ _ _ => none
       | .app f a => match f with
-          | .lam _ _ body => toCircuit fuel' (Term.subst (Term.subst0 a) body)
-          | .sum xs => toCircuit fuel' (.sum (xs.map fun p => (p.1, .app p.2 a)))
-          | _ => match hostStep fuel' f with
-            | some f' => toCircuit fuel' (.app f' a) | none => none
+          | .lam _ _ body => toCircuit fuel' (Term.subst (Term.subst0 a) body) | .sum xs => toCircuit fuel' (.sum (xs.map fun p => (p.1, .app p.2 a)))
+          | _ => Option.casesOn (hostStep fuel' f) none fun f' => toCircuit fuel' (.app f' a)
       | .dens n ρ => some (.prep n ρ) | .unitary m U u => (toCircuit fuel' u).map fun c => .gate m U c
       | .meas m u => (toCircuit fuel' u).map fun c => .measureTag m c
       | .tensor u r => match toCircuit fuel' u, toCircuit fuel' r with
-          | some c, some d => some (.tensor c d) | _, _ => none
+          | some c, some d => some (.tensor c d) | none, _ => none | some _, none => none
       | .sum xs => (toCircuitSum fuel' xs).map fun cs => .mix cs
       | .letcase m scrut bs => match toCircuit fuel' scrut, toCircuitBranches fuel' bs with
-          | some c, some cs => some (.measureCase m c cs) | _, _ => none
+          | some c, some cs => some (.measureCase m c cs) | none, _ => none | some _, none => none
       | .qlet n src body => match toCircuit fuel' src, toCircuit fuel' body with
-          | some c, some b => some (.split n c b) | _, _ => none
-  noncomputable def toCircuitSum (fuel : Nat) : List (ℝ × Term) → Option (List (ℝ × Circ))
-    | [] => some []
-    | p :: ps => match fuel with
-        | 0 => none
-        | fuel' + 1 => match toCircuit fuel' p.2, toCircuitSum fuel' ps with
-          | some c, some cs => some ((p.1, c) :: cs) | _, _ => none
-  noncomputable def toCircuitBranches (fuel : Nat) : List Term → Option (List Circ)
-    | [] => some []
-    | b :: bs => match fuel with
-        | 0 => none
-        | fuel' + 1 => match toCircuit fuel' b, toCircuitBranches fuel' bs with
-          | some c, some cs => some (c :: cs) | _, _ => none
+          | some c, some b => some (.split n c b) | none, _ => none | some _, none => none
+  noncomputable def toCircuitSum : Nat → List (ℝ × Term) → Option (List (ℝ × Circ))
+    | _, [] => some [] | 0, _ :: _ => none
+    | fuel' + 1, p :: ps => match toCircuit fuel' p.2, toCircuitSum fuel' ps with
+        | some c, some cs => some ((p.1, c) :: cs) | none, _ => none | some _, none => none
+  noncomputable def toCircuitBranches : Nat → List Term → Option (List Circ)
+    | _, [] => some [] | 0, _ :: _ => none
+    | fuel' + 1, b :: bs => match toCircuit fuel' b, toCircuitBranches fuel' bs with
+        | some c, some cs => some (c :: cs) | none, _ => none | some _, none => none
 end
 def toCircuitFuel (t : Term) : Nat := 2 ^ (Term.size t + 1) * (Term.size t + 1)
 noncomputable def toCircuitClosed (t : Term) : Option Circ := toCircuit (toCircuitFuel t) t
 def IsGround : Ty → Prop
-  | .dens _ => True | .meas _ _ => True | .lolli _ _ => False
+  | .lolli _ _ => False | .meas _ _ => True | .dens _ => True
 def CorrectC (fuel : Nat) : Prop := ∀ (t : Term) (c : Circ) (Γ : Ctx) (A : Ty),
     toCircuit fuel t = some c → ∀ b : Bool, Repaired.WTyping b Γ t A → IsGround A → ∀ θ : Repaired.Env, Repaired.Models θ Γ →
     Circ.run θ c = Repaired.denote θ t
 def CorrectS (fuel : Nat) : Prop := ∀ (xs : List (ℝ × Term)) (cs : List (ℝ × Circ)) (Γ : Ctx) (A : Ty), toCircuitSum fuel xs = some cs →
-    ∀ b : Bool, (∀ p ∈ xs, Repaired.WTyping b Γ p.2 A) → IsGround A → ∀ θ : Repaired.Env, Repaired.Models θ Γ →
-    Circ.runMix θ cs = Repaired.denoteSum θ xs
+    ∀ b : Bool, (∀ p ∈ xs, Repaired.WTyping b Γ p.2 A) → IsGround A → ∀ θ : Repaired.Env, Repaired.Models θ Γ → Circ.runMix θ cs = Repaired.denoteSum θ xs
 def CorrectB (fuel : Nat) : Prop := ∀ (bs : List Term) (cs : List Circ) (n : Nat) (A : Ty), toCircuitBranches fuel bs = some cs →
     ∀ bb : Bool, (∀ b ∈ bs, Repaired.WTyping bb (Ctx.single (.dens n)) b A) → IsGround A → ∀ θ : Repaired.Env, ∀ ρ : Op n,
     List.Forall₂ (fun b c => Circ.run (θ.cons ⟨.dens n, ρ⟩) c = Repaired.denote (θ.cons ⟨.dens n, ρ⟩) b) bs cs
 mutual
   def ofCircuit : Circ → Term
-    | .var i => .var i | .prep n ρ => .dens n ρ | .gate m U c => .unitary m U (ofCircuit c)
-    | .tensor c d => .tensor (ofCircuit c) (ofCircuit d) | .mix xs => .sum (ofCircuitSum xs)
-    | .measureCase m c bs => .letcase m (ofCircuit c) (ofCircuitList bs) | .measureTag m c => .meas m (ofCircuit c)
+    | .var i => .var i | .prep n ρ => .dens n ρ | .gate m U c => .unitary m U (ofCircuit c) | .tensor c d => .tensor (ofCircuit c) (ofCircuit d)
+    | .mix xs => .sum (ofCircuitSum xs) | .measureCase m c bs => .letcase m (ofCircuit c) (ofCircuitList bs) | .measureTag m c => .meas m (ofCircuit c)
     | .split n c b => .qlet n (ofCircuit c) (ofCircuit b)
   def ofCircuitList : List Circ → List Term
     | [] => [] | c :: cs => ofCircuit c :: ofCircuitList cs
@@ -843,8 +806,8 @@ mutual
     | [] => [] | p :: ps => (p.1, ofCircuit p.2) :: ofCircuitSum ps
 end
 inductive CTyping : Ctx → Circ → Ty → Prop where
-  | var {Γ : Ctx} {i : Nat} {A : Ty} : Γ i = some A → CTyping Γ (.var i) A
-  | prep {Γ : Ctx} {n : Nat} {ρ : Op n} : CTyping Γ (.prep n ρ) (.dens n) | gate {Γ : Ctx} {m n : Nat} {U : Op m} {c : Circ} :
+  | var {Γ : Ctx} {i : Nat} {A : Ty} : Γ i = some A → CTyping Γ (.var i) A | prep {Γ : Ctx} {n : Nat} {ρ : Op n} : CTyping Γ (.prep n ρ) (.dens n)
+  | gate {Γ : Ctx} {m n : Nat} {U : Op m} {c : Circ} :
       m ≤ n → IsUnitary U → CTyping Γ c (.dens n) → CTyping Γ (.gate m U c) (.dens n)
   | tensor {Γ : Ctx} {c d : Circ} {n m : Nat} :
       CTyping Γ c (.dens n) → CTyping Γ d (.dens m) → CTyping Γ (.tensor c d) (.dens (n + m))
@@ -862,8 +825,7 @@ def CtxGround (Γ : Ctx) : Prop := ∀ i B, Γ i = some B → IsGround B
 mutual
   def Circ.depth : Circ → Nat
     | .var _ => 1 | .prep _ _ => 1 | .gate _ _ c => c.depth + 1 | .tensor c d => max c.depth d.depth + 1 | .mix xs => Circ.depthSum xs + 1
-    | .measureCase _ c bs => max c.depth (Circ.depthList bs) + 1 | .measureTag _ c => c.depth + 1
-    | .split _ c b => max c.depth b.depth + 1
+    | .measureCase _ c bs => max c.depth (Circ.depthList bs) + 1 | .measureTag _ c => c.depth + 1 | .split _ c b => max c.depth b.depth + 1
   def Circ.depthList : List Circ → Nat
     | [] => 0 | c :: cs => max c.depth (Circ.depthList cs) + 1
   def Circ.depthSum : List (ℝ × Circ) → Nat
@@ -872,16 +834,14 @@ end
 mutual
   def NoHost : Term → Prop
     | .var _ => True | .lam _ _ _ => False | .app _ _ => False | .dens _ _ => True | .unitary _ _ t => NoHost t | .meas _ t => NoHost t
-    | .tensor t r => NoHost t ∧ NoHost r | .sum xs => NoHostSum xs | .letcase _ s bs => NoHost s ∧ NoHostList bs
-    | .qlet _ s b => NoHost s ∧ NoHost b
+    | .tensor t r => NoHost t ∧ NoHost r | .sum xs => NoHostSum xs | .letcase _ s bs => NoHost s ∧ NoHostList bs | .qlet _ s b => NoHost s ∧ NoHost b
   def NoHostList : List Term → Prop
     | [] => True | t :: ts => NoHost t ∧ NoHostList ts
   def NoHostSum : List (ℝ × Term) → Prop
     | [] => True | p :: ps => NoHost p.2 ∧ NoHostSum ps
 end
 def MonoC (fuel : Nat) : Prop := ∀ fuel', fuel ≤ fuel' → ∀ t c, NoHost t → toCircuit fuel t = some c → toCircuit fuel' t = some c
-def MonoS (fuel : Nat) : Prop := ∀ fuel', fuel ≤ fuel' → ∀ xs cs, NoHostSum xs → toCircuitSum fuel xs = some cs →
-    toCircuitSum fuel' xs = some cs
+def MonoS (fuel : Nat) : Prop := ∀ fuel', fuel ≤ fuel' → ∀ xs cs, NoHostSum xs → toCircuitSum fuel xs = some cs → toCircuitSum fuel' xs = some cs
 def MonoB (fuel : Nat) : Prop := ∀ fuel', fuel ≤ fuel' → ∀ bs cs, NoHostList bs → toCircuitBranches fuel bs = some cs →
     toCircuitBranches fuel' bs = some cs
 structure CTerm where
@@ -900,15 +860,15 @@ def CircEq (c d : CCirc) : Prop := ∀ θ, Circ.run θ c.circ = Circ.run θ d.ci
 mutual
   def Circ.Physical : Circ → Prop
     | .var _ => True | .prep _ ρ => Matrix.PosSemidef ρ | .gate _ _ c => c.Physical | .tensor c d => c.Physical ∧ d.Physical
-    | .mix xs => (∀ p ∈ xs, 0 ≤ p.1) ∧ Circ.PhysicalSum xs | .measureCase _ c bs => c.Physical ∧ Circ.PhysicalList bs
-    | .measureTag _ c => c.Physical | .split _ c b => c.Physical ∧ b.Physical
+    | .mix xs => (∀ p ∈ xs, 0 ≤ p.1) ∧ Circ.PhysicalSum xs | .measureCase _ c bs => c.Physical ∧ Circ.PhysicalList bs | .measureTag _ c => c.Physical
+    | .split _ c b => c.Physical ∧ b.Physical
   def Circ.PhysicalList : List Circ → Prop
     | [] => True | c :: cs => c.Physical ∧ Circ.PhysicalList cs
   def Circ.PhysicalSum : List (ℝ × Circ) → Prop
     | [] => True | p :: ps => p.2.Physical ∧ Circ.PhysicalSum ps
 end
 def PhysicalVal : Repaired.Val → Prop
-  | ⟨.dens _, ρ⟩ => Matrix.PosSemidef ρ | ⟨.meas _ _, μ⟩ => ∀ ρ, 0 ≤ μ ρ ∧ (μ ρ ≠ 0 → Matrix.PosSemidef ρ) | ⟨.lolli _ _, _⟩ => False
+  | ⟨.lolli _ _, _⟩ => False | ⟨.meas _ _, μ⟩ => ∀ ρ, 0 ≤ μ ρ ∧ (μ ρ ≠ 0 → Matrix.PosSemidef ρ) | ⟨.dens _, ρ⟩ => Matrix.PosSemidef ρ
 structure PTerm where
   base : CTerm
   physical : ∀ θ, PhysicalVal (Repaired.denote θ base.term)
@@ -920,8 +880,7 @@ def PCircEq (c d : PCirc) : Prop := CircEq c.base d.base
 end LambdaRhoCirc.Circuit
 namespace LambdaRhoCirc
 theorem reconstructed_eq (n : Nat) {ρ : Op n} (hρ : ρ.IsHermitian) : reconstructed n ρ = ρ := by sorry
-theorem combinedDecomposition_coeff_sum (n : Nat) {ρ : Op n} (hρ : IsDensity ρ) :
-    ((combinedDecomposition n ρ).map Prod.fst).sum = 1 := by sorry
+theorem combinedDecomposition_coeff_sum (n : Nat) {ρ : Op n} (hρ : IsDensity ρ) : ((combinedDecomposition n ρ).map Prod.fst).sum = 1 := by sorry
 theorem subject_reduction_counterexample : Typing Ctx.empty subjectReductionCounterTerm (.dens 1) ∧
       Step subjectReductionCounterTerm (.dens 1 subjectReductionCounterMatrix) ∧
       ¬ Typing Ctx.empty (.dens 1 subjectReductionCounterMatrix) (.dens 1) := by sorry
@@ -931,8 +890,7 @@ theorem strong_normalisation {t : Term} {A : Ty} (ht : Typing Ctx.empty t A) : S
 theorem not_soundness : ¬ ∀ (θ : Env) (t r : Term), Typing Ctx.empty t (.dens 2) → Step t r → denote θ t = denote θ r := by sorry
 end LambdaRhoCirc
 namespace LambdaRhoCirc.Repaired
-theorem soundness {Γ : Ctx} {θ : Env} {t r : Term} {A : Ty} (hθ : Models θ Γ) (ht : Typing Γ t A) (hs : Step t r) :
-    denote θ t = denote θ r := by sorry
+theorem soundness {Γ : Ctx} {θ : Env} {t r : Term} {A : Ty} (hθ : Models θ Γ) (ht : Typing Γ t A) (hs : Step t r) : denote θ t = denote θ r := by sorry
 end LambdaRhoCirc.Repaired
 namespace LambdaRhoCirc.AdequacyCE
 theorem not_adequacy : ¬ AdequacyStatement := by sorry
@@ -940,10 +898,9 @@ end LambdaRhoCirc.AdequacyCE
 namespace LambdaRhoCirc.Repaired
 theorem ground_normalisation {t : Term} {n : Nat} (ht : Typing Ctx.empty t (.dens n)) : ∃ ρ : Op n, IsUnitHerm ρ ∧ Steps t (.dens n ρ) ∧
       denote Env.empty t = ⟨.dens n, ρ⟩ := by sorry
-theorem adequacy_repaired {A : Ty} {t r : Term} (ht : Typing Ctx.empty t A) (hr : Typing Ctx.empty r A)
-    (heq : denote Env.empty t = denote Env.empty r) : ObsEqHerm A t r := by sorry
-theorem not_adequacy_repaired_density : ∃ (A : Ty) (t : Term), Typing Ctx.empty t A ∧ denote Env.empty t = denote Env.empty t ∧
-      ¬ ObsEq A t t := by sorry
+theorem adequacy_repaired {A : Ty} {t r : Term} (ht : Typing Ctx.empty t A) (hr : Typing Ctx.empty r A) (heq : denote Env.empty t = denote Env.empty r) :
+    ObsEqHerm A t r := by sorry
+theorem not_adequacy_repaired_density : ∃ (A : Ty) (t : Term), Typing Ctx.empty t A ∧ denote Env.empty t = denote Env.empty t ∧ ¬ ObsEq A t t := by sorry
 end LambdaRhoCirc.Repaired
 namespace LambdaRhoCirc
 theorem proposition_5_1 {n : Nat} {Γ : Ctx} {A : Ty} (ρ : Op (n + 1)) (_hρ : IsDensity ρ) {s : Term} (hs : Typing (Ctx.cons none Γ) s A) :
@@ -955,24 +912,21 @@ theorem typing_teleport : Typing Ctx.empty teleport (.lolli (.dens 1) (.dens 1))
 theorem typing_teleportStd : Typing Ctx.empty teleportStd (.lolli (.dens 1) (.dens 1)) := by sorry
 theorem typing_bitflip : Typing Ctx.empty bitflip (.lolli (.dens 1) (.dens 1)) := by sorry
 theorem teleportStd_ket0 : Repaired.denote Repaired.Env.empty (.app teleportStd (.dens 1 ket0)) = ⟨.dens 1, ket0⟩ := by sorry
-theorem teleport_ket0 : Repaired.denote Repaired.Env.empty (.app teleport (.dens 1 ket0)) =
-      ⟨.dens 1, (1 / 2 : ℝ) • (ket0 + ket1)⟩ := by sorry
+theorem teleport_ket0 : Repaired.denote Repaired.Env.empty (.app teleport (.dens 1 ket0)) = ⟨.dens 1, (1 / 2 : ℝ) • (ket0 + ket1)⟩ := by sorry
 theorem teleport_ket0_ne : Repaired.denote Repaired.Env.empty (.app teleport (.dens 1 ket0)) ≠ ⟨.dens 1, ket0⟩ := by sorry
 end LambdaRhoCirc.Examples
 namespace LambdaRhoCirc.Circuit
 theorem circuit_semantics_agrees (fuel : Nat) : CorrectC fuel := by sorry
 theorem ofCircuit_typed {Γ : Ctx} {c : Circ} {A : Ty} (h : CTyping Γ c A) : Repaired.WTyping false Γ (ofCircuit c) A := by sorry
-theorem ofCircuit_denote {Γ : Ctx} {c : Circ} {A : Ty} (h : CTyping Γ c A) (hΓ : CtxGround Γ) (hA : IsGround A) :
-    ∀ θ : Repaired.Env, Repaired.Models θ Γ → Repaired.denote θ (ofCircuit c) = Circ.run θ c := by sorry
+theorem ofCircuit_denote {Γ : Ctx} {c : Circ} {A : Ty} (h : CTyping Γ c A) (hΓ : CtxGround Γ) (hA : IsGround A) : ∀ θ : Repaired.Env, Repaired.Models θ Γ →
+    Repaired.denote θ (ofCircuit c) = Circ.run θ c := by sorry
 theorem ofCircuit_toCircuit_denote {fuel : Nat} {t : Term} {c : Circ} {Γ : Ctx} {A : Ty}
     (hc : toCircuit fuel t = some c) {b : Bool} (ht : Repaired.WTyping b Γ t A)
-    (hA : IsGround A) (hΓ : CtxGround Γ) (θ : Repaired.Env) (hθ : Repaired.Models θ Γ) :
-    Repaired.denote θ (ofCircuit c) = Repaired.denote θ t := by sorry
+    (hA : IsGround A) (hΓ : CtxGround Γ) (θ : Repaired.Env) (hθ : Repaired.Models θ Γ) : Repaired.denote θ (ofCircuit c) = Repaired.denote θ t := by sorry
 theorem toCircuit_ofCircuit_run {c : Circ} {Γ : Ctx} {A : Ty} (ht : CTyping Γ c A) {fuel : Nat} (hf : c.depth < fuel) :
     ∃ c', toCircuit fuel (ofCircuit c) = some c' ∧ ∀ θ, Circ.run θ c' = Circ.run θ c := by sorry
 theorem negative_weight_term_not_physical : Repaired.WTyping false Ctx.empty subjectReductionCounterTerm (.dens 1) ∧
-    (∃ c, toCircuit 10 subjectReductionCounterTerm = some c) ∧
-    ∀ θ, ¬ PhysicalVal (Repaired.denote θ subjectReductionCounterTerm) := by sorry
+    (∃ c, toCircuit 10 subjectReductionCounterTerm = some c) ∧ ∀ θ, ¬ PhysicalVal (Repaired.denote θ subjectReductionCounterTerm) := by sorry
 theorem negative_weight_term_no_physical_circuit (c : PCirc) (θ : Repaired.Env) :
     Circ.run θ c.base.circ ≠ Repaired.denote θ subjectReductionCounterTerm := by sorry
 theorem beta_redex_same_circuit : Term.app (.lam (.dens 1) (.dens 1) (.var 0)) (.dens 1 proj0) ≠ .dens 1 proj0 ∧

@@ -46,7 +46,7 @@ def IsUnitary {n : Nat} (U : Op n) : Prop :=
 
 /-- Maximally mixed `n`-qubit state, used when a Born probability vanishes. -/
 noncomputable def maximallyMixed (n : Nat) : Op n :=
-  ((2 ^ n : ℂ)⁻¹) • (1 : Op n)
+  ((((2 : ℕ) : ℂ) ^ n)⁻¹) • (1 : Op n)
 
 /-- Identify `Fin (2^n) × Fin (2^m)` with `Fin (2^{n+m})` by
 `i * 2^m + j`. -/
@@ -78,15 +78,15 @@ def prodIndexEquiv (n m : Nat) : Qubit n × Qubit m ≃ Qubit (n + m) where
         exact (Nat.div_lt_iff_lt_mul hq).2 hk'⟩,
       ⟨k.val % q, Nat.mod_lt _ (Nat.pow_pos (by decide : 0 < 2))⟩)
   left_inv := by
-    intro ⟨i, j⟩
-    have hq : 0 < 2 ^ m := Nat.pow_pos (by decide : 0 < 2)
-    have hj : j.val < 2 ^ m := j.isLt
+    intro p
+    have hq : 0 < 2 ^ m := Nat.pow_pos Nat.zero_lt_two
+    have hj : p.2.val < 2 ^ m := p.2.isLt
     apply Prod.ext
     · apply Fin.ext
-      change (i.val * 2 ^ m + j.val) / 2 ^ m = i.val
+      change (p.1.val * 2 ^ m + p.2.val) / 2 ^ m = p.1.val
       rw [Nat.mul_comm, Nat.mul_add_div hq, Nat.div_eq_of_lt hj, Nat.add_zero]
     · apply Fin.ext
-      change (i.val * 2 ^ m + j.val) % 2 ^ m = j.val
+      change (p.1.val * 2 ^ m + p.2.val) % 2 ^ m = p.2.val
       rw [Nat.mul_comm, Nat.mul_add_mod, Nat.mod_eq_of_lt hj]
   right_inv := by
     intro k

@@ -581,9 +581,10 @@ theorem correct_bundle : ∀ fuel, CorrectC fuel ∧ CorrectS fuel ∧ CorrectB 
                 have ht' := Repaired.wtyping_subject_reduction (.lolliE hfn harg) hstep
                 rw [hostStep_denote (fuel+1) (.app (.sum xs) a) _ Γ A b (by simp [hostStep]; rfl) (.lolliE hfn harg) θ hθ]
                 exact ihC _ _ _ _ h b ht' hA θ hθ
-              · split at h
-                · rename_i f' hf
-                  rename_i hnl hns
+              · cases hf : hostStep fuel f with
+                | none => simp [hf] at h
+                | some f' =>
+                  simp only [hf] at h
                   have hstep : Step (.app f a) (.app f' a) :=
                     Step.appL (hostStep_step _ _ _ hf)
                   have ht' := Repaired.wtyping_subject_reduction (.lolliE hfn harg) hstep
@@ -591,7 +592,6 @@ theorem correct_bundle : ∀ fuel, CorrectC fuel ∧ CorrectS fuel ∧ CorrectB 
                     simp [hostStep, hf]
                   rw [hostStep_denote (fuel+1) (.app f a) _ Γ A b hh (.lolliE hfn harg) θ hθ]
                   exact ihC _ _ _ _ h b ht' hA θ hθ
-                · simp at h
           · -- density
             cases h
             rfl
@@ -649,6 +649,7 @@ theorem correct_bundle : ∀ fuel, CorrectC fuel ∧ CorrectS fuel ∧ CorrectB 
                       | lolli A B => simp [hdr] at htr
                     | meas m n => simp [hdu] at htu
                     | lolli A B => simp [hdu] at htu
+            · simp at h
             · simp at h
           · -- sum
             rename_i xs
@@ -730,6 +731,7 @@ theorem correct_bundle : ∀ fuel, CorrectC fuel ∧ CorrectS fuel ∧ CorrectB 
                       · obtain ⟨ρ', _, rfl⟩ := List.mem_map.mp hp
                         rw [hfold]
             · simp at h
+            · simp at h
           · -- let
  
             rename_i n src body
@@ -786,6 +788,7 @@ theorem correct_bundle : ∀ fuel, CorrectC fuel ∧ CorrectS fuel ∧ CorrectB 
                     obtain ⟨p, hp, rfl⟩ := hq
                     rw [hrun p hp]
                     exact htyF p hp
+            · simp at h
             · simp at h
     ·
 
@@ -857,6 +860,7 @@ theorem correct_bundle : ∀ fuel, CorrectC fuel ∧ CorrectS fuel ∧ CorrectB 
                         rw [show castOp (rfl : n = n) = id from rfl, Finsupp.mapDomain_id]
                       exact hc _ _)
             · simp at h
+            · simp at h
 
     ·
 
@@ -875,6 +879,7 @@ theorem correct_bundle : ∀ fuel, CorrectC fuel ∧ CorrectS fuel ∧ CorrectB 
               · exact ihC b c _ A hc bb (hbs b (by simp)) hA _
                   (Repaired.Models.cons (fun i C hC => by simp [Ctx.empty] at hC) rfl)
               · exact ihB bs ccs n A hccs bb (fun x hx => hbs x (by simp [hx])) hA θ ρ
+            · simp at h
             · simp at h
 
 theorem toCircuit_correct (fuel : Nat) : CorrectC fuel := (correct_bundle fuel).1

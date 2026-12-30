@@ -35,9 +35,6 @@ project:
   responsible_maintainers:
     - "Lars Warren Ericson"
 
-repository:
-  role: substantive-development
-
 classification:
   arxiv: [cs.PL, cs.LO, quant-ph]
   msc2020: ["68N18", "81P68", "03B35", "68V15"]

@@ -38,9 +38,8 @@ namespace Ctx
 def empty : Ctx := fun _ => none
 
 /-- Extend a context by one innermost slot. -/
-def cons (a : Option Ty) (Γ : Ctx) : Ctx
-  | 0 => a
-  | i + 1 => Γ i
+def cons (a : Option Ty) (Γ : Ctx) : Ctx :=
+  fun i => Nat.casesOn i a Γ
 
 /-- Extend a context by `n` copies of the same slot. -/
 def consN : Nat → Option Ty → Ctx → Ctx

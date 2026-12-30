@@ -3,6 +3,7 @@ module
 public import Mathlib.Data.Finsupp.SMul
 public import Mathlib.Data.Finsupp.Single
 public import LambdaRhoCirc.Semantics.Denotational
+public import Mathlib.Analysis.Matrix.Order
 
 /-!
 # Repaired denotational semantics
@@ -30,26 +31,26 @@ namespace LambdaRhoCirc.Repaired
 /-- Semantic domains of the repaired interpretation. A measurement type is
 a formal real combination of matrices. -/
 @[reducible] def Sem : Ty → Type
+  | .lolli A B => Sem A → Sem B
   | .dens n => Op n
   | .meas _ n => Op n →₀ ℝ
-  | .lolli A B => Sem A → Sem B
 
 /-- Each repaired domain is an additive commutative group. -/
 noncomputable instance instAddCommGroupSem : (A : Ty) → AddCommGroup (Sem A)
-  | .dens n => inferInstanceAs (AddCommGroup (Op n))
-  | .meas _ n => inferInstanceAs (AddCommGroup (Op n →₀ ℝ))
   | .lolli _ B =>
       let _ := instAddCommGroupSem B
       inferInstance
+  | .dens n => inferInstanceAs (AddCommGroup (Op n))
+  | .meas _ n => inferInstanceAs (AddCommGroup (Op n →₀ ℝ))
 
 /-- Each repaired domain is a real vector space. -/
 noncomputable instance instModuleRealSem : (A : Ty) → Module ℝ (Sem A)
-  | .dens n => LambdaRhoCirc.instModuleRealOp n
-  | .meas _ n => inferInstanceAs (Module ℝ (Op n →₀ ℝ))
   | .lolli _ B =>
       let _ := instAddCommGroupSem B
       let _ := instModuleRealSem B
       inferInstance
+  | .dens n => LambdaRhoCirc.instModuleRealOp n
+  | .meas _ n => inferInstanceAs (Module ℝ (Op n →₀ ℝ))
 
 /-- Zero, taken from the additive group. -/
 noncomputable def semZero (A : Ty) : Sem A := 0
@@ -102,9 +103,8 @@ noncomputable def Env.empty : Env :=
   fun _ => defaultVal
 
 /-- Extend an environment by one innermost value. -/
-def Env.cons (v : Val) (θ : Env) : Env
-  | 0 => v
-  | i + 1 => θ i
+def Env.cons (v : Val) (θ : Env) : Env :=
+  fun i => Nat.casesOn i v θ
 
 /-- Extend an environment by a list of innermost values. -/
 def Env.consList (vs : List Val) (θ : Env) : Env :=
@@ -134,52 +134,53 @@ mutual
   /-- Born-weighted denotations of the branches on one matrix. -/
   noncomputable def letcaseBranchVals (θ : Env) (m n : Nat) (A : Ty) (ρ : Op n) :
       Nat → List Term → List (ℝ × Sem A)
-    | _, [] => []
     | i, b :: bs =>
-        let π := padProj m n ⟨i % (2 ^ m), Nat.mod_lt _ (Nat.pow_pos (by decide))⟩
+        let π := padProj m n ⟨i % (2 ^ m), Nat.mod_lt _ (Nat.pow_pos Nat.zero_lt_two)⟩
         let ρi := postMeas π ρ
         (bornProb π ρ, (denote (θ.cons ⟨.dens n, ρi⟩) b).proj A) ::
           letcaseBranchVals θ m n A ρ (i + 1) bs
+    | _, [] => []
 
   /-- Type tag of the first branch, or `0` if the branch list is empty. -/
-  noncomputable def branchTy (θ : Env) (n : Nat) : List Term → Ty
-    | [] => .dens 0
-    | b :: _ => (denote (θ.cons ⟨.dens n, (0 : Op n)⟩) b).ty
+  noncomputable def branchTy (θ : Env) (n : Nat) (bs : List Term) : Ty :=
+    List.casesOn bs (.dens 0) fun b _ => (denote (θ.cons ⟨.dens n, (0 : Op n)⟩) b).ty
 
   /-- Denotation of a term under the repaired semantics. -/
   noncomputable def denote (θ : Env) : Term → Val
+    | .dens n ρ => ⟨.dens n, ρ⟩
     | .var i => θ i
     | .lam A B body =>
         ⟨.lolli A B, fun x => (denote (θ.cons ⟨A, x⟩) body).proj B⟩
     | .app fn arg => (denote θ fn).apply (denote θ arg)
-    | .dens n ρ => ⟨.dens n, ρ⟩
     | .unitary m U t =>
         match (denote θ t).asDens with
+        | none => defaultVal
         | some ⟨n, ρ⟩ =>
             if h : m ≤ n then ⟨.dens n, evolve (padRight h U) ρ⟩ else defaultVal
-        | none => defaultVal
     | .meas m t =>
         match (denote θ t).asDens with
+        | none => defaultVal
         | some ⟨n, ρ⟩ =>
             if m ≤ n then ⟨.meas m n, Finsupp.single ρ (1 : ℝ)⟩ else defaultVal
-        | none => defaultVal
     | .tensor t r =>
         match (denote θ t).asDens, (denote θ r).asDens with
+        | none, _ => defaultVal
+        | some _, none => defaultVal
         | some ⟨n, ρ⟩, some ⟨k, σ⟩ => ⟨.dens (n + k), kronOp ρ σ⟩
-        | _, _ => defaultVal
     | .sum xs => denoteSum θ xs
     | .letcase m scrut branches =>
         match denote θ scrut with
+        | ⟨.dens _, _⟩ => defaultVal
         | ⟨.meas m' n, μ⟩ =>
             if m' = m then
               let A := branchTy θ n branches
               ⟨A, μ.sum fun ρ w =>
                 w • semSum A (letcaseBranchVals θ m n A ρ 0 branches)⟩
             else defaultVal
-        | ⟨.dens _, _⟩ => defaultVal
         | ⟨.lolli _ _, _⟩ => defaultVal
     | .qlet n src body =>
         match (denote θ src).asDens with
+        | none => defaultVal
         | some ⟨n', ρ⟩ =>
             if h : n' = n then
               let ρn := castOp h ρ
@@ -188,27 +189,26 @@ mutual
               ⟨A, qletSem A n ρn fun fs =>
                 (denote (θ.consList (fs.map fun σ => ⟨.dens 1, σ⟩)) body).proj A⟩
             else defaultVal
-        | none => defaultVal
 
   /-- Denotation of a linear combination. -/
   noncomputable def denoteSum (θ : Env) : List (ℝ × Term) → Val
-    | [] => defaultVal
-    | p :: ps =>
-        let A := (denote θ p.2).ty
+    | (c, t) :: ps =>
+        let A := (denote θ t).ty
         if sameTy θ A ps then
-          ⟨A, semSum A ((p.1, (denote θ p.2).proj A) :: summandSem θ A ps)⟩
+          ⟨A, semSum A ((c, (denote θ t).proj A) :: summandSem θ A ps)⟩
         else defaultVal
+    | [] => defaultVal
 
   /-- Every summand denotes a value of type `A`. -/
   noncomputable def sameTy (θ : Env) (A : Ty) : List (ℝ × Term) → Bool
+    | (_, t) :: ps => (denote θ t).ty = A && sameTy θ A ps
     | [] => true
-    | p :: ps => (denote θ p.2).ty = A && sameTy θ A ps
 
   /-- Project each summand onto `Sem A`. -/
   noncomputable def summandSem (θ : Env) (A : Ty) :
       List (ℝ × Term) → List (ℝ × Sem A)
+    | (c, t) :: ps => (c, (denote θ t).proj A) :: summandSem θ A ps
     | [] => []
-    | p :: ps => (p.1, (denote θ p.2).proj A) :: summandSem θ A ps
 end
 
 /-- The Section 4 `letcase^∘` clause on one matrix. -/

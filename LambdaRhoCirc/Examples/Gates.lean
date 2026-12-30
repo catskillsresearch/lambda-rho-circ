@@ -48,6 +48,7 @@ lemma invSqrt2_mul_self : invSqrt2 * invSqrt2 = 1 / 2 := by
   rw [← Complex.ofReal_mul]
   rw [show ((1 : ℂ) / 2) = (((1 / 2 : ℝ)) : ℂ) by norm_num]
   congr 1
+  push_cast
   field_simp
   linarith [sqrt2_mul_self]
 

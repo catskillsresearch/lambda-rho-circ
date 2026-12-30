@@ -626,7 +626,7 @@ theorem toCircuit_ofCircuit : ∀ (fuel : Nat) (k : Nat), k ≤ fuel → ∀ (c 
         · intro θ
           simp only [Circ.run, hrc θ]
           congr 1
-          funext n' ρ
+          funext s
           split_ifs with h1
           · simp only [densMix]
             congr 1

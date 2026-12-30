@@ -193,6 +193,7 @@ lemma two_mul_pauliCoeff_I {n : Nat} (s' : Fin n → Pauli) (ρ : Op (n + 1)) :
       pauliCoeff (pauliStringOp n s') (partialTrace1 ρ) := by
   unfold pauliCoeff
   rw [trace_pauliStringOp_I_mul, pow_succ]
+  push_cast
   have hpow : (2 : ℝ) ^ n ≠ 0 := pow_ne_zero _ (by norm_num)
   field_simp [hpow]
 
