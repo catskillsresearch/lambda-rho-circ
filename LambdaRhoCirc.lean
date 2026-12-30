@@ -7,6 +7,7 @@ public import LambdaRhoCirc.Quantum.Pauli
 public import LambdaRhoCirc.Quantum.MatrixLemmas
 public import LambdaRhoCirc.Quantum.PauliLemmas
 public import LambdaRhoCirc.Quantum.PauliProp
+public import LambdaRhoCirc.Quantum.PartialTrace
 public import LambdaRhoCirc.Semantics.Substitution
 public import LambdaRhoCirc.Semantics.Typing
 public import LambdaRhoCirc.Semantics.SubstitutionLemma
@@ -20,6 +21,7 @@ public import LambdaRhoCirc.Semantics.Soundness
 public import LambdaRhoCirc.Semantics.Repaired.Denotational
 public import LambdaRhoCirc.Semantics.Repaired.Substitution
 public import LambdaRhoCirc.Semantics.Repaired.Soundness
+public import LambdaRhoCirc.Semantics.Discard
 
 /-!
 # Density-matrix lambda calculus with a quantum let

@@ -114,13 +114,29 @@ noncomputable def combinedFactors (n : Nat) (s : Fin n → Pauli) (ls : Fin n �
     List (Op 1) :=
   List.ofFn fun k => pauliProj (s k) (ls k)
 
+/-- All four Pauli labels in fixed order `[I, X, Y, Z]`. -/
+def pauliList : List Pauli := [.I, .X, .Y, .Z]
+
+/-- All two eigenspace indices in fixed order `[0, 1]`. -/
+def bitList : List (Fin 2) := [0, 1]
+
+/-- Canonical lexicographic enumeration of `Fin n → Pauli`. -/
+def allPauliStrings : (n : Nat) → List (Fin n → Pauli)
+  | 0 => [Fin.elim0]
+  | n + 1 => pauliList.flatMap fun P => (allPauliStrings n).map (Fin.cons P)
+
+/-- Canonical lexicographic enumeration of `Fin n → Fin 2`. -/
+def allChoices : (n : Nat) → List (Fin n → Fin 2)
+  | 0 => [Fin.elim0]
+  | n + 1 => bitList.flatMap fun l => (allChoices n).map (Fin.cons l)
+
 /-- Combined decomposition of Proposition 3.1, as an explicit list of
-`4^n * 2^n` terms (including those with coefficient zero). Strings and
-choice vectors are the functions `Fin n → Pauli` and `Fin n → Fin 2`. -/
+`4^n * 2^n` terms (including those with coefficient zero) in canonical
+lexicographic order over `Fin n → Pauli` and `Fin n → Fin 2`. -/
 noncomputable def combinedDecomposition (n : Nat) (ρ : Op n) :
     List (ℝ × List (Op 1)) :=
-  (Finset.univ : Finset (Fin n → Pauli)).toList.flatMap fun s =>
-    (Finset.univ : Finset (Fin n → Fin 2)).toList.map fun ls =>
+  (allPauliStrings n).flatMap fun s =>
+    (allChoices n).map fun ls =>
       let α := pauliCoeff (pauliStringOp n s) ρ
       (α * eigProdFun n s ls, combinedFactors n s ls)
 
