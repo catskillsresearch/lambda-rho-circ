@@ -1,6 +1,8 @@
 module
 
 public import LambdaRhoCirc.Semantics.Circuit.Basic
+public import LambdaRhoCirc.Semantics.SubjectReduction
+public import LambdaRhoCirc.Semantics.Repaired.Soundness
 
 /-!
 # Translation from circuits to λρ∘ terms
@@ -618,9 +620,9 @@ theorem mono_bundle : ∀ fuel, MonoC fuel ∧ MonoS fuel ∧ MonoB fuel := by
             subst h
             rw [ihC f' hle' b c hnh.1 hc, ihB f' hle' bs cs' hnh.2 hs]
 
-theorem toCircuit_mono : MonoC fuel := (mono_bundle fuel).1
-theorem toCircuitSum_mono : MonoS fuel := (mono_bundle fuel).2.1
-theorem toCircuitBranches_mono : MonoB fuel := (mono_bundle fuel).2.2
+theorem toCircuit_mono (fuel : Nat) : MonoC fuel := (mono_bundle fuel).1
+theorem toCircuitSum_mono (fuel : Nat) : MonoS fuel := (mono_bundle fuel).2.1
+theorem toCircuitBranches_mono (fuel : Nat) : MonoB fuel := (mono_bundle fuel).2.2
 
 
 lemma runMix_cons_cons' (θ : Repaired.Env) (p q : ℝ × Circ) (qs : List (ℝ × Circ)) :
@@ -1128,7 +1130,7 @@ lemma circToTerm_respects {c d : CCirc} (h : c ≈ d) : circToTerm c ≈ circToT
   exact h1.trans ((h θ).trans h2.symm)
 
 /-- The two translations are mutually inverse up to semantic equality. -/
-noncomputable def circuit_term_equiv : Quotient (inferInstance : Setoid CTerm) ≃
+noncomputable def circuit_term_equiv_ground : Quotient (inferInstance : Setoid CTerm) ≃
     Quotient (inferInstance : Setoid CCirc) where
   toFun := Quotient.map termToCirc (fun _ _ h => termToCirc_respects h)
   invFun := Quotient.map circToTerm (fun _ _ h => circToTerm_respects h)
@@ -1175,6 +1177,131 @@ mutual
     | [] => True
     | p :: ps => p.2.Physical ∧ Circ.PhysicalSum ps
 end
+
+
+/-! ## The physical fragment -/
+
+/-- A semantic value is physical when it is a positive semidefinite matrix,
+or a measurement combination with nonnegative coefficients on positive
+semidefinite matrices. -/
+def PhysicalVal : Repaired.Val → Prop
+  | ⟨.dens _, ρ⟩ => Matrix.PosSemidef ρ
+  | ⟨.meas _ _, μ⟩ => ∀ ρ, 0 ≤ μ ρ ∧ (μ ρ ≠ 0 → Matrix.PosSemidef ρ)
+  | ⟨.lolli _ _, _⟩ => False
+
+/-- Closed ground terms of the physical fragment: they translate to a circuit
+and denote a physical value in every environment. -/
+structure PTerm where
+  base : CTerm
+  physical : ∀ θ, PhysicalVal (Repaired.denote θ base.term)
+
+/-- Closed well-formed circuits of the physical fragment: the circuit
+semantics is a physical value in every environment. -/
+structure PCirc where
+  base : CCirc
+  physical : ∀ θ, PhysicalVal (Circ.run θ base.circ)
+
+noncomputable def ptermToCirc (t : PTerm) : PCirc :=
+  ⟨termToCirc t.base, fun θ => by
+    have h := toCircuit_correct _ t.base.term t.base.toCirc _ _ t.base.toCirc_spec false
+      t.base.typed t.base.ground θ (models_empty θ)
+    show PhysicalVal (Circ.run θ t.base.toCirc)
+    rw [h]
+    exact t.physical θ⟩
+
+def pcircToTerm (c : PCirc) : PTerm :=
+  ⟨circToTerm c.base, fun θ => by
+    have h := ofCircuit_denote c.base.typed CtxGround.empty c.base.ground θ (models_empty θ)
+    show PhysicalVal (Repaired.denote θ (ofCircuit c.base.circ))
+    rw [h]
+    exact c.physical θ⟩
+
+def PTermEq (t u : PTerm) : Prop := TermEq t.base u.base
+def PCircEq (c d : PCirc) : Prop := CircEq c.base d.base
+
+instance : Setoid PTerm := ⟨PTermEq, ⟨fun _ _ => rfl, fun h θ => (h θ).symm,
+  fun h1 h2 θ => (h1 θ).trans (h2 θ)⟩⟩
+instance : Setoid PCirc := ⟨PCircEq, ⟨fun _ _ => rfl, fun h θ => (h θ).symm,
+  fun h1 h2 θ => (h1 θ).trans (h2 θ)⟩⟩
+
+/-- On the physical fragment, `toCircuit` and `ofCircuit` are mutually inverse
+up to semantic equality: an equivalence between physical terms modulo equal
+repaired denotation and physical circuits modulo equal circuit semantics. -/
+noncomputable def circuit_term_equiv : Quotient (inferInstance : Setoid PTerm) ≃
+    Quotient (inferInstance : Setoid PCirc) where
+  toFun := Quotient.map ptermToCirc (fun _ _ h => termToCirc_respects (t := _) (u := _) h)
+  invFun := Quotient.map pcircToTerm (fun _ _ h => circToTerm_respects (c := _) (d := _) h)
+  left_inv := by
+    intro q
+    induction q using Quotient.inductionOn with
+    | h t =>
+      apply Quotient.sound
+      intro θ
+      exact ofCircuit_toCircuit_denote t.base.toCirc_spec t.base.typed t.base.ground
+        CtxGround.empty θ (models_empty θ)
+  right_inv := by
+    intro q
+    induction q using Quotient.inductionOn with
+    | h c =>
+      apply Quotient.sound
+      intro θ
+      obtain ⟨c', hc', hrun⟩ := toCircuit_ofCircuit_run c.base.typed (Nat.lt_succ_self c.base.circ.depth)
+      have hchosen := toCircuit_correct _ (ofCircuit c.base.circ)
+        (termToCirc (circToTerm c.base)).circ _ _
+        (CTerm.toCirc_spec (circToTerm c.base)) false (ofCircuit_typed c.base.typed) c.base.ground θ
+        (models_empty θ)
+      have hc'run := toCircuit_correct _ (ofCircuit c.base.circ) c' _ _ hc' false
+        (ofCircuit_typed c.base.typed) c.base.ground θ (models_empty θ)
+      show Circ.run θ (termToCirc (circToTerm c.base)).circ = Circ.run θ c.base.circ
+      rw [hchosen, ← hc'run, hrun]
+
+
+/-! ## Why the correspondence is only almost an isomorphism on raw syntax
+
+Two features of the raw syntax keep `toCircuit` and `ofCircuit` from being
+inverse on the nose.
+
+* The translation is many-to-one. Host-side computation, such as beta
+  reduction, disappears, and a lambda abstraction has no circuit at all.
+* Negative weights. A closed well-typed term may carry a negative
+  coefficient and denote a matrix that is not positive semidefinite. Such a
+  term lies outside the physical fragment, and no circuit of the physical
+  fragment has the same semantics. -/
+
+/-- The term `2 |0⟩⟨0| + (-1) |1⟩⟨1|` is closed, well typed and translates to a
+circuit, but its denotation is not positive semidefinite. -/
+theorem negative_weight_term_not_physical :
+    Repaired.WTyping false Ctx.empty subjectReductionCounterTerm (.dens 1) ∧
+    (∃ c, toCircuit 10 subjectReductionCounterTerm = some c) ∧
+    ∀ θ, ¬ PhysicalVal (Repaired.denote θ subjectReductionCounterTerm) := by
+  refine ⟨Repaired.wtyping_mono (fun _ => rfl) (Repaired.wtyping_of_typing subjectReductionCounterTerm_typed),
+    ⟨_, rfl⟩, fun θ h => ?_⟩
+  have hd : Repaired.denote θ subjectReductionCounterTerm =
+      ⟨.dens 1, subjectReductionCounterMatrix⟩ := by
+    rw [Repaired.soundness (Γ := Ctx.empty) (fun i A h => by simp [Ctx.empty] at h)
+      subjectReductionCounterTerm_typed subjectReductionCounterTerm_step]
+    rfl
+  rw [hd] at h
+  exact not_posSemidef_subjectReductionCounterMatrix h
+
+/-- No circuit of the physical fragment has the semantics of
+`2 |0⟩⟨0| + (-1) |1⟩⟨1|`. -/
+theorem negative_weight_term_no_physical_circuit (c : PCirc) (θ : Repaired.Env) :
+    Circ.run θ c.base.circ ≠ Repaired.denote θ subjectReductionCounterTerm := by
+  intro h
+  have hp := c.physical θ
+  rw [h] at hp
+  exact negative_weight_term_not_physical.2.2 θ hp
+
+/-- Many-to-one: the beta redex `(λ x. x) |0⟩⟨0|` and its reduct `|0⟩⟨0|`
+are syntactically different, yet both translate to the same circuit. -/
+theorem beta_redex_same_circuit :
+    Term.app (.lam (.dens 1) (.dens 1) (.var 0)) (.dens 1 proj0) ≠ .dens 1 proj0 ∧
+    toCircuit 5 (.app (.lam (.dens 1) (.dens 1) (.var 0)) (.dens 1 proj0)) =
+      toCircuit 5 (.dens 1 proj0) := by
+  constructor
+  · intro h; cases h
+  · simp [toCircuit, Term.subst, Term.subst0]
 
 end LambdaRhoCirc.Circuit
 

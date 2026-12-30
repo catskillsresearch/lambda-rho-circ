@@ -1217,6 +1217,10 @@ theorem correct_bundle : ∀ fuel, CorrectC fuel ∧ CorrectS fuel ∧ CorrectB 
             · simp at h
 
 theorem toCircuit_correct (fuel : Nat) : CorrectC fuel := (correct_bundle fuel).1
+/-- The circuit operational semantics agrees with the repaired denotational
+semantics on every closed ground term that translates to a circuit. -/
+theorem circuit_semantics_agrees (fuel : Nat) : CorrectC fuel := toCircuit_correct fuel
+
 theorem toCircuitSum_correct (fuel : Nat) : CorrectS fuel := (correct_bundle fuel).2.1
 theorem toCircuitBranches_correct (fuel : Nat) : CorrectB fuel := (correct_bundle fuel).2.2
 
