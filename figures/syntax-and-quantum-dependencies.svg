@@ -1,34 +1,41 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="445" height="596" viewBox="-222.6 -46.2 445.2 596.4">
+<svg xmlns="http://www.w3.org/2000/svg" width="445" height="697" viewBox="-222.6 -46.2 445.2 697.2">
 <defs><marker id='arr' viewBox='0 0 10 10' refX='9' refY='5' markerWidth='7' markerHeight='7' orient='auto-start-reverse'><path d='M 0 1 L 10 5 L 0 9 z' fill='#1b5e20'/></marker></defs>
-<rect x='-222.6' y='-46.2' width='445.2' height='596.4' fill='white'/>
-<path d='M -109.2 26.2 C -109.2 201.6, 0.0 201.6, 0.0 376.9' fill='none' stroke='#1b5e20' stroke-width='1.5' marker-end='url(#arr)'/>
-<path d='M 0.0 429.4 C 0.0 453.6, 0.0 453.6, 0.0 477.8' fill='none' stroke='#1b5e20' stroke-width='1.5' marker-end='url(#arr)'/>
-<path d='M -109.2 328.6 C -109.2 352.8, 0.0 352.8, 0.0 376.9' fill='none' stroke='#1b5e20' stroke-width='1.5' marker-end='url(#arr)'/>
-<path d='M 109.2 328.6 C 109.2 352.8, 0.0 352.8, 0.0 376.9' fill='none' stroke='#1b5e20' stroke-width='1.5' marker-end='url(#arr)'/>
-<path d='M 0.0 227.8 C 0.0 252.0, -109.2 252.0, -109.2 276.1' fill='none' stroke='#1b5e20' stroke-width='1.5' marker-end='url(#arr)'/>
-<path d='M 0.0 227.8 C 0.0 252.0, 109.2 252.0, 109.2 276.1' fill='none' stroke='#1b5e20' stroke-width='1.5' marker-end='url(#arr)'/>
+<rect x='-222.6' y='-46.2' width='445.2' height='697.2' fill='white'/>
+<path d='M 0.0 227.8 C 0.0 252.0, 0.0 252.0, 0.0 276.1' fill='none' stroke='#1b5e20' stroke-width='1.5' marker-end='url(#arr)'/>
+<path d='M -109.2 26.2 C -109.2 252.0, 0.0 252.0, 0.0 477.8' fill='none' stroke='#1b5e20' stroke-width='1.5' marker-end='url(#arr)'/>
+<path d='M 0.0 530.2 C 0.0 554.4, 0.0 554.4, 0.0 578.5' fill='none' stroke='#1b5e20' stroke-width='1.5' marker-end='url(#arr)'/>
+<path d='M -109.2 429.4 C -109.2 453.6, 0.0 453.6, 0.0 477.8' fill='none' stroke='#1b5e20' stroke-width='1.5' marker-end='url(#arr)'/>
+<path d='M 109.2 429.4 C 109.2 453.6, 0.0 453.6, 0.0 477.8' fill='none' stroke='#1b5e20' stroke-width='1.5' marker-end='url(#arr)'/>
+<path d='M 0.0 328.6 C 0.0 352.8, -109.2 352.8, -109.2 376.9' fill='none' stroke='#1b5e20' stroke-width='1.5' marker-end='url(#arr)'/>
+<path d='M 0.0 328.6 C 0.0 352.8, 109.2 352.8, 109.2 376.9' fill='none' stroke='#1b5e20' stroke-width='1.5' marker-end='url(#arr)'/>
 <path d='M 0.0 127.0 C 0.0 151.2, 0.0 151.2, 0.0 175.3' fill='none' stroke='#1b5e20' stroke-width='1.5' marker-end='url(#arr)'/>
+<path d='M 0.0 127.0 C 0.0 201.6, 0.0 201.6, 0.0 276.1' fill='none' stroke='#1b5e20' stroke-width='1.5' marker-end='url(#arr)'/>
+<path d='M 109.2 26.2 C 109.2 100.8, 0.0 100.8, 0.0 175.3' fill='none' stroke='#1b5e20' stroke-width='1.5' marker-end='url(#arr)'/>
 <path d='M 109.2 26.2 C 109.2 50.4, 0.0 50.4, 0.0 74.5' fill='none' stroke='#1b5e20' stroke-width='1.5' marker-end='url(#arr)'/>
-<rect x='-92.4' y='477.8' width='184.8' height='52.5' rx='5' fill='#f2f8f2' stroke='#1b5e20' stroke-width='1.4'/>
-<text x='0.0' y='493.0' text-anchor='middle' font-family='Times, serif' font-size='12.5' fill='#111'>Types of the</text>
-<text x='0.0' y='508.0' text-anchor='middle' font-family='Times, serif' font-size='12.5' fill='#111'>Density-Matrix Lambda</text>
-<text x='0.0' y='523.0' text-anchor='middle' font-family='Times, serif' font-size='12.5' fill='#111'>Calculus</text>
+<rect x='-92.4' y='175.3' width='184.8' height='52.5' rx='5' fill='#f2f8f2' stroke='#1b5e20' stroke-width='1.4'/>
+<text x='0.0' y='190.6' text-anchor='middle' font-family='Times, serif' font-size='12.5' fill='#111'>Definitions Shared by</text>
+<text x='0.0' y='205.6' text-anchor='middle' font-family='Times, serif' font-size='12.5' fill='#111'>the Palomar Challenge</text>
+<text x='0.0' y='220.6' text-anchor='middle' font-family='Times, serif' font-size='12.5' fill='#111'>and the Library</text>
+<rect x='-92.4' y='578.5' width='184.8' height='52.5' rx='5' fill='#f2f8f2' stroke='#1b5e20' stroke-width='1.4'/>
+<text x='0.0' y='593.8' text-anchor='middle' font-family='Times, serif' font-size='12.5' fill='#111'>Types of the</text>
+<text x='0.0' y='608.8' text-anchor='middle' font-family='Times, serif' font-size='12.5' fill='#111'>Density-Matrix Lambda</text>
+<text x='0.0' y='623.8' text-anchor='middle' font-family='Times, serif' font-size='12.5' fill='#111'>Calculus</text>
 <rect x='-201.6' y='-26.2' width='184.8' height='52.5' rx='5' fill='#f2f8f2' stroke='#1b5e20' stroke-width='1.4'/>
 <text x='-109.2' y='-3.5' text-anchor='middle' font-family='Times, serif' font-size='12.5' fill='#111'>Terms and Density-Matrix</text>
 <text x='-109.2' y='11.5' text-anchor='middle' font-family='Times, serif' font-size='12.5' fill='#111'>Constants</text>
-<rect x='-92.4' y='376.9' width='184.8' height='52.5' rx='5' fill='#f2f8f2' stroke='#1b5e20' stroke-width='1.4'/>
-<text x='0.0' y='392.2' text-anchor='middle' font-family='Times, serif' font-size='12.5' fill='#111'>Density Matrices,</text>
-<text x='0.0' y='407.2' text-anchor='middle' font-family='Times, serif' font-size='12.5' fill='#111'>Unitary Evolution, and</text>
-<text x='0.0' y='422.2' text-anchor='middle' font-family='Times, serif' font-size='12.5' fill='#111'>Projective Measurement</text>
-<rect x='-201.6' y='276.1' width='184.8' height='52.5' rx='5' fill='#f2f8f2' stroke='#1b5e20' stroke-width='1.4'/>
-<text x='-109.2' y='298.9' text-anchor='middle' font-family='Times, serif' font-size='12.5' fill='#111'>Density Preservation</text>
-<text x='-109.2' y='313.9' text-anchor='middle' font-family='Times, serif' font-size='12.5' fill='#111'>under Quantum Operations</text>
-<rect x='16.8' y='276.1' width='184.8' height='52.5' rx='5' fill='#f2f8f2' stroke='#1b5e20' stroke-width='1.4'/>
-<text x='109.2' y='298.9' text-anchor='middle' font-family='Times, serif' font-size='12.5' fill='#111'>Pauli Operator Basis and</text>
-<text x='109.2' y='313.9' text-anchor='middle' font-family='Times, serif' font-size='12.5' fill='#111'>Combined Decomposition</text>
-<rect x='-92.4' y='175.3' width='184.8' height='52.5' rx='5' fill='#f2f8f2' stroke='#1b5e20' stroke-width='1.4'/>
-<text x='0.0' y='198.1' text-anchor='middle' font-family='Times, serif' font-size='12.5' fill='#111'>Spectral Decomposition</text>
-<text x='0.0' y='213.1' text-anchor='middle' font-family='Times, serif' font-size='12.5' fill='#111'>of the Pauli Matrices</text>
+<rect x='-92.4' y='477.8' width='184.8' height='52.5' rx='5' fill='#f2f8f2' stroke='#1b5e20' stroke-width='1.4'/>
+<text x='0.0' y='493.0' text-anchor='middle' font-family='Times, serif' font-size='12.5' fill='#111'>Density Matrices,</text>
+<text x='0.0' y='508.0' text-anchor='middle' font-family='Times, serif' font-size='12.5' fill='#111'>Unitary Evolution, and</text>
+<text x='0.0' y='523.0' text-anchor='middle' font-family='Times, serif' font-size='12.5' fill='#111'>Projective Measurement</text>
+<rect x='-201.6' y='376.9' width='184.8' height='52.5' rx='5' fill='#f2f8f2' stroke='#1b5e20' stroke-width='1.4'/>
+<text x='-109.2' y='399.7' text-anchor='middle' font-family='Times, serif' font-size='12.5' fill='#111'>Density Preservation</text>
+<text x='-109.2' y='414.7' text-anchor='middle' font-family='Times, serif' font-size='12.5' fill='#111'>under Quantum Operations</text>
+<rect x='16.8' y='376.9' width='184.8' height='52.5' rx='5' fill='#f2f8f2' stroke='#1b5e20' stroke-width='1.4'/>
+<text x='109.2' y='399.7' text-anchor='middle' font-family='Times, serif' font-size='12.5' fill='#111'>Pauli Operator Basis and</text>
+<text x='109.2' y='414.7' text-anchor='middle' font-family='Times, serif' font-size='12.5' fill='#111'>Combined Decomposition</text>
+<rect x='-92.4' y='276.1' width='184.8' height='52.5' rx='5' fill='#f2f8f2' stroke='#1b5e20' stroke-width='1.4'/>
+<text x='0.0' y='298.9' text-anchor='middle' font-family='Times, serif' font-size='12.5' fill='#111'>Spectral Decomposition</text>
+<text x='0.0' y='313.9' text-anchor='middle' font-family='Times, serif' font-size='12.5' fill='#111'>of the Pauli Matrices</text>
 <rect x='-92.4' y='74.5' width='184.8' height='52.5' rx='5' fill='#f2f8f2' stroke='#1b5e20' stroke-width='1.4'/>
 <text x='0.0' y='97.3' text-anchor='middle' font-family='Times, serif' font-size='12.5' fill='#111'>Reconstruction and Unit</text>
 <text x='0.0' y='112.3' text-anchor='middle' font-family='Times, serif' font-size='12.5' fill='#111'>Coefficient Sum</text>

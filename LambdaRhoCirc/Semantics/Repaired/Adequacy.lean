@@ -1,5 +1,7 @@
 module
 
+public import LambdaRhoCirc.StatementDefs
+
 public import LambdaRhoCirc.Semantics.Adequacy
 public import LambdaRhoCirc.Semantics.StrongNormalisation
 
@@ -37,12 +39,6 @@ open scoped Kronecker Classical
 namespace LambdaRhoCirc.Repaired
 
 /-! ## Unit-trace Hermitian matrices -/
-
-/-- A matrix is unit-trace Hermitian if it is Hermitian and has trace `1`.
-This class is closed under every matrix rewrite rule, including affine real
-linear combinations with negative weights. -/
-def IsUnitHerm {n : Nat} (ρ : Op n) : Prop :=
-  ρ.IsHermitian ∧ ρ.trace = 1
 
 lemma isUnitHerm_of_isDensity {n : Nat} {ρ : Op n} (h : IsDensity ρ) :
     IsUnitHerm ρ :=
@@ -158,52 +154,6 @@ lemma combinedDecomposition_coeff_sum_unitHerm (n : Nat) {ρ : Op n}
   simp
 
 /-! ## Relaxed typing invariant `WTyping` -/
-
-/-- Non-linear typing invariant parameterised by `b : Bool`:
-- `b = true` enforces `IsUnitHerm ρ` on matrix constants and
-  `(xs.map Prod.fst).sum = 1` on sums, with `b = true` on nonzero-weight
-  summands and `b = false` on zero-weight summands.
-- `b = false` drops those scalar/matrix invariants (used inside zero-weight
-  branches). -/
-inductive WTyping : Bool → Ctx → Term → Ty → Prop where
-  | ax {b : Bool} {Γ : Ctx} {i : Nat} {A : Ty} :
-      Γ i = some A → WTyping b Γ (.var i) A
-  | lolliI {b : Bool} {Γ : Ctx} {body : Term} {A B : Ty} :
-      WTyping b (Ctx.cons (some A) Γ) body B →
-      WTyping b Γ (.lam A B body) (.lolli A B)
-  | lolliE {b : Bool} {Γ : Ctx} {fn arg : Term} {A B : Ty} :
-      WTyping b Γ fn (.lolli A B) →
-      WTyping b Γ arg A →
-      WTyping b Γ (.app fn arg) B
-  | densAx {b : Bool} {Γ : Ctx} {n : Nat} {ρ : Op n} :
-      (b = true → IsUnitHerm ρ) →
-      WTyping b Γ (.dens n ρ) (.dens n)
-  | unitary {b : Bool} {Γ : Ctx} {m n : Nat} {U : Op m} {t : Term} :
-      m ≤ n → IsUnitary U →
-      WTyping b Γ t (.dens n) →
-      WTyping b Γ (.unitary m U t) (.dens n)
-  | meas {b : Bool} {Γ : Ctx} {m n : Nat} {t : Term} :
-      m ≤ n →
-      WTyping b Γ t (.dens n) →
-      WTyping b Γ (.meas m t) (.meas m n)
-  | tensor {b : Bool} {Γ : Ctx} {t r : Term} {n m : Nat} :
-      WTyping b Γ t (.dens n) →
-      WTyping b Γ r (.dens m) →
-      WTyping b Γ (.tensor t r) (.dens (n + m))
-  | sum {b : Bool} {Γ : Ctx} {A : Ty} {xs : List (ℝ × Term)} :
-      xs ≠ [] →
-      (b = true → (xs.map Prod.fst).sum = 1) →
-      (∀ p ∈ xs, WTyping (b && decide (p.1 ≠ 0)) Γ p.2 A) →
-      WTyping b Γ (.sum xs) A
-  | letcase {b : Bool} {Γ : Ctx} {m n : Nat} {r : Term} {branches : List Term} {A : Ty} :
-      branches.length = 2 ^ m →
-      (∀ t ∈ branches, WTyping b (Ctx.single (.dens n)) t A) →
-      WTyping b Γ r (.meas m n) →
-      WTyping b Γ (.letcase m r branches) A
-  | qlet {b : Bool} {Γ : Ctx} {n : Nat} {t s : Term} {A : Ty} :
-      WTyping b Γ t (.dens n) →
-      WTyping b (Ctx.consN n (some (.dens 1)) Γ) s A →
-      WTyping b Γ (.qlet n t s) A
 
 lemma wtyping_mono {b1 b2 : Bool} (hb : b2 = true → b1 = true)
     {Γ : Ctx} {t : Term} {A : Ty} (ht : WTyping b1 Γ t A) :
@@ -1032,8 +982,6 @@ private lemma denote_eq_mk_rep {θ : Env} {t : Term} {A : Ty}
     (h : (denote θ t).ty = A) : denote θ t = ⟨A, (denote θ t).proj A⟩ :=
   val_eq_of_ty h
 
-
-
 /-- Soundness of the repaired semantics for `WTyping true`: every operational
 step preserves the repaired denotation. -/
 theorem wtyping_soundness {Γ : Ctx} {θ : Env} {t r : Term} {A : Ty}
@@ -1460,25 +1408,6 @@ private lemma split_dropAt_both {k : Nat} {Γ Γ1 Γ2 : Ctx}
   · subst hi; exact Or.inl ⟨by simp [dropAt], by simp [dropAt]⟩
   · simpa [dropAt, hi] using hs i
 
-/-- A context `C` does not mention the hole's de Bruijn index `k` outside the
-hole itself (only relevant for additive `sumAt`, where sibling summands share
-the typing context). -/
-def HoleFresh : Ctx' → Nat → Prop
-  | .hole, _ => True
-  | .lam _ _ body, k => HoleFresh body (k + 1)
-  | .appL fn _, k => HoleFresh fn k
-  | .appR _ arg, k => HoleFresh arg k
-  | .unitary _ _ s, k => HoleFresh s k
-  | .meas _ s, k => HoleFresh s k
-  | .tensorL s _, k => HoleFresh s k
-  | .tensorR _ r, k => HoleFresh r k
-  | .sumAt pref _ s suff, k =>
-      (∀ q ∈ pref, ¬ Free k q.2) ∧ HoleFresh s k ∧ (∀ q ∈ suff, ¬ Free k q.2)
-  | .letcaseScrut _ s _, k => HoleFresh s k
-  | .letcaseBranch _ _ _ b _, k => HoleFresh b (k + 1)
-  | .qletSrc _ s _, k => HoleFresh s k
-  | .qletBody n _ body, k => HoleFresh body (k + n)
-
 private lemma typing_dropAt_of_not_free {Γ : Ctx} {t : Term} {A : Ty}
     (ht : Typing Γ t A) : ∀ {k : Nat}, ¬ Free k t → Typing (dropAt k Γ) t A := by
   induction ht with
@@ -1645,16 +1574,6 @@ private lemma ctx_plug_typing_aux {A : Ty} {t : Term} (ht : Typing Ctx.empty t A
             refine ctx_plug_typing_aux ht body (k + n) _ _ hfr ?_ hbody
             rw [Ctx.consN_of_ge (Nat.le_add_left _ _), Nat.add_sub_cancel]
             exact h2.trans hΓ
-
-/-- Observational equivalence up to unit-trace Hermitian matrix normal forms
-(the natural refinement of Definition 5.1 for Section 3.4's affine real
-combinations). -/
-def ObsEqHerm (A : Ty) (t r : Term) : Prop :=
-  ∀ (C : Ctx') (n : Nat),
-    HoleFresh C 0 →
-    Typing (Ctx.single A) (C.fillVar 0) (.dens n) →
-    ∃ ρ : Op n, IsUnitHerm ρ ∧
-      Steps (C.plug t) (.dens n ρ) ∧ Steps (C.plug r) (.dens n ρ)
 
 /-- Theorem 5.5 (Adequacy) for the repaired semantics, up to unit-trace
 Hermitian matrix normal forms. -/

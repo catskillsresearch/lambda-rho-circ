@@ -264,9 +264,20 @@ def diagrams() -> None:
                 old.unlink()
     file_chapter = {m["file"]: m["chapter"] for m in MODULES}
     chap_edges: set[tuple[int, int]] = set()
+    # The shared definitions module is imported by modules in several chapters
+    # and itself imports modules from several chapters. Counting those edges
+    # makes the chapter graph cyclic and collapses the overview into one
+    # column whose arrows cross the labels. The overview therefore shows the
+    # dependencies among the chapters' own modules; the shared module appears
+    # in its chapter diagram.
+    shared = "LambdaRhoCirc/StatementDefs.lean"
     for m in MODULES:
+        if m["file"] == shared:
+            continue
         for imp in imports_of(ROOT / m["file"]):
             dest = mod_to_file(imp)
+            if dest == shared:
+                continue
             if dest in file_chapter and file_chapter[dest] != m["chapter"]:
                 chap_edges.add((m["chapter"], file_chapter[dest]))
 

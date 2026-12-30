@@ -6,7 +6,7 @@ A Lean 4 formalization of the density-matrix lambda calculus of Díaz-Caro and M
 
 The blueprint file [`lambda-rho-circ-blueprint-mpe.md`](lambda-rho-circ-blueprint-mpe.md) is a conceptual sketch. Where the sketch differs from the 2026 paper, the paper is the source of truth. The differences are recorded below. The circuit operational semantics from the blueprint is formalized as an addition beyond the paper (row 24).
 
-The full English writeup is [`LambdaRhoCirc.pdf`](LambdaRhoCirc.pdf), the standalone submission archive is [`lambda-rho-circ-hexagon.zip`](lambda-rho-circ-hexagon.zip), and the Palomar verification setup lives in [`Challenge.lean`](Challenge.lean), [`Solution.lean`](Solution.lean), [`comparator.json`](comparator.json), [`formalization.yaml`](formalization.yaml), and [`model-cards.md`](model-cards.md).
+The full English writeup is [`LambdaRhoCirc.pdf`](LambdaRhoCirc.pdf), the standalone submission archive is [`lambda-rho-circ-hexagon.zip`](lambda-rho-circ-hexagon.zip), and the Palomar verification setup lives in [`Challenge.lean`](Challenge.lean), [`Solution.lean`](Solution.lean), [`comparator.json`](comparator.json), [`formalization.yaml`](formalization.yaml), and [`model-cards.md`](model-cards.md). The definitions used in the compared statements are declared in [`LambdaRhoCirc/StatementDefs.lean`](LambdaRhoCirc/StatementDefs.lean), which both `Challenge.lean` and the library import. The repository is licensed under Apache-2.0 ([`LICENSE`](LICENSE)).
 
 ## Build
 

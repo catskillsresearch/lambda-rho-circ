@@ -37,6 +37,29 @@ MODULES = [
     # Chapter 1: Syntax and Quantum Matrix Preliminaries
     {
         "chapter": 1,
+        "file": "LambdaRhoCirc/StatementDefs.lean",
+        "title": "Definitions Shared by the Palomar Challenge and the Library",
+        "body": (
+            r"The Palomar comparison checks that each theorem stated in \texttt{Challenge.lean} is the same statement, "
+            r"over the same definitions, as the theorem proved in the library. To make that identity structural, the "
+            r"definitions that occur in the compared statements are declared once, in this module, and imported both by "
+            r"the library modules that use them and by \texttt{Challenge.lean}. Names and namespaces are unchanged. "
+            r"The module contains the index equivalence \texttt{succIndexEquiv} and the reconstruction maps "
+            r"\texttt{combinedMatrix} and \texttt{reconstructed} of Proposition~3.1; the first-qubit partial trace "
+            r"\texttt{partialTrace1} and the Bell state \texttt{bell00}; the freeness predicate \texttt{Free} and "
+            r"strong normalisation \texttt{SNStep}; the one-hole contexts \texttt{Ctx'} with \texttt{Ctx'.plug} and "
+            r"\texttt{Ctx'.fillVar}, and observational equivalence \texttt{ObsEq}; the environment predicate "
+            r"\texttt{Models}; and the refined notions \texttt{IsUnitHerm}, \texttt{WTyping}, \texttt{HoleFresh}, "
+            r"and \texttt{ObsEqHerm}. It also contains the counterexample term "
+            r"$2\,|0\rangle\langle 0| + (-1)\,|1\rangle\langle 1|$, the Section~6 gates and protocol terms, and the "
+            r"circuit language \texttt{Circ}, its semantics \texttt{Circ.run}, the translations \texttt{toCircuit} and "
+            r"\texttt{ofCircuit}, and the physical fragment \texttt{PTerm} and \texttt{PCirc}. No theorem of the "
+            r"formalization is proved here, apart from the elementary index identity \texttt{succPow} used by "
+            r"\texttt{succIndexEquiv}."
+        ),
+    },
+    {
+        "chapter": 1,
         "file": "LambdaRhoCirc/Syntax/Types.lean",
         "title": "Types of the Density-Matrix Lambda Calculus",
         "quote": "types",
@@ -515,9 +538,9 @@ MODULES = [
         "body": (
             r"This chapter formalizes a hardware operational semantics derived from the repository blueprint "
             r"(an addition not present in the source paper). An abstract dynamic-circuit language $\mathrm{Circ}$ "
-            r"comprises circuit variables, state initializations $\mathrm{init}$, unitary gates $\mathrm{gate}$, "
-            r"measurements $\mathrm{measure}$, tensor composition $\mathrm{tensor}$, weighted mixtures $\mathrm{mix}$, "
-            r"dynamic classical branching $\mathrm{measureCase}$, and a primitive Pauli-decomposition split "
+            r"comprises circuit variables, state preparations $\mathrm{prep}$, unitary gates $\mathrm{gate}$, "
+            r"tensor composition $\mathrm{tensor}$, weighted mixtures $\mathrm{mix}$, "
+            r"dynamic classical branching $\mathrm{measureCase}$, measurement tags $\mathrm{measureTag}$, and a primitive Pauli-decomposition split "
             r"$\mathrm{split}$. Its operational semantics $\mathrm{Circ.run}$ evaluates circuits directly into "
             r"$\mathrm{Repaired.Val}$. A fuelled translator $\mathrm{toCircuit}$ normalizes host-side $\beta$-redexes "
             r"via $\mathrm{hostStep}$ and translates ground constructs structurally; $\mathrm{circuit\_semantics\_agrees}$ "
