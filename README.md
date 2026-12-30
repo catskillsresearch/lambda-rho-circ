@@ -65,6 +65,8 @@ The denotation follows Section 4. It is a total function of the term and a total
 
 Progress is proved in the open-term form of Appendix C.3, and Theorem 5.2 follows for the empty context. Sums are lists, so a nested sum is a different term from its flattening. The paper treats `∑` as associative, which identifies those two terms. The proof uses the list reading. A well-typed sum of type `n` is never a value, and a nested sum reduces by congruence when an inner summand reduces. Table 2 has no flattening rule, and the closed theorem does not need one.
 
+The repaired semantics is an improvement of Section 4. A measurement type `(m, n)` is interpreted as a formal real linear combination of matrices, `Op n →₀ ℝ`, rather than as their matrix sum. `π^m t` denotes the single component of weight `1` keyed by the matrix of `t`. `letcase^∘` applies the original per-measurement clause to each component and takes the weighted sum, which is what the reduction rules do. Every other clause is unchanged. Under this interpretation, semantic substitution, type preservation of denotation, and soundness hold for every reduction rule, including `letcaseSum`. The counterexample to the original semantics is sound after the repair. On a single measurement, the repaired and original `letcase^∘` clauses agree for ground-typed branches. Later stages use the repaired semantics.
+
 A well-typed term denotes a value of its type, so soundness comparisons do not use the default value of an ill-typed term. A discarding `letcase^∘` branch is affine: if the branch ignores its variable, its denotation is a constant `c`, and `p · F(σ/p) = L(σ) + tr(σ) · c` is linear in `σ` when `p ≠ 0`. Discard alone therefore preserves the combination. The intermediate step of Appendix C.6 needs that affine argument in place of linearity. The `letcase^∘` clause of Section 4 divides by the Born weight. Section 3.4 allows negative coefficients, and a well-typed measurement can have Born weight zero while `π ρ π†` is nonzero. On that input the clause is undefined. For every stand-in matrix `σ`, the counterexample still has `0 • σ + 1 • rhoOne ≠ block`, so the failure does not depend on the default chosen in `postMeas`. The distributivity rule `letcaseSum` does not preserve the denotation: the combined scrutinee drops an outcome whose total weight vanishes, while the distributed reduct keeps the contributions of the summands. Several other rules of the original semantics are recorded as separate soundness lemmas.
 
 ## Status
@@ -90,10 +92,11 @@ A well-typed term denotes a value of its type, so soundness comparisons do not u
 | 17 | Denotational semantics, Section 4 | Implemented |
 | 18 | Semantic substitution lemma, Appendix C.5 | Proved |
 | 19 | Soundness, Theorem 5.4, original semantics | Counterexample |
-| 20 | Adequacy, Theorem 5.5 | Pending |
-| 21 | Discard as partial trace, Proposition 5.1 | Pending |
-| 22 | Teleportation and bit-flip examples | Pending |
-| 23 | Qiskit compilation from the blueprint | Pending |
+| 20 | Soundness, Theorem 5.4, repaired semantics | Proved |
+| 21 | Adequacy, Theorem 5.5 | Pending |
+| 22 | Discard as partial trace, Proposition 5.1 | Pending |
+| 23 | Teleportation and bit-flip examples | Pending |
+| 24 | Qiskit compilation from the blueprint | Pending |
 
 Finished theorems will be marked Proved. A stated theorem that fails on the paper's rules is marked Counterexample.
 
@@ -116,6 +119,7 @@ Finished theorems will be marked Proved. A stated theorem that fails on the pape
 * [`LambdaRhoCirc/Semantics/SemanticSubstitution.lean`](LambdaRhoCirc/Semantics/SemanticSubstitution.lean) semantic substitution lemma, Appendix C.5
 * [`LambdaRhoCirc/Semantics/Progress.lean`](LambdaRhoCirc/Semantics/Progress.lean) Progress, Theorem 5.2 and Appendix C.3
 * [`LambdaRhoCirc/Semantics/Soundness.lean`](LambdaRhoCirc/Semantics/Soundness.lean) type preservation of denotation, soundness lemmas for the original semantics, and the `letcaseSum` counterexample to Theorem 5.4
+* [`LambdaRhoCirc/Semantics/Repaired/`](LambdaRhoCirc/Semantics/Repaired/) repaired measurement semantics, semantic substitution, and soundness for every reduction rule
 
 ## References
 

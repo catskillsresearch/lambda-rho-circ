@@ -1,0 +1,224 @@
+module
+
+public import Mathlib.Data.Finsupp.SMul
+public import Mathlib.Data.Finsupp.Single
+public import LambdaRhoCirc.Semantics.Denotational
+
+/-!
+# Repaired denotational semantics
+
+The original interpretation of `(m, n)` is a matrix, the sum of the
+conjugated projectors. A signed combination can then have Born weight zero
+while a projector sandwich is nonzero, and `letcaseSum` does not preserve
+that denotation.
+
+The repaired interpretation of `(m, n)` is the free real vector space on
+`n`-qubit matrices, `Op n →₀ ℝ`. A measurement `π^m t` denotes the single
+component of weight `1` keyed by the matrix of `t`. `letcase^∘` applies the
+Section 4 clause to each component and takes the weighted sum. Every other
+clause is the clause of Section 4. Addition and scaling are the
+`Module ℝ` operations of each domain.
+-/
+
+@[expose] public section
+
+open Matrix
+open scoped Kronecker Classical
+
+namespace LambdaRhoCirc.Repaired
+
+/-- Semantic domains of the repaired interpretation. A measurement type is
+a formal real combination of matrices. -/
+@[reducible] def Sem : Ty → Type
+  | .dens n => Op n
+  | .meas _ n => Op n →₀ ℝ
+  | .lolli A B => Sem A → Sem B
+
+/-- Each repaired domain is an additive commutative group. -/
+noncomputable instance instAddCommGroupSem : (A : Ty) → AddCommGroup (Sem A)
+  | .dens n => inferInstanceAs (AddCommGroup (Op n))
+  | .meas _ n => inferInstanceAs (AddCommGroup (Op n →₀ ℝ))
+  | .lolli _ B =>
+      let _ := instAddCommGroupSem B
+      inferInstance
+
+/-- Each repaired domain is a real vector space. -/
+noncomputable instance instModuleRealSem : (A : Ty) → Module ℝ (Sem A)
+  | .dens n => LambdaRhoCirc.instModuleRealOp n
+  | .meas _ n => inferInstanceAs (Module ℝ (Op n →₀ ℝ))
+  | .lolli _ B =>
+      let _ := instAddCommGroupSem B
+      let _ := instModuleRealSem B
+      inferInstance
+
+/-- Zero, taken from the additive group. -/
+noncomputable def semZero (A : Ty) : Sem A := 0
+
+/-- Addition, taken from the additive group. -/
+noncomputable def semAdd (A : Ty) (x y : Sem A) : Sem A := x + y
+
+/-- Real scaling, taken from the module structure. -/
+noncomputable def semSmul (A : Ty) (c : ℝ) (x : Sem A) : Sem A := c • x
+
+/-- Fold a real linear combination. -/
+noncomputable def semSum (A : Ty) : List (ℝ × Sem A) → Sem A
+  | [] => semZero A
+  | p :: ps => semAdd A (semSmul A p.1 p.2) (semSum A ps)
+
+/-- A semantic value, tagged by the type of its domain. -/
+structure Val where
+  /-- Type of the value. -/
+  ty : Ty
+  /-- Element of `Sem ty`. -/
+  val : Sem ty
+
+/-- Default value used for ill-typed terms. -/
+noncomputable def defaultVal : Val :=
+  ⟨.dens 0, (0 : Op 0)⟩
+
+/-- Read a value at type `A`, or return zero if the tag differs. -/
+noncomputable def Val.proj (A : Ty) (v : Val) : Sem A :=
+  if h : v.ty = A then h ▸ v.val else semZero A
+
+/-- Matrix carried by a density-matrix value. -/
+def Val.asDens : Val → Option ((n : Nat) × Op n)
+  | ⟨.dens n, ρ⟩ => some ⟨n, ρ⟩
+  | ⟨.meas _ _, _⟩ => none
+  | ⟨.lolli _ _, _⟩ => none
+
+/-- Apply a function value. The argument must carry the annotated domain. -/
+noncomputable def Val.apply (f a : Val) : Val :=
+  match f with
+  | ⟨.lolli A B, fn⟩ =>
+      if a.ty = A then ⟨B, fn (a.proj A)⟩ else defaultVal
+  | ⟨.dens _, _⟩ => defaultVal
+  | ⟨.meas _ _, _⟩ => defaultVal
+
+/-- Total environment. -/
+def Env := Nat → Val
+
+/-- The empty environment. -/
+noncomputable def Env.empty : Env :=
+  fun _ => defaultVal
+
+/-- Extend an environment by one innermost value. -/
+def Env.cons (v : Val) (θ : Env) : Env
+  | 0 => v
+  | i + 1 => θ i
+
+/-- Extend an environment by a list of innermost values. -/
+def Env.consList (vs : List Val) (θ : Env) : Env :=
+  fun i => if h : i < vs.length then vs[i] else θ (i - vs.length)
+
+@[simp] lemma Env.cons_zero (v : Val) (θ : Env) : θ.cons v 0 = v :=
+  rfl
+
+@[simp] lemma Env.cons_succ (v : Val) (θ : Env) (i : Nat) :
+    θ.cons v (i + 1) = θ i :=
+  rfl
+
+lemma Env.consList_lt {vs : List Val} {θ : Env} {i : Nat} (h : i < vs.length) :
+    θ.consList vs i = vs[i] := by
+  simp [Env.consList, h]
+
+lemma Env.consList_ge {vs : List Val} {θ : Env} {i : Nat} (h : vs.length ≤ i) :
+    θ.consList vs i = θ (i - vs.length) := by
+  simp [Env.consList, Nat.not_lt.mpr h]
+
+/-- Weighted combination of the body denotations of a `let`. -/
+noncomputable def qletSem (A : Ty) (n : Nat) (ρ : Op n)
+    (vals : List (Op 1) → Sem A) : Sem A :=
+  semSum A ((combinedDecomposition n ρ).map fun p => (p.1, vals p.2))
+
+mutual
+  /-- Born-weighted denotations of the branches on one matrix. -/
+  noncomputable def letcaseBranchVals (θ : Env) (m n : Nat) (A : Ty) (ρ : Op n) :
+      Nat → List Term → List (ℝ × Sem A)
+    | _, [] => []
+    | i, b :: bs =>
+        let π := padProj m n ⟨i % (2 ^ m), Nat.mod_lt _ (Nat.pow_pos (by decide))⟩
+        let ρi := postMeas π ρ
+        (bornProb π ρ, (denote (θ.cons ⟨.dens n, ρi⟩) b).proj A) ::
+          letcaseBranchVals θ m n A ρ (i + 1) bs
+
+  /-- Type tag of the first branch, or `0` if the branch list is empty. -/
+  noncomputable def branchTy (θ : Env) (n : Nat) : List Term → Ty
+    | [] => .dens 0
+    | b :: _ => (denote (θ.cons ⟨.dens n, (0 : Op n)⟩) b).ty
+
+  /-- Denotation of a term under the repaired semantics. -/
+  noncomputable def denote (θ : Env) : Term → Val
+    | .var i => θ i
+    | .lam A B body =>
+        ⟨.lolli A B, fun x => (denote (θ.cons ⟨A, x⟩) body).proj B⟩
+    | .app fn arg => (denote θ fn).apply (denote θ arg)
+    | .dens n ρ => ⟨.dens n, ρ⟩
+    | .unitary m U t =>
+        match (denote θ t).asDens with
+        | some ⟨n, ρ⟩ =>
+            if h : m ≤ n then ⟨.dens n, evolve (padRight h U) ρ⟩ else defaultVal
+        | none => defaultVal
+    | .meas m t =>
+        match (denote θ t).asDens with
+        | some ⟨n, ρ⟩ =>
+            if m ≤ n then ⟨.meas m n, Finsupp.single ρ (1 : ℝ)⟩ else defaultVal
+        | none => defaultVal
+    | .tensor t r =>
+        match (denote θ t).asDens, (denote θ r).asDens with
+        | some ⟨n, ρ⟩, some ⟨k, σ⟩ => ⟨.dens (n + k), kronOp ρ σ⟩
+        | _, _ => defaultVal
+    | .sum xs => denoteSum θ xs
+    | .letcase m scrut branches =>
+        match denote θ scrut with
+        | ⟨.meas m' n, μ⟩ =>
+            if m' = m then
+              let A := branchTy θ n branches
+              ⟨A, μ.sum fun ρ w =>
+                w • semSum A (letcaseBranchVals θ m n A ρ 0 branches)⟩
+            else defaultVal
+        | ⟨.dens _, _⟩ => defaultVal
+        | ⟨.lolli _ _, _⟩ => defaultVal
+    | .qlet n src body =>
+        match (denote θ src).asDens with
+        | some ⟨n', ρ⟩ =>
+            if h : n' = n then
+              let ρn := castOp h ρ
+              let zeros := List.replicate n (⟨.dens 1, (0 : Op 1)⟩ : Val)
+              let A := (denote (θ.consList zeros) body).ty
+              ⟨A, qletSem A n ρn fun fs =>
+                (denote (θ.consList (fs.map fun σ => ⟨.dens 1, σ⟩)) body).proj A⟩
+            else defaultVal
+        | none => defaultVal
+
+  /-- Denotation of a linear combination. -/
+  noncomputable def denoteSum (θ : Env) : List (ℝ × Term) → Val
+    | [] => defaultVal
+    | p :: ps =>
+        let A := (denote θ p.2).ty
+        if sameTy θ A ps then
+          ⟨A, semSum A ((p.1, (denote θ p.2).proj A) :: summandSem θ A ps)⟩
+        else defaultVal
+
+  /-- Every summand denotes a value of type `A`. -/
+  noncomputable def sameTy (θ : Env) (A : Ty) : List (ℝ × Term) → Bool
+    | [] => true
+    | p :: ps => (denote θ p.2).ty = A && sameTy θ A ps
+
+  /-- Project each summand onto `Sem A`. -/
+  noncomputable def summandSem (θ : Env) (A : Ty) :
+      List (ℝ × Term) → List (ℝ × Sem A)
+    | [] => []
+    | p :: ps => (p.1, (denote θ p.2).proj A) :: summandSem θ A ps
+end
+
+/-- The Section 4 `letcase^∘` clause on one matrix. -/
+noncomputable def clause (θ : Env) (m n : Nat) (A : Ty) (ρ : Op n)
+    (branches : List Term) : Sem A :=
+  semSum A (letcaseBranchVals θ m n A ρ 0 branches)
+
+/-- Apply the clause to every component of a measurement combination. -/
+noncomputable def letcaseSem (θ : Env) (m n : Nat) (A : Ty) (μ : Op n →₀ ℝ)
+    (branches : List Term) : Sem A :=
+  μ.sum fun ρ w => w • clause θ m n A ρ branches
+
+end LambdaRhoCirc.Repaired
