@@ -1,0 +1,295 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/mathlib-initiative/formalization.yaml/main/schema/formalization.schema.json
+version: "v0.4"
+
+project:
+  name: "A Quantum Let within the Lambda Calculus in Lean 4"
+  description: >-
+    A Lean 4 and Mathlib v4.37.1 formalization of Alejandro Diaz-Caro and
+    Tomas Miguez, "A quantum let within the lambda calculus" (arXiv:2608.29380),
+    which extends lambda_rho^circ (Diaz-Caro, APLAS 2017, arXiv:1705.00097)
+    with a quantum let based on the combined Pauli and spectral decomposition.
+    The repository formalizes the syntax with de Bruijn indices and explicitly
+    typed abstractions, the affine type system, call-by-value reduction,
+    Proposition 3.1 (reconstruction of an n-qubit Hermitian matrix, and
+    coefficients summing to one for a density matrix), Progress (Theorem 5.2),
+    Strong Normalisation (Theorem 5.3), and discard of the first qubit as a
+    partial trace (Proposition 5.1 and Examples 5.1 and 5.2). Under the
+    definitions as written, the formalization records machine-checked
+    counterexamples to Subject Reduction (Theorem 5.1), Soundness
+    (Theorem 5.4), and Adequacy (Theorem 5.5), and proves refinements:
+    Subject Reduction for density-preserving collapses and under the
+    unit-trace Hermitian invariant WTyping, Soundness for a componentwise
+    measurement semantics, and Adequacy for ObsEqHerm with HoleFresh
+    contexts. Section 6 typing claims for teleportation and the bit-flip
+    code are proved. On input |0><0|, the printed teleportation branch order
+    and the standard branch order give different results. Beyond the paper,
+    an abstract dynamic-circuit operational semantics from the repository
+    blueprint is formalized, with translations in both directions and an
+    equivalence on a semantically defined physical fragment, up to equal
+    denotation. The 28 theorems listed in comparator.json are compared
+    between Challenge.lean and Solution.lean. The definitions used in those
+    statements are shared through LambdaRhoCirc/StatementDefs.lean.
+  authors:
+    - "Lars Warren Ericson"
+  license: "Apache-2.0"
+  responsible_maintainers:
+    - "Lars Warren Ericson"
+
+repository:
+  role: substantive-development
+
+classification:
+  arxiv: [cs.PL, cs.LO, quant-ph]
+  msc2020: ["68N18", "81P68", "03B35", "68V15"]
+
+sources:
+  - title: "A quantum let within the lambda calculus"
+    authors: ["Alejandro Diaz-Caro", "Tomas Miguez"]
+    type: paper
+    id: "arXiv:2608.29380"
+    relationship: formalizes
+    author_endorsement: not-contacted
+    note: "Primary source. None of the authors was contacted."
+  - title: "A lambda calculus for density matrices with classical and probabilistic controls"
+    authors: ["Alejandro Diaz-Caro"]
+    type: paper
+    id: "arXiv:1705.00097"
+    relationship: background
+    author_endorsement: not-contacted
+    note: "Introduces lambda_rho^circ, which the primary source extends. Not formalized separately."
+  - title: "lambda-rho-circ blueprint"
+    type: other
+    location: "lambda-rho-circ-blueprint-mpe.md in this repository"
+    relationship: adapts
+    note: "Source of the dynamic-circuit operational semantics, which is an addition beyond the paper."
+
+status:
+  scope: >-
+    Syntax, typing, reduction, Proposition 3.1, Progress, Strong
+    Normalisation, and first-qubit discard, together with counterexamples
+    and refinements for Subject Reduction, Soundness, and Adequacy, Section 6
+    typing and the teleportation evaluation on |0><0|, and the blueprint
+    circuit operational semantics. Comparator checks the 28 theorems named in
+    comparator.json. Challenge.lean imports the shared definitions module
+    LambdaRhoCirc.StatementDefs and states those theorems with sorry.
+    Solution.lean imports the library. The library has no sorry and no custom
+    axioms.
+  sorry_count: 0
+  sorry_in_definitions: 0
+  axioms: ["propext", "Classical.choice", "Quot.sound"]
+  main_results:
+    - declaration: "LambdaRhoCirc.reconstructed_eq"
+      file: "LambdaRhoCirc/Quantum/PauliProp.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+      literature_dependencies: []
+    - declaration: "LambdaRhoCirc.combinedDecomposition_coeff_sum"
+      file: "LambdaRhoCirc/Quantum/PauliProp.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+      literature_dependencies: []
+    - declaration: "LambdaRhoCirc.subject_reduction_counterexample"
+      file: "LambdaRhoCirc/Semantics/SubjectReduction.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+      literature_dependencies: []
+    - declaration: "LambdaRhoCirc.not_subject_reduction"
+      file: "LambdaRhoCirc/Semantics/SubjectReduction.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+      literature_dependencies: []
+    - declaration: "LambdaRhoCirc.progress"
+      file: "LambdaRhoCirc/Semantics/Progress.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+      literature_dependencies: []
+    - declaration: "LambdaRhoCirc.strong_normalisation"
+      file: "LambdaRhoCirc/Semantics/StrongNormalisation.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+      literature_dependencies: []
+    - declaration: "LambdaRhoCirc.not_soundness"
+      file: "LambdaRhoCirc/Semantics/Soundness.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+      literature_dependencies: []
+    - declaration: "LambdaRhoCirc.Repaired.soundness"
+      file: "LambdaRhoCirc/Semantics/Repaired/Soundness.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+      literature_dependencies: []
+    - declaration: "LambdaRhoCirc.AdequacyCE.not_adequacy"
+      file: "LambdaRhoCirc/Semantics/Adequacy.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+      literature_dependencies: []
+    - declaration: "LambdaRhoCirc.Repaired.ground_normalisation"
+      file: "LambdaRhoCirc/Semantics/Repaired/Adequacy.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+      literature_dependencies: []
+    - declaration: "LambdaRhoCirc.Repaired.adequacy_repaired"
+      file: "LambdaRhoCirc/Semantics/Repaired/Adequacy.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+      literature_dependencies: []
+    - declaration: "LambdaRhoCirc.Repaired.not_adequacy_repaired_density"
+      file: "LambdaRhoCirc/Semantics/Repaired/Adequacy.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+      literature_dependencies: []
+    - declaration: "LambdaRhoCirc.proposition_5_1"
+      file: "LambdaRhoCirc/Semantics/Discard.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+      literature_dependencies: []
+    - declaration: "LambdaRhoCirc.example_5_2"
+      file: "LambdaRhoCirc/Semantics/Discard.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+      literature_dependencies: []
+    - declaration: "LambdaRhoCirc.Examples.typing_teleport"
+      file: "LambdaRhoCirc/Examples/Typing.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+      literature_dependencies: []
+    - declaration: "LambdaRhoCirc.Examples.typing_teleportStd"
+      file: "LambdaRhoCirc/Examples/Typing.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+      literature_dependencies: []
+    - declaration: "LambdaRhoCirc.Examples.typing_bitflip"
+      file: "LambdaRhoCirc/Examples/Typing.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+      literature_dependencies: []
+    - declaration: "LambdaRhoCirc.Examples.teleportStd_ket0"
+      file: "LambdaRhoCirc/Examples/TeleportEntries.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+      literature_dependencies: []
+    - declaration: "LambdaRhoCirc.Examples.teleport_ket0"
+      file: "LambdaRhoCirc/Examples/TeleportEntries.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+      literature_dependencies: []
+    - declaration: "LambdaRhoCirc.Examples.teleport_ket0_ne"
+      file: "LambdaRhoCirc/Examples/TeleportEntries.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+      literature_dependencies: []
+    - declaration: "LambdaRhoCirc.Circuit.circuit_semantics_agrees"
+      file: "LambdaRhoCirc/Semantics/Circuit/Basic.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+      literature_dependencies: []
+    - declaration: "LambdaRhoCirc.Circuit.ofCircuit_typed"
+      file: "LambdaRhoCirc/Semantics/Circuit/Reverse.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+      literature_dependencies: []
+    - declaration: "LambdaRhoCirc.Circuit.ofCircuit_denote"
+      file: "LambdaRhoCirc/Semantics/Circuit/Reverse.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+      literature_dependencies: []
+    - declaration: "LambdaRhoCirc.Circuit.ofCircuit_toCircuit_denote"
+      file: "LambdaRhoCirc/Semantics/Circuit/Reverse.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+      literature_dependencies: []
+    - declaration: "LambdaRhoCirc.Circuit.toCircuit_ofCircuit_run"
+      file: "LambdaRhoCirc/Semantics/Circuit/Reverse.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+      literature_dependencies: []
+    - declaration: "LambdaRhoCirc.Circuit.negative_weight_term_not_physical"
+      file: "LambdaRhoCirc/Semantics/Circuit/Reverse.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+      literature_dependencies: []
+    - declaration: "LambdaRhoCirc.Circuit.negative_weight_term_no_physical_circuit"
+      file: "LambdaRhoCirc/Semantics/Circuit/Reverse.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+      literature_dependencies: []
+    - declaration: "LambdaRhoCirc.Circuit.beta_redex_same_circuit"
+      file: "LambdaRhoCirc/Semantics/Circuit/Reverse.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+      literature_dependencies: []
+
+automation:
+  methods:
+    - method: agent
+      models:
+        - "cursor-cloud-agent"
+      framework: "cursor-cloud-agent"
+      role: >-
+        Lean 4 library through the refined Soundness theorem (PRs #1-#10).
+        The underlying model name was not recorded in git history or pull
+        request metadata.
+    - method: agent
+      models:
+        - "grok-bot"
+      framework: "grok-bot"
+      role: >-
+        Remaining Lean 4 development (PRs #11-#17), the English writeup,
+        the Hexagon zip, and the Palomar setup.
+    - method: manual
+      models: []
+      role: >-
+        Lars Warren Ericson directed and reviewed the work.
+  notes: >-
+    See model-cards.md.
+
+review:
+  status: self-assessed
+  reviewers:
+    - "Lars Warren Ericson"
+  notes: >-
+    Reviewed by Lars Warren Ericson; not an independent external review.
+    None of the authors of the source papers was contacted. Theorems are
+    checked by the Lean kernel. The 28 theorems in comparator.json were
+    checked with lake comparator, which reported that the solution is okay.
+
+limitations:
+  - "None of the authors of the source papers was contacted."
+  - "Discard as partial trace is proved for the first qubit. Discard of a general k-th qubit is not formalized separately."
+  - "The teleportation comparison is evaluated on |0><0| only. Correctness for arbitrary inputs, and semantic correctness of the bit-flip code, are not proved."
+  - "Enc3, Synd5, and Dec3 are explicit permutation unitaries assumed as circuits."
+  - "The circuit semantics is an abstract dynamic-circuit language. It produces no Qiskit or OpenQASM output, and split keeps the Pauli decomposition as a primitive."
+  - "The forward translation toCircuit is fuel-limited, and its totality is not proved. The physical fragment is defined semantically."
+  - "circuit_term_equiv and circuit_term_equiv_ground are definitions, not theorems, and are not listed in comparator.json."
+  - >-
+    The repository is licensed under Apache-2.0, copyright 2026 Lars Warren
+    Ericson. The LaTeX preamble uses the third-party Lean listing style
+    scripts/lstlean.tex, whose license text is in LICENSE-lstlean.txt.

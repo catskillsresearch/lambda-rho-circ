@@ -67,7 +67,7 @@ def sources():
                 continue
             if line.strip() and line.strip() != "module":
                 body.append(line)
-            if SORRY.search(line):
+            if f != "Challenge.lean" and SORRY.search(line):
                 errs.append(f"{f}:{k}: `sorry` is not allowed")
             if AXIOM.search(line):
                 errs.append(f"{f}:{k}: `axiom` is not allowed")

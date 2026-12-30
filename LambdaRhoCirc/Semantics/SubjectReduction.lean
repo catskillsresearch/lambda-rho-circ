@@ -1,5 +1,7 @@
 module
 
+public import LambdaRhoCirc.StatementDefs
+
 public import LambdaRhoCirc.Quantum.MatrixLemmas
 public import LambdaRhoCirc.Quantum.PauliProp
 public import LambdaRhoCirc.Semantics.Reduction
@@ -416,14 +418,6 @@ theorem subject_reduction_of_density_collapses {Γ : Ctx} {t r : Term} {A : Ty}
       obtain ⟨Γ1, Γ2, hsplit, ht1, hbody⟩ := typing_qlet_inv ht
       exact Typing.qlet hsplit (ih ht1) hbody
 
-/-- The matrix `2 |0⟩⟨0| + (-1) |1⟩⟨1|`. -/
-noncomputable def subjectReductionCounterMatrix : Op 1 :=
-  weightedSum [(2, proj0), (-1, proj1)]
-
-/-- The closed term `2 |0⟩⟨0| + (-1) |1⟩⟨1|`. -/
-noncomputable def subjectReductionCounterTerm : Term :=
-  .sum [(2, .dens 1 proj0), (-1, .dens 1 proj1)]
-
 lemma subjectReductionCounterTerm_typed :
     Typing Ctx.empty subjectReductionCounterTerm (.dens 1) := by
   refine Typing.sum (by simp) ?_ ?_
@@ -491,5 +485,4 @@ theorem not_subject_reduction :
       subjectReductionCounterTerm_step)
 
 end LambdaRhoCirc
-
 

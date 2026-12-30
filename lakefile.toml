@@ -13,3 +13,10 @@ rev = "v4.37.1"
 
 [[lean_lib]]
 name = "LambdaRhoCirc"
+
+# Opt-in Palomar challenge and solution modules: lake build Challenge Solution
+[[lean_lib]]
+name = "Challenge"
+
+[[lean_lib]]
+name = "Solution"

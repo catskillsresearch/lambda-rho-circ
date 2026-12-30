@@ -1,5 +1,7 @@
 module
 
+public import LambdaRhoCirc.StatementDefs
+
 public import LambdaRhoCirc.Semantics.Repaired.Substitution
 public import LambdaRhoCirc.Semantics.Soundness
 public import LambdaRhoCirc.Semantics.SubjectReduction
@@ -17,11 +19,6 @@ open Matrix
 open scoped Kronecker Classical
 
 namespace LambdaRhoCirc.Repaired
-
-
-/-- `θ` respects `Γ` when every used index carries a value of the declared type. -/
-def Models (θ : Env) (Γ : Ctx) : Prop :=
-  ∀ i A, Γ i = some A → (θ i).ty = A
 
 lemma Models.cons {θ : Env} {Γ : Ctx} {A : Ty} {v : Val}
     (hθ : Models θ Γ) (hv : v.ty = A) :

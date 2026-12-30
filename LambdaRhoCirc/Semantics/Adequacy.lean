@@ -1,5 +1,7 @@
 module
 
+public import LambdaRhoCirc.StatementDefs
+
 public import LambdaRhoCirc.Semantics.Soundness
 public import LambdaRhoCirc.Semantics.Progress
 public import LambdaRhoCirc.Semantics.Repaired.Soundness
@@ -15,70 +17,6 @@ semantics of Section 4.
 @[expose] public section
 
 namespace LambdaRhoCirc
-
-/-- Contexts: terms with a single hole, Definition 5.1. A hole under a binder
-is filled without lifting, which is harmless because Definition 5.1 plugs in
-closed terms. -/
-inductive Ctx' where
-  | hole : Ctx'
-  | lam (A B : Ty) (body : Ctx') : Ctx'
-  | appL (fn : Ctx') (arg : Term) : Ctx'
-  | appR (fn : Term) (arg : Ctx') : Ctx'
-  | unitary (m : Nat) (U : Op m) (t : Ctx') : Ctx'
-  | meas (m : Nat) (t : Ctx') : Ctx'
-  | tensorL (t : Ctx') (r : Term) : Ctx'
-  | tensorR (t : Term) (r : Ctx') : Ctx'
-  | sumAt (pref : List (ℝ × Term)) (p : ℝ) (t : Ctx') (suff : List (ℝ × Term)) : Ctx'
-  | letcaseScrut (m : Nat) (scrut : Ctx') (branches : List Term) : Ctx'
-  | letcaseBranch (m : Nat) (scrut : Term) (pref : List Term) (b : Ctx') (suff : List Term) : Ctx'
-  | qletSrc (n : Nat) (src : Ctx') (body : Term) : Ctx'
-  | qletBody (n : Nat) (src : Term) (body : Ctx') : Ctx'
-
-/-- Plug a term into the hole. -/
-def Ctx'.plug : Ctx' → Term → Term
-  | .hole, t => t
-  | .lam A B body, t => .lam A B (body.plug t)
-  | .appL fn arg, t => .app (fn.plug t) arg
-  | .appR fn arg, t => .app fn (arg.plug t)
-  | .unitary m U s, t => .unitary m U (s.plug t)
-  | .meas m s, t => .meas m (s.plug t)
-  | .tensorL s r, t => .tensor (s.plug t) r
-  | .tensorR s r, t => .tensor s (r.plug t)
-  | .sumAt pref p s suff, t => .sum (pref ++ (p, s.plug t) :: suff)
-  | .letcaseScrut m s bs, t => .letcase m (s.plug t) bs
-  | .letcaseBranch m s pref b suff, t => .letcase m s (pref ++ b.plug t :: suff)
-  | .qletSrc n s body, t => .qlet n (s.plug t) body
-  | .qletBody n s body, t => .qlet n s (body.plug t)
-
-/-- Replace the hole by the variable `k`, lifting under binders. Used to type
-the context: `[·] : A ⊢ C : n`. -/
-def Ctx'.fillVar : Ctx' → Nat → Term
-  | .hole, k => .var k
-  | .lam A B body, k => .lam A B (body.fillVar (k + 1))
-  | .appL fn arg, k => .app (fn.fillVar k) arg
-  | .appR fn arg, k => .app fn (arg.fillVar k)
-  | .unitary m U s, k => .unitary m U (s.fillVar k)
-  | .meas m s, k => .meas m (s.fillVar k)
-  | .tensorL s r, k => .tensor (s.fillVar k) r
-  | .tensorR s r, k => .tensor s (r.fillVar k)
-  | .sumAt pref p s suff, k => .sum (pref ++ (p, s.fillVar k) :: suff)
-  | .letcaseScrut m s bs, k => .letcase m (s.fillVar k) bs
-  | .letcaseBranch m s pref b suff, k => .letcase m s (pref ++ b.fillVar (k + 1) :: suff)
-  | .qletSrc n s body, k => .qlet n (s.fillVar k) body
-  | .qletBody n s body, k => .qlet n s (body.fillVar (k + n))
-
-/-- Observational equivalence, Definition 5.1. -/
-def ObsEq (A : Ty) (t r : Term) : Prop :=
-  ∀ (C : Ctx') (n : Nat),
-    Typing (Ctx.single A) (C.fillVar 0) (.dens n) →
-    ∃ (k : Nat) (ρ : Op k), IsDensity ρ ∧
-      Steps (C.plug t) (.dens k ρ) ∧ Steps (C.plug r) (.dens k ρ)
-
-/-- Theorem 5.5 (Adequacy), as stated, for the original semantics. -/
-def AdequacyStatement : Prop :=
-  ∀ (A : Ty) (t r : Term) (θ : Env),
-    Typing Ctx.empty t A → Typing Ctx.empty r A →
-    denote θ t = denote θ r → ObsEq A t r
 
 namespace AdequacyCE
 
@@ -932,7 +870,6 @@ theorem env_agree_le : ∀ (k : Nat) (t : Term), Term.size t ≤ k →
                   · rfl
               | meas m' n' => rfl
               | lolli A B => rfl
-
 
 lemma branchVals_replace (θ : Env) (m n : Nat) (A : Ty) (ρ : Op n) (x y : Term)
     (hxy : ∀ v : Val, denote (θ.cons v) x = denote (θ.cons v) y) :

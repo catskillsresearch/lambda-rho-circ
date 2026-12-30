@@ -1,5 +1,7 @@
 module
 
+public import LambdaRhoCirc.StatementDefs
+
 public import Mathlib.Algebra.BigOperators.Fin
 public import Mathlib.Data.Fintype.BigOperators
 public import LambdaRhoCirc.Quantum.PauliLemmas
@@ -19,18 +21,6 @@ open Matrix
 open scoped Kronecker ComplexOrder ComplexConjugate BigOperators
 
 namespace LambdaRhoCirc
-
-/-- The matrix reconstructed from one combined-decomposition summand.
-The factors are tensored in list order, matching `kronFun`. -/
-noncomputable def combinedMatrix (n : Nat) (factors : List (Op 1)) : Op n :=
-  if h : factors.length = n then
-    kronFun n fun i => factors[i.1]'(by simp [h])
-  else
-    0
-
-/-- The matrix reconstructed by the combined decomposition of `ρ`. -/
-noncomputable def reconstructed (n : Nat) (ρ : Op n) : Op n :=
-  ((combinedDecomposition n ρ).map fun p => (p.1 : ℂ) • combinedMatrix n p.2).sum
 
 /-- Every factor list produced by the combined decomposition has length `n`. -/
 lemma combinedDecomposition_factors_length {n : Nat} {ρ : Op n}
@@ -83,19 +73,6 @@ lemma castOp_apply {n m : Nat} (h : n = m) (A : Op n) (i j : Qubit m) :
         (j.cast (congrArg (fun k => 2 ^ k) h.symm)) := by
   subst h
   rfl
-
-/-- The leading qubit of an `(n+1)`-qubit index, in the high bits. -/
-theorem succPow (n : Nat) : 2 ^ (n + 1) = 2 ^ (1 + n) :=
-  congrArg (fun k => 2 ^ k) (Nat.add_comm n 1)
-
-/-- Split an `(n+1)`-qubit basis index into the leading qubit and the rest. -/
-def succIndexEquiv (n : Nat) : Qubit (n + 1) ≃ Fin 2 × Qubit n where
-  toFun i := (prodIndexEquiv 1 n).symm (i.cast (succPow n))
-  invFun p := ((prodIndexEquiv 1 n) p).cast (succPow n).symm
-  left_inv i := by
-    simp [Fin.cast_cast]
-  right_inv p := by
-    simp [Fin.cast_cast]
 
 lemma succIndex_symm_apply (n : Nat) (p : Fin 2 × Qubit n) :
     succIndexEquiv n ((succIndexEquiv n).symm p) = p :=

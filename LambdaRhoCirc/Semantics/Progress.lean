@@ -1,5 +1,7 @@
 module
 
+public import LambdaRhoCirc.StatementDefs
+
 public import LambdaRhoCirc.Semantics.SubjectReduction
 
 /-!
@@ -22,30 +24,6 @@ reduces. The closed theorem does not need a flattening rule.
 open Classical
 
 namespace LambdaRhoCirc
-
-/-- A de Bruijn index is free when no enclosing binder captures it. -/
-inductive Free : Nat → Term → Prop where
-  | var (i : Nat) : Free i (.var i)
-  | lam {A B : Ty} {body : Term} {i : Nat} :
-      Free (i + 1) body → Free i (.lam A B body)
-  | appL {fn arg : Term} {i : Nat} : Free i fn → Free i (.app fn arg)
-  | appR {fn arg : Term} {i : Nat} : Free i arg → Free i (.app fn arg)
-  | unitary {m : Nat} {U : Op m} {t : Term} {i : Nat} :
-      Free i t → Free i (.unitary m U t)
-  | meas {m : Nat} {t : Term} {i : Nat} : Free i t → Free i (.meas m t)
-  | tensorL {t r : Term} {i : Nat} : Free i t → Free i (.tensor t r)
-  | tensorR {t r : Term} {i : Nat} : Free i r → Free i (.tensor t r)
-  | sum {xs : List (ℝ × Term)} {p : ℝ × Term} {i : Nat} :
-      p ∈ xs → Free i p.2 → Free i (.sum xs)
-  | letcaseScrut {m : Nat} {scrut : Term} {branches : List Term} {i : Nat} :
-      Free i scrut → Free i (.letcase m scrut branches)
-  | letcaseBranch {m : Nat} {scrut : Term} {branches : List Term} {b : Term}
-      {i : Nat} :
-      b ∈ branches → Free (i + 1) b → Free i (.letcase m scrut branches)
-  | qletSrc {n : Nat} {src body : Term} {i : Nat} :
-      Free i src → Free i (.qlet n src body)
-  | qletBody {n : Nat} {src body : Term} {i : Nat} :
-      Free (i + n) body → Free i (.qlet n src body)
 
 /-- The term contains a free index. -/
 def HasFree (t : Term) : Prop :=
@@ -476,7 +454,6 @@ lemma dens_size_eq {Γ : Ctx} {n n' : Nat} {ρ : Op n'}
   obtain ⟨hty, _⟩ := typing_dens_inv ht
   injection hty with h
   exact h.symm
-
 
 /-- Open-term progress, Appendix C.3. -/
 theorem progress_open {Γ : Ctx} {t : Term} {A : Ty} (ht : Typing Γ t A) :

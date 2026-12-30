@@ -1,0 +1,76 @@
+\section{Introduction}
+
+This report documents a Lean~4 formalization of the compositional density-matrix lambda calculus of D\'{i}az-Caro and Miguez~\cite{DiazCaroMiguez2026}, which extends $\lambda_\rho^\circ$~\cite{DiazCaro2017} with a quantum $\mathsf{let}$ construct that decomposes an $n$-qubit density matrix into a real linear combination of tensor products of single-qubit density matrices via the Pauli and spectral decompositions. Every theorem in the codebase is verified in Lean~4.37.1 against Mathlib~v4.37.1~\cite{Mathlib}, with zero \texttt{sorry}, zero custom axioms, and only \texttt{propext}, \texttt{Classical.choice}, and \texttt{Quot.sound}.
+
+Table~\ref{tab:status} summarizes the 24 numbered items of the formalization. ``Proved'' means the Lean theorem is proved with no unfinished steps. ``Implemented'' means a definition, grammar, or operational relation is formalized in Lean. ``Counterexample'' means a counterexample to the statement under the paper's original rules is proved in Lean; in each such case a constructive refinement is also proved in Lean and recorded in the table.
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{@{}r p{0.66\textwidth} l@{}}
+\toprule
+\# & Result & Status \\
+\midrule
+1 & Types and terms, Table~1 and Section~3.4 & Implemented \\
+2 & Density matrices, Definition~2.1, and quantum operations & Implemented \\
+3 & Affine typing, Table~3 and the $\mathsf{let}$ rule, with functional contexts & Implemented \\
+4 & Parallel de Bruijn renaming and substitution & Implemented \\
+5 & Values, Definition~2.2 & Implemented \\
+6 & Reduction, Tables~2 and~4 & Implemented \\
+7 & Combined Pauli decomposition as a computation & Implemented \\
+8 & Combined-decomposition components are single-qubit density matrices & Proved \\
+9 & Pauli expansion of an $n$-qubit matrix, Equation~(1) & Proved \\
+10 & Proposition~3.1, reconstruction and coefficient sum & Proved \\
+11 & Matrix lemmas for unitary evolution, tensor, weighted sums, and measurement & Proved \\
+12 & Pauli Hermitian matrices, eigenprojectors, and spectral decompositions & Proved \\
+13 & Substitution lemma, Appendix~C.1 & Proved \\
+14 & Subject Reduction, Theorem~5.1 (original: Counterexample; \texttt{WTyping}: Proved) & Counterexample \\
+15 & Progress, Theorem~5.2 & Proved \\
+16 & Strong Normalisation, Theorem~5.3 & Proved \\
+17 & Denotational semantics, Section~4 & Implemented \\
+18 & Semantic substitution lemma, Appendix~C.5 & Proved \\
+19 & Soundness, Theorem~5.4, original semantics & Counterexample \\
+20 & Soundness, Theorem~5.4, refined semantics & Proved \\
+21 & Adequacy, Theorem~5.5 (original: Counterexample; refined: Proved) & Proved (refined) \\
+22 & Discard as partial trace, Proposition~5.1 (first qubit) & Proved \\
+23 & Teleportation and bit-flip examples (typing; teleportation on $|0\rangle\langle 0|$) & Proved \\
+24 & Circuit operational semantics (blueprint addition, both directions) & Proved (addition) \\
+\bottomrule
+\end{tabular}
+\caption{Status of the formalization results.}
+\label{tab:status}
+\end{table}
+
+\subsection{Dependencies and Provenance}
+
+The formalization depends only on Mathlib~v4.37.1~\cite{Mathlib} as a pinned Lake dependency. No third-party quantum-information library is vendored. In particular, \texttt{Timeroot/Lean-QuantumInfo} (now largely integrated into Physlib) targets an older Lean toolchain and bundles positive-semidefinite states in types such as \texttt{MState}, whereas the extended calculus of D\'{i}az-Caro and Miguez forms real linear combinations with possibly negative coefficients. Working directly over Mathlib's complex matrices \texttt{Matrix (Fin (2\^{}n)) (Fin (2\^{}n)) $\mathbb{C}$} keeps both density matrices and signed Hermitian combinations in a single uniform representation. The Lean syntax-highlighting definition \texttt{scripts/lstlean.tex} is the Apache-2.0 listing specification from the Lean community, by Jeremy Avigad, Assia Mahboubi, and Olivier Verdier (license included in \texttt{LICENSE-lstlean.txt}).
+
+All background results cited in the source paper---including the density-matrix formalism~\cite{NielsenChuang2010}, the original $\lambda_\rho^\circ$ calculus~\cite{DiazCaro2017}, the Selinger--Valiron quantum lambda calculus~\cite{SelingerValiron2006}, Borgna's expressiveness separation~\cite{Borgna2019}, the no-cloning and no-deleting theorems~\cite{WoottersZurek1982,PatiBraunstein2000}, tree-based Pauli decomposition~\cite{KoskaBaboulinGazda2024}, linear-algebraic lambda calculi~\cite{DiazCaroDowek2024}, and Girard's reducibility candidates~\cite{GirardLafontTaylor1989}---are cited for context; every mathematical fact actually used in the Lean proofs is proved directly from Mathlib.
+
+\subsection{Modeling Choices and Judgment Calls}
+
+\begin{enumerate}
+\item \textbf{De Bruijn indices and functional affine contexts.} Bound variables are represented by de Bruijn indices (index $0$ is the innermost binder), replacing named variables and the Barendregt convention. Contexts are functions $\mathbb{N} \to \mathrm{Option}\,\mathrm{Ty}$, where \texttt{none} marks an unused slot and binary rules split contexts pointwise. Exchange is automatic because index positions are fixed.
+\item \textbf{Explicit type annotations on abstractions.} Abstractions carry their domain and codomain, $\lambda^{A \multimap B}.\,t$, so the denotational semantics is a total function of terms without requiring a typing derivation as input.
+\item \textbf{Ordered lists for linear combinations.} Real linear combinations $\sum_i \alpha_i t_i$ are represented as ordered lists \texttt{List ($\mathbb{R} \times$ Term)}. Rules that merge equal terms or nested sums operate explicitly on lists rather than quotienting syntax by associativity and commutativity.
+\item \textbf{Zero-probability measurement branches.} When the Born probability $p_i = \tr(P_i \rho)$ vanishes, the post-measurement quotient $P_i \rho P_i / p_i$ is undefined; the reduction rule still multiplies that branch by $0$, and the implementation fills the zero-weight branch with the maximally mixed state $I / 2^n$. Independence of the denotation from this default choice is proved in \texttt{default\_independent}.
+\item \textbf{First-qubit discard.} Proposition~5.1 (\texttt{proposition\_5\_1}) is proved for discarding the first qubit (index $0$ of $n+1$ bound qubits) via the explicit partial trace \texttt{partialTrace1}. General $k$-th qubit discard is not separately formalized.
+\item \textbf{Section~6 circuits and scope.} In Section~6, the three-qubit bit-flip encoder $\mathsf{Enc}_3$, five-qubit syndrome extractor $\mathsf{Synd}_5$, and decoder $\mathsf{Dec}_3$ are formalized as explicit permutation unitaries on computational basis states. All typing claims ($1 \multimap 1$) are proved. For teleportation, semantic evaluation is proved on the concrete input $|0\rangle\langle 0|$ (both for the printed branch ordering and for the standard branch ordering), not for an arbitrary input density matrix; end-to-end semantic correctness of the bit-flip code is not proved.
+\end{enumerate}
+
+\subsection{Constructive Summary of Counterexamples and Refinements}
+
+Following the methodology of formalizing the source paper as written before introducing refinements, the formalization establishes three counterexamples to the original statements, each paired with a proved refinement:
+
+\begin{itemize}
+\item \textbf{Subject Reduction (Theorem~5.1).} Section~3.4 generalizes linear combinations to arbitrary real weights summing to $1$ so that Pauli decompositions can be written inside the calculus. Consequently, the closed well-typed term $2\,|0\rangle\langle 0| + (-1)\,|1\rangle\langle 1|$ of type $1$ reduces in one \texttt{sumDens} step to the constant matrix $\mathrm{diag}(2, -1)$, which is Hermitian of trace $1$ but not positive semidefinite and hence not a valid density-matrix constant (\texttt{subject\_reduction\_counterexample}, \texttt{not\_subject\_reduction}). As a refinement, Subject Reduction holds for every step whose sum collapses preserve density matrices (\texttt{subject\_reduction\_of\_density\_collapses}), and holds unconditionally under the relaxed typing judgment \texttt{Repaired.WTyping}, which requires unit-trace Hermitian matrices (\texttt{Repaired.IsUnitHerm}) on nonzero-weight branches (\texttt{Repaired.wtyping\_subject\_reduction}).
+\item \textbf{Soundness (Theorem~5.4).} In the original semantics, a measurement combination $\sum_i \alpha_i \pi(\rho_i)$ is mapped to a single normalized pair $(\sum_i \alpha_i p_i,\, \sum_i \alpha_i P_i \rho_i P_i / \sum_i \alpha_i p_i)$ before branching. Under negative weights, two terms can cancel their Born probabilities ($\sum_i \alpha_i p_i = 0$) while leaving a nonzero off-diagonal matrix $\sum_i \alpha_i P_i \rho_i P_i \neq 0$. Evaluating \texttt{letcaseSum} on such a combination changes the denotation (\texttt{soundness\_counterexample}, \texttt{not\_soundness}). Refining the measurement semantic domain to finitely supported signed linear combinations over post-measurement matrices (\texttt{Repaired.Val}, keeping the Lean namespace \texttt{Repaired} as written) makes \texttt{letcase} act linearly on each component, agrees with the original semantics on single measurements (\texttt{Repaired.single\_measurement\_agrees}), and yields unconditional Soundness for every reduction rule (\texttt{Repaired.soundness}).
+\item \textbf{Adequacy (Theorem~5.5).} Under the original semantics, the soundness counterexample term and the constant $|1\rangle\langle 1|$ (embedded in two qubits as \texttt{rhoOne}) are closed, well typed of type $2$, and have equal denotations, yet the empty context separates them operationally (\texttt{AdequacyCE.adequacy\_counterexample}, \texttt{AdequacyCE.not\_adequacy}). Under the refined semantics, literal positive-semidefinite observational equivalence \texttt{ObsEq} still fails on the negative-weight term $2\,|0\rangle\langle 0| + (-1)\,|1\rangle\langle 1|$ (\texttt{Repaired.not\_adequacy\_repaired\_density}). Refining observational equivalence to \texttt{Repaired.ObsEqHerm}---comparing unit-trace Hermitian normal forms across \texttt{HoleFresh} contexts---yields a full Adequacy theorem (\texttt{Repaired.adequacy\_repaired}), combining Strong Normalisation, \texttt{WTyping} Subject Reduction and Progress, and iterated refined Soundness.
+\item \textbf{Teleportation Branch Ordering (Section~6.1).} In the printed teleportation term of Section~6.1, the four branches of Bob's \texttt{letcase} appear in the order $\{q_3,\, \Z q_3,\, \X q_3,\, \Z(\X q_3)\}$, which swaps the middle two corrections relative to the standard Bell-measurement outcomes $01$ and $10$. Evaluating the printed term on $|0\rangle\langle 0|$ under the refined semantics yields the maximally mixed state $\tfrac{1}{2}(|0\rangle\langle 0| + |1\rangle\langle 1|)$ (\texttt{teleport\_ket0}, \texttt{teleport\_ket0\_ne}), whereas the standard branch ordering \texttt{teleportStd} with $\{q_3,\, \X q_3,\, \Z q_3,\, \Z(\X q_3)\}$ returns $|0\rangle\langle 0|$ exactly (\texttt{teleportStd\_ket0}).
+\end{itemize}
+
+\subsection{Circuit Operational Semantics (Blueprint Addition)}
+
+Chapter~6 formalizes an addition that does not appear in D\'{i}az-Caro and Miguez~\cite{DiazCaroMiguez2026}, derived instead from the repository blueprint \texttt{lambda-rho-circ-blueprint-mpe.md}. It introduces an abstract dynamic-circuit language \texttt{Circ} with an operational semantics \texttt{Circ.run} valued in the refined semantic domains, together with translations in both directions: \texttt{toCircuit} from $\lambda_\rho^\circ$ terms to circuits (normalizing host-side $\beta$-redexes along the way) and \texttt{ofCircuit} from well-formed circuits to well-typed $\lambda_\rho^\circ$ terms. Both translations preserve meaning (\texttt{circuit\_semantics\_agrees}, \texttt{ofCircuit\_denote}), and on the quotient of closed ground terms and circuits up to semantic equality they form an equivalence (\texttt{circuit\_term\_equiv\_ground}), which restricts to an equivalence on the semantically defined physical fragment (\texttt{circuit\_term\_equiv}).
+
+Four limitations of this addition are stated explicitly so that the prose matches the Lean statements: (1) \texttt{Circ} is an abstract dynamic-circuit intermediate language with no Qiskit or OpenQASM~3 code generator; (2) the \texttt{split} constructor keeps the combined Pauli decomposition as a primitive circuit operation; (3) the forward translation \texttt{toCircuit} is fuel-limited, and totality of \texttt{toCircuitClosed} at the default fuel \texttt{toCircuitFuel} is not proved; and (4) the physical fragment \texttt{PhysicalVal} is defined semantically (positive-semidefinite matrices and nonnegative combinations of them) rather than by a syntactic restriction, with explicit witnesses showing that raw syntax is only almost an isomorphism (\texttt{beta\_redex\_same\_circuit}, \texttt{negative\_weight\_term\_not\_physical}, \texttt{negative\_weight\_term\_no\_physical\_circuit}).

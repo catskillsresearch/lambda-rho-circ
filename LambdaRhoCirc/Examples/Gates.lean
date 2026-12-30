@@ -1,5 +1,7 @@
 module
 
+public import LambdaRhoCirc.StatementDefs
+
 public import LambdaRhoCirc.Quantum.PartialTrace
 public import LambdaRhoCirc.Quantum.PauliLemmas
 public import LambdaRhoCirc.Quantum.MatrixLemmas
@@ -37,17 +39,6 @@ open scoped Kronecker ComplexConjugate ComplexOrder
 
 namespace LambdaRhoCirc.Examples
 
-/-- The computational-basis state `|0⟩⟨0|`, the ancilla `β` of Section 6.2. -/
-def ket0 : Op 1 :=
-  Matrix.of fun i j => if i.val = 0 ∧ j.val = 0 then 1 else 0
-
-/-- The computational-basis state `|1⟩⟨1|`. -/
-def ket1 : Op 1 :=
-  Matrix.of fun i j => if i.val = 1 ∧ j.val = 1 then 1 else 0
-
-/-- The constant `1 / √2`. -/
-noncomputable def invSqrt2 : ℂ := ((Real.sqrt 2)⁻¹ : ℝ)
-
 lemma sqrt2_mul_self : Real.sqrt 2 * Real.sqrt 2 = 2 :=
   Real.mul_self_sqrt (by norm_num)
 
@@ -62,21 +53,6 @@ lemma invSqrt2_mul_self : invSqrt2 * invSqrt2 = 1 / 2 := by
 
 lemma star_invSqrt2 : star invSqrt2 = invSqrt2 := by
   simp [invSqrt2]
-
-/-- The Hadamard gate. -/
-noncomputable def hadamard : Op 1 :=
-  Matrix.of fun i j => if i.val = 1 ∧ j.val = 1 then -invSqrt2 else invSqrt2
-
-/-- The Pauli `X` gate. -/
-noncomputable def pauliX : Op 1 := pauliMat .X
-
-/-- The Pauli `Z` gate. -/
-noncomputable def pauliZ : Op 1 := pauliMat .Z
-
-/-- Permutation matrix of a function on basis indices: column `j` has a
-single `1` in row `f j`. -/
-def permOp {n : Nat} (f : Qubit n → Qubit n) : Op n :=
-  Matrix.of fun i j => if i = f j then 1 else 0
 
 /-- An involutive permutation matrix is unitary. -/
 lemma isUnitary_permOp {n : Nat} {f : Qubit n → Qubit n}
@@ -103,50 +79,6 @@ lemma isUnitary_permOp {n : Nat} {f : Qubit n → Qubit n}
   · subst hjk; simp
   · have hne : f j ≠ f k := fun h => hjk (hinj h)
     simp [hne, hjk]
-
-/-- The bit of a basis index at position `k`, counted from the left. -/
-def bit (n : Nat) (k : Nat) (i : Qubit n) : Nat :=
-  i.val / 2 ^ (n - 1 - k) % 2
-
-/-- Basis index from a list of bits, most significant first. -/
-def ofBits (bs : List Nat) : Nat :=
-  bs.foldl (fun acc b => 2 * acc + b) 0
-
-/-- Controlled-NOT on basis indices: flip the second bit when the first is set. -/
-def cnotIdx (j : Qubit 2) : Qubit 2 :=
-  ⟨if j.val < 2 then j.val else 5 - j.val, by
-    have := j.isLt
-    split_ifs <;> omega⟩
-
-/-- The controlled-NOT gate, control on the first qubit. -/
-def cnot : Op 2 := permOp cnotIdx
-
-/-- Encoding permutation `|x, a, b⟩ ↦ |x, a ⊕ x, b ⊕ x⟩`. -/
-def enc3Idx (j : Qubit 3) : Qubit 3 :=
-  let x := bit 3 0 j
-  let a := bit 3 1 j
-  let b := bit 3 2 j
-  ⟨ofBits [x, (a + x) % 2, (b + x) % 2] % 8, Nat.mod_lt _ (by decide)⟩
-
-/-- The encoding circuit `Enc_3`. -/
-def enc3 : Op 3 := permOp enc3Idx
-
-/-- The decoding circuit `Dec_3 = Enc_3†`. -/
-def dec3 : Op 3 := enc3.conjTranspose
-
-/-- Syndrome permutation
-`|a₁, a₂, c₁, c₂, c₃⟩ ↦ |a₁ ⊕ c₁ ⊕ c₂, a₂ ⊕ c₂ ⊕ c₃, c₁, c₂, c₃⟩`. -/
-def synd5Idx (j : Qubit 5) : Qubit 5 :=
-  let a1 := bit 5 0 j
-  let a2 := bit 5 1 j
-  let c1 := bit 5 2 j
-  let c2 := bit 5 3 j
-  let c3 := bit 5 4 j
-  ⟨ofBits [(a1 + c1 + c2) % 2, (a2 + c2 + c3) % 2, c1, c2, c3] % 32,
-    Nat.mod_lt _ (by decide)⟩
-
-/-- The syndrome circuit `Synd_5`. -/
-def synd5 : Op 5 := permOp synd5Idx
 
 lemma isDensity_ket0 : IsDensity ket0 := by
   refine ⟨?_, ?_, ?_⟩

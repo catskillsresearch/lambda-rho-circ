@@ -1,5 +1,7 @@
 module
 
+public import LambdaRhoCirc.StatementDefs
+
 public import LambdaRhoCirc.Quantum.PauliProp
 
 /-!
@@ -16,13 +18,6 @@ open Matrix
 open scoped ComplexConjugate ComplexOrder
 
 namespace LambdaRhoCirc
-
-/-- Partial trace over the first (leading) qubit of an `(n + 1)`-qubit
-operator, Section 5.1. -/
-noncomputable def partialTrace1 {n : Nat} (ρ : Op (n + 1)) : Op n :=
-  Matrix.of fun i j =>
-    ∑ a : Fin 2,
-      ρ ((succIndexEquiv n).symm (a, i)) ((succIndexEquiv n).symm (a, j))
 
 @[simp] lemma partialTrace1_apply {n : Nat} (ρ : Op (n + 1)) (i j : Qubit n) :
     partialTrace1 ρ i j =
@@ -200,11 +195,6 @@ lemma two_mul_pauliCoeff_I {n : Nat} (s' : Fin n → Pauli) (ρ : Op (n + 1)) :
   rw [trace_pauliStringOp_I_mul, pow_succ]
   have hpow : (2 : ℝ) ^ n ≠ 0 := pow_ne_zero _ (by norm_num)
   field_simp [hpow]
-
-/-- The two-qubit Bell state `β_00 = |Φ^+⟩⟨Φ^+|`, Example 5.1. -/
-noncomputable def bell00 : Op 2 :=
-  Matrix.of fun i j =>
-    if (i.val = 0 ∨ i.val = 3) ∧ (j.val = 0 ∨ j.val = 3) then (1 / 2 : ℂ) else 0
 
 private def bell00Vec : Matrix (Qubit 2) (Fin 1) ℂ :=
   Matrix.of fun i _ => if i.val = 0 ∨ i.val = 3 then 1 else 0

@@ -1,5 +1,7 @@
 module
 
+public import LambdaRhoCirc.StatementDefs
+
 public import LambdaRhoCirc.Semantics.Reduction
 public import LambdaRhoCirc.Semantics.Typing
 public import LambdaRhoCirc.Quantum.PauliProp
@@ -34,10 +36,6 @@ abbrev ExtSteps := Relation.ReflTransGen ExtStep
 /-- Strong normalisation under the extended reduction relation. -/
 def SN (t : Term) : Prop :=
   Acc (fun r t => ExtStep t r) t
-
-/-- Strong normalisation under the operational reduction relation `Step`. -/
-def SNStep (t : Term) : Prop :=
-  Acc (fun r t => Step t r) t
 
 /-- Strong normalisation under `ExtStep` implies strong normalisation under
 `Step`. -/

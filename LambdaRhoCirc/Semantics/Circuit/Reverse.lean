@@ -1,5 +1,7 @@
 module
 
+public import LambdaRhoCirc.StatementDefs
+
 public import LambdaRhoCirc.Semantics.Circuit.Basic
 public import LambdaRhoCirc.Semantics.SubjectReduction
 public import LambdaRhoCirc.Semantics.Repaired.Soundness
@@ -18,48 +20,6 @@ open Matrix
 open scoped Kronecker Classical ComplexOrder
 
 namespace LambdaRhoCirc.Circuit
-
-mutual
-  /-- Translation from circuits to λρ∘ terms. -/
-  def ofCircuit : Circ → Term
-    | .var i => .var i
-    | .prep n ρ => .dens n ρ
-    | .gate m U c => .unitary m U (ofCircuit c)
-    | .tensor c d => .tensor (ofCircuit c) (ofCircuit d)
-    | .mix xs => .sum (ofCircuitSum xs)
-    | .measureCase m c bs => .letcase m (ofCircuit c) (ofCircuitList bs)
-    | .measureTag m c => .meas m (ofCircuit c)
-    | .split n c b => .qlet n (ofCircuit c) (ofCircuit b)
-
-  def ofCircuitList : List Circ → List Term
-    | [] => []
-    | c :: cs => ofCircuit c :: ofCircuitList cs
-
-  def ofCircuitSum : List (ℝ × Circ) → List (ℝ × Term)
-    | [] => []
-    | p :: ps => (p.1, ofCircuit p.2) :: ofCircuitSum ps
-end
-
-/-- Well-formed circuits, with the type of their result. Gate side
-conditions match the typing rules of λρ∘; the physical side conditions
-on constants are not imposed, as in `WTyping false`. -/
-inductive CTyping : Ctx → Circ → Ty → Prop where
-  | var {Γ : Ctx} {i : Nat} {A : Ty} : Γ i = some A → CTyping Γ (.var i) A
-  | prep {Γ : Ctx} {n : Nat} {ρ : Op n} : CTyping Γ (.prep n ρ) (.dens n)
-  | gate {Γ : Ctx} {m n : Nat} {U : Op m} {c : Circ} :
-      m ≤ n → IsUnitary U → CTyping Γ c (.dens n) → CTyping Γ (.gate m U c) (.dens n)
-  | tensor {Γ : Ctx} {c d : Circ} {n m : Nat} :
-      CTyping Γ c (.dens n) → CTyping Γ d (.dens m) → CTyping Γ (.tensor c d) (.dens (n + m))
-  | mix {Γ : Ctx} {A : Ty} {xs : List (ℝ × Circ)} :
-      xs ≠ [] → (∀ p ∈ xs, CTyping Γ p.2 A) → CTyping Γ (.mix xs) A
-  | measureTag {Γ : Ctx} {m n : Nat} {c : Circ} :
-      m ≤ n → CTyping Γ c (.dens n) → CTyping Γ (.measureTag m c) (.meas m n)
-  | measureCase {Γ : Ctx} {m n : Nat} {c : Circ} {bs : List Circ} {A : Ty} :
-      bs.length = 2 ^ m → CTyping Γ c (.meas m n) →
-      (∀ d ∈ bs, CTyping (Ctx.single (.dens n)) d A) → CTyping Γ (.measureCase m c bs) A
-  | split {Γ : Ctx} {n : Nat} {c b : Circ} {A : Ty} :
-      CTyping Γ c (.dens n) → CTyping (Ctx.consN n (some (.dens 1)) Γ) b A →
-      CTyping Γ (.split n c b) A
 
 lemma ofCircuitList_length : ∀ bs : List Circ, (ofCircuitList bs).length = bs.length
   | [] => rfl
@@ -110,7 +70,6 @@ theorem ofCircuit_typed {Γ : Ctx} {c : Circ} {A : Ty} (h : CTyping Γ c A) :
         exact ihbs d hd
   | split hc hb ihc ihb => exact .qlet ihc ihb
 
-
 lemma runMix_cons_cons (θ : Repaired.Env) (p q : ℝ × Circ) (qs : List (ℝ × Circ)) :
     Circ.runMix θ (p :: q :: qs) =
       addVal (scaleVal p.1 (Circ.run θ p.2)) (Circ.runMix θ (q :: qs)) := by
@@ -145,7 +104,6 @@ lemma runMix_eq_valMix (θ : Repaired.Env) : ∀ xs : List (ℝ × Circ), xs ≠
         simp only [List.map_cons]
         rw [valMix_cons_cons]
         simp only [List.map_cons] at hv; rw [hv]; rfl
-
 
 lemma summandSem_ofCircuit (θ : Repaired.Env) (A : Ty) : ∀ ys : List (ℝ × Circ),
     Repaired.summandSem θ A (ofCircuitSum ys) =
@@ -198,10 +156,6 @@ lemma denoteSum_eq_valMix {A : Ty} (hA : IsGround A) (θ : Repaired.Env) :
       rw [← ofCircuitSum]
       rw [summandSem_ofCircuit]
       simp
-
-
-/-- Contexts whose declared types are ground. -/
-def CtxGround (Γ : Ctx) : Prop := ∀ i B, Γ i = some B → IsGround B
 
 lemma CtxGround.single (n : Nat) : CtxGround (Ctx.single (.dens n)) := by
   intro i B h
@@ -418,50 +372,8 @@ theorem ofCircuit_denote {Γ : Ctx} {c : Circ} {A : Ty} (h : CTyping Γ c A)
           rw [← hrun p hp]
           exact htyF p hp
 
-
-mutual
-  /-- Structural depth of a circuit. -/
-  def Circ.depth : Circ → Nat
-    | .var _ => 1
-    | .prep _ _ => 1
-    | .gate _ _ c => c.depth + 1
-    | .tensor c d => max c.depth d.depth + 1
-    | .mix xs => Circ.depthSum xs + 1
-    | .measureCase _ c bs => max c.depth (Circ.depthList bs) + 1
-    | .measureTag _ c => c.depth + 1
-    | .split _ c b => max c.depth b.depth + 1
-  def Circ.depthList : List Circ → Nat
-    | [] => 0
-    | c :: cs => max c.depth (Circ.depthList cs) + 1
-  def Circ.depthSum : List (ℝ × Circ) → Nat
-    | [] => 0
-    | p :: ps => max p.2.depth (Circ.depthSum ps) + 1
-end
-
 lemma depth_pos (c : Circ) : 1 ≤ c.depth := by
   cases c <;> simp [Circ.depth]
-
-
-mutual
-  /-- Terms produced by `ofCircuit`: no application and no lambda. -/
-  def NoHost : Term → Prop
-    | .var _ => True
-    | .lam _ _ _ => False
-    | .app _ _ => False
-    | .dens _ _ => True
-    | .unitary _ _ t => NoHost t
-    | .meas _ t => NoHost t
-    | .tensor t r => NoHost t ∧ NoHost r
-    | .sum xs => NoHostSum xs
-    | .letcase _ s bs => NoHost s ∧ NoHostList bs
-    | .qlet _ s b => NoHost s ∧ NoHost b
-  def NoHostList : List Term → Prop
-    | [] => True
-    | t :: ts => NoHost t ∧ NoHostList ts
-  def NoHostSum : List (ℝ × Term) → Prop
-    | [] => True
-    | p :: ps => NoHost p.2 ∧ NoHostSum ps
-end
 
 lemma noHost_lists : (∀ bs : List Circ, (∀ c ∈ bs, NoHost (ofCircuit c)) → NoHostList (ofCircuitList bs)) ∧
     (∀ xs : List (ℝ × Circ), (∀ p ∈ xs, NoHost (ofCircuit p.2)) → NoHostSum (ofCircuitSum xs)) := by
@@ -492,18 +404,6 @@ lemma noHost_ofCircuitSum : ∀ xs : List (ℝ × Circ), NoHostSum (ofCircuitSum
   | [] => trivial
   | p :: ps => ⟨noHost_ofCircuit p.2, noHost_ofCircuitSum ps⟩
 end
-
-
-def MonoC (fuel : Nat) : Prop :=
-  ∀ fuel', fuel ≤ fuel' → ∀ t c, NoHost t → toCircuit fuel t = some c → toCircuit fuel' t = some c
-
-def MonoS (fuel : Nat) : Prop :=
-  ∀ fuel', fuel ≤ fuel' → ∀ xs cs, NoHostSum xs → toCircuitSum fuel xs = some cs →
-    toCircuitSum fuel' xs = some cs
-
-def MonoB (fuel : Nat) : Prop :=
-  ∀ fuel', fuel ≤ fuel' → ∀ bs cs, NoHostList bs → toCircuitBranches fuel bs = some cs →
-    toCircuitBranches fuel' bs = some cs
 
 theorem mono_bundle : ∀ fuel, MonoC fuel ∧ MonoS fuel ∧ MonoB fuel := by
   intro fuel
@@ -624,7 +524,6 @@ theorem toCircuit_mono (fuel : Nat) : MonoC fuel := (mono_bundle fuel).1
 theorem toCircuitSum_mono (fuel : Nat) : MonoS fuel := (mono_bundle fuel).2.1
 theorem toCircuitBranches_mono (fuel : Nat) : MonoB fuel := (mono_bundle fuel).2.2
 
-
 lemma runMix_cons_cons' (θ : Repaired.Env) (p q : ℝ × Circ) (qs : List (ℝ × Circ)) :
     Circ.runMix θ (p :: q :: qs) =
       addVal (scaleVal p.1 (Circ.run θ p.2)) (Circ.runMix θ (q :: qs)) := runMix_cons_cons θ p q qs
@@ -649,7 +548,6 @@ lemma runMix_congr (θ : Repaired.Env) : ∀ (xs ys : List (ℝ × Circ)),
         | cons s ss =>
           rw [runMix_cons_cons, runMix_cons_cons, hpq.1, hpq.2]
           rw [runMix_congr θ (r :: rs) (s :: ss) htl]
-
 
 lemma branchFold_congr (θ : Repaired.Env) (m n : Nat) (ρ : Op n) :
     ∀ (cs ds : List Circ) (i : Nat),
@@ -806,8 +704,6 @@ theorem toCircuit_ofCircuit : ∀ (fuel : Nat) (k : Nat), k ≤ fuel → ∀ (c 
           cases hv : Circ.run θ c with
           | mk ty val =>
             cases ty <;> simp [branchFold_congr θ m _ _ cs bs _ hrel]
-
-
 
 lemma toCircuitBranches_length : ∀ fuel bs cs, toCircuitBranches fuel bs = some cs → cs.length = bs.length := by
   intro fuel
@@ -1062,22 +958,6 @@ theorem toCircuit_ofCircuit_run {c : Circ} {Γ : Ctx} {A : Ty} (ht : CTyping Γ 
     ∃ c', toCircuit fuel (ofCircuit c) = some c' ∧ ∀ θ, Circ.run θ c' = Circ.run θ c :=
   toCircuit_ofCircuit fuel fuel (le_refl _) c hf Γ A ht
 
-
-/-- Closed ground terms that translate to a circuit. -/
-structure CTerm where
-  term : Term
-  ty : Ty
-  typed : Repaired.WTyping false Ctx.empty term ty
-  ground : IsGround ty
-  translates : ∃ fuel c, toCircuit fuel term = some c
-
-/-- Closed well-formed circuits. -/
-structure CCirc where
-  circ : Circ
-  ty : Ty
-  typed : CTyping Ctx.empty circ ty
-  ground : IsGround ty
-
 noncomputable def CTerm.toCirc (t : CTerm) : Circ := Classical.choose (Classical.choose_spec t.translates)
 
 lemma CTerm.toCirc_spec (t : CTerm) : toCircuit (Classical.choose t.translates) t.term = some t.toCirc :=
@@ -1097,12 +977,6 @@ def circToTerm (c : CCirc) : CTerm :=
     let ⟨_, hc', _⟩ := toCircuit_ofCircuit (c.circ.depth + 1) (c.circ.depth + 1) (le_refl _)
       c.circ (Nat.lt_succ_self _) _ _ c.typed
     ⟨_, _, hc'⟩⟩
-
-def TermEq (t u : CTerm) : Prop :=
-  ∀ θ, Repaired.denote θ t.term = Repaired.denote θ u.term
-
-def CircEq (c d : CCirc) : Prop :=
-  ∀ θ, Circ.run θ c.circ = Circ.run θ d.circ
 
 lemma termEq_equiv : Equivalence TermEq where
   refl _ _ := rfl
@@ -1157,49 +1031,7 @@ noncomputable def circuit_term_equiv_ground : Quotient (inferInstance : Setoid C
       show Circ.run θ (termToCirc (circToTerm c)).circ = Circ.run θ c.circ
       rw [hchosen, ← hc'run, hrun]
 
-
-mutual
-  /-- A circuit is physical when every preparation is positive semidefinite
-  and every mixture coefficient is nonnegative. -/
-  def Circ.Physical : Circ → Prop
-    | .var _ => True
-    | .prep _ ρ => Matrix.PosSemidef ρ
-    | .gate _ _ c => c.Physical
-    | .tensor c d => c.Physical ∧ d.Physical
-    | .mix xs => (∀ p ∈ xs, 0 ≤ p.1) ∧ Circ.PhysicalSum xs
-    | .measureCase _ c bs => c.Physical ∧ Circ.PhysicalList bs
-    | .measureTag _ c => c.Physical
-    | .split _ c b => c.Physical ∧ b.Physical
-  def Circ.PhysicalList : List Circ → Prop
-    | [] => True
-    | c :: cs => c.Physical ∧ Circ.PhysicalList cs
-  def Circ.PhysicalSum : List (ℝ × Circ) → Prop
-    | [] => True
-    | p :: ps => p.2.Physical ∧ Circ.PhysicalSum ps
-end
-
-
 /-! ## The physical fragment -/
-
-/-- A semantic value is physical when it is a positive semidefinite matrix,
-or a measurement combination with nonnegative coefficients on positive
-semidefinite matrices. -/
-def PhysicalVal : Repaired.Val → Prop
-  | ⟨.dens _, ρ⟩ => Matrix.PosSemidef ρ
-  | ⟨.meas _ _, μ⟩ => ∀ ρ, 0 ≤ μ ρ ∧ (μ ρ ≠ 0 → Matrix.PosSemidef ρ)
-  | ⟨.lolli _ _, _⟩ => False
-
-/-- Closed ground terms of the physical fragment: they translate to a circuit
-and denote a physical value in every environment. -/
-structure PTerm where
-  base : CTerm
-  physical : ∀ θ, PhysicalVal (Repaired.denote θ base.term)
-
-/-- Closed well-formed circuits of the physical fragment: the circuit
-semantics is a physical value in every environment. -/
-structure PCirc where
-  base : CCirc
-  physical : ∀ θ, PhysicalVal (Circ.run θ base.circ)
 
 noncomputable def ptermToCirc (t : PTerm) : PCirc :=
   ⟨termToCirc t.base, fun θ => by
@@ -1215,9 +1047,6 @@ def pcircToTerm (c : PCirc) : PTerm :=
     show PhysicalVal (Repaired.denote θ (ofCircuit c.base.circ))
     rw [h]
     exact c.physical θ⟩
-
-def PTermEq (t u : PTerm) : Prop := TermEq t.base u.base
-def PCircEq (c d : PCirc) : Prop := CircEq c.base d.base
 
 instance : Setoid PTerm := ⟨PTermEq, ⟨fun _ _ => rfl, fun h θ => (h θ).symm,
   fun h1 h2 θ => (h1 θ).trans (h2 θ)⟩⟩
@@ -1254,7 +1083,6 @@ noncomputable def circuit_term_equiv : Quotient (inferInstance : Setoid PTerm) �
         (ofCircuit_typed c.base.typed) c.base.ground θ (models_empty θ)
       show Circ.run θ (termToCirc (circToTerm c.base)).circ = Circ.run θ c.base.circ
       rw [hchosen, ← hc'run, hrun]
-
 
 /-! ## Why the correspondence is only almost an isomorphism on raw syntax
 
@@ -1304,6 +1132,4 @@ theorem beta_redex_same_circuit :
   · simp [toCircuit, Term.subst, Term.subst0]
 
 end LambdaRhoCirc.Circuit
-
-
 
