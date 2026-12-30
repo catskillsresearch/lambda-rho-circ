@@ -524,11 +524,11 @@ lemma outer_step (k1 k2 k3 : Nat) (h1 : k1 ≤ 2) (h2 : k2 ≤ 2) (h3 : k3 ≤ 2
       simp [outer, hs, t1, t2]
   · -- collapse of three density terms
     rcases ys with _ | ⟨⟨a, A⟩, _ | ⟨⟨b, B⟩, _ | ⟨⟨c, C⟩, tl⟩⟩⟩
-    · simp [outer] at hys
-    · simp [outer] at hys
-    · simp [outer] at hys
+    · simp [] at hys
+    · simp [] at hys
+    · simp [] at hys
     · rcases tl with _ | ⟨d, tl'⟩
-      · simp only [outer, List.map_cons, List.map_nil] at hys
+      · simp only [List.map_cons, List.map_nil] at hys
         injection hys with e1 hrest
         injection hrest with e2 hrest2
         injection hrest2 with e3 _
@@ -557,18 +557,18 @@ lemma outer_step (k1 k2 k3 : Nat) (h1 : k1 ≤ 2) (h2 : k2 ≤ 2) (h3 : k3 ≤ 2
         subst ha; subst hb; subst hc
         right
         rw [hu, block_weighted]
-      · simp [outer] at hys
+      · simp [] at hys
   · -- all summands identical
     exfalso
     rcases ps with _ | ⟨a, _ | ⟨b, _ | ⟨c, ps'⟩⟩⟩
-    · simp [outer] at hsame
-    · simp [outer] at hsame
-    · simp only [outer, List.map_cons, List.map_nil] at hsame
+    · simp [] at hsame
+    · simp [] at hsame
+    · simp only [List.map_cons, List.map_nil] at hsame
       injection hsame with e1 hrest
       injection hrest with e2 hrest2
       injection hrest2 with e3 _
       exact h12 (((pair_eq e1).2).trans ((pair_eq e2).2).symm)
-    · simp [outer] at hsame
+    · simp [] at hsame
   · -- merge of two identical summands
     exfalso
     have hm : pref ++ (p', t) :: mid ++ (q', t) :: suff = [(1, t1), (-1, t2), (1, t3)] := hmerge.symm
@@ -634,18 +634,18 @@ lemma not_step_scrut : ¬ ∃ r, Step soundnessScrut r := by
       subst this
       exact not_step_measDens 1 2 rhoOne ⟨_, hstep⟩
   · rcases ys with _ | ⟨⟨a, A⟩, ys'⟩
-    · simp [soundnessScrut] at hys
-    · simp only [soundnessScrut, List.map_cons] at hys
+    · simp [] at hys
+    · simp only [List.map_cons] at hys
       injection hys with e1 _
       exact not_dens_of_meas (pair_eq e1).2
   · rcases ps with _ | ⟨a, _ | ⟨b, _ | ⟨c, ps'⟩⟩⟩
-    · simp [soundnessScrut] at hsame
-    · simp [soundnessScrut] at hsame
-    · simp only [soundnessScrut, List.map_cons, List.map_nil] at hsame
+    · simp [] at hsame
+    · simp [] at hsame
+    · simp only [List.map_cons, List.map_nil] at hsame
       injection hsame with e1 hrest
       injection hrest with e2 _
       exact wPlus_ne_wMinus (((pair_eq e1).2).trans ((pair_eq e2).2).symm)
-    · simp [soundnessScrut] at hsame
+    · simp [] at hsame
   · have hm : pref ++ (p', t) :: mid ++ (q', t) :: suff = [(1, wPlus), (-1, wMinus), (1, wOne)] :=
       hmerge.symm
     rcases three_split hm with ⟨-, -, ha, hb⟩ | ⟨-, -, ha, hb⟩ | ⟨-, -, ha, hb⟩
@@ -706,7 +706,7 @@ lemma typing_rhoOne_dens : Typing Ctx.empty (.dens 2 rhoOne) (.dens 2) :=
 lemma denote_rhoOne_dens (θ : Env) : denote θ (.dens 2 rhoOne) = ⟨.dens 2, rhoOne⟩ := rfl
 
 lemma hole_typed : Typing (Ctx.single (.dens 2)) (Ctx'.hole.fillVar 0) (.dens 2) :=
-  Typing.ax (by simp [Ctx'.fillVar, Ctx.single])
+  Typing.ax (by simp [Ctx.single])
 
 /-- The empty context separates the counterexample term from `rhoOne`. -/
 theorem not_obsEq_left_rhoOne : ¬ ObsEq (.dens 2) soundnessLeft (.dens 2 rhoOne) := by
