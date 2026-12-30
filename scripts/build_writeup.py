@@ -361,7 +361,7 @@ def build_tex() -> None:
         "\\begin{titlepage}",
         "\\centering",
         "\\vspace*{1.6in}",
-        "{\\LARGE\\bfseries A Quantum Let within the Lambda Calculus in Lean 4\\par}",
+        "{\\LARGE\\bfseries Formalization of lambda calculus with quantum let in Lean 4\\par}",
         "\\vspace{0.6in}",
         "{\\large Lars Warren Ericson\\par}",
         "\\vspace{0.15in}",

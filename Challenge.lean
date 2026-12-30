@@ -3,7 +3,7 @@ module
 public import LambdaRhoCirc.StatementDefs
 
 /-!
-# Palomar challenge: A quantum let within the lambda calculus
+# Palomar challenge: Formalization of lambda calculus with quantum let in Lean 4
 
 The theorem statements below are the only holes. Every definition that occurs
 in them is imported from LambdaRhoCirc.StatementDefs, which the library also
