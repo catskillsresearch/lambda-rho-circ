@@ -59,7 +59,7 @@ Contexts are functions rather than lists. A pointwise split needs no length inva
 
 Substitution and renaming are parallel maps, lifted under binders and under the `n` binders of `let`. The general renaming lemma and the general substitution lemma are proved. Renaming is injective on used indices. Substitution assigns each used source variable a resource context contained in the target, and those resource contexts are disjoint. The beta instance and the simultaneous substitution of `n` closed terms for the binders of `let` follow from that invariant, with no leftover side hypotheses.
 
-`sumApp` duplicates the argument, as in Table 2. Remark 5.2 records that this replication is why a simple decreasing measure is not obvious. Strong normalisation will follow the paper and add the projection rules of Appendix C.4.
+`sumApp` duplicates the argument, as in Table 2. Remark 5.2 records that this replication is why a simple decreasing measure is not obvious. Strong normalisation follows Appendix C.4 by augmenting `Step` with the projection rule `∑ p_i t_i →_ext t_j` and using Girard's reducibility candidates (`Red`); because the proof does not depend on Subject Reduction, Theorem 5.3 holds as stated for every well-typed term (open or closed) of the original calculus.
 
 The denotation follows Section 4. It is a total function of the term and a total environment. Ground values are raw matrices, and function values are plain functions with pointwise addition and scaling. `letcase^∘` uses the same `postMeas` operation as the rewrite rule. `let` uses the combined decomposition. The semantic substitution lemma is proved for parallel substitution, for beta substitution, and for `substMany`.
 
@@ -90,7 +90,7 @@ Discard as partial trace (Proposition 5.1) is proved for discarding the first qu
 | 13 | Substitution lemma, Appendix C.1 | Proved |
 | 14 | Subject Reduction, Theorem 5.1 | Counterexample |
 | 15 | Progress, Theorem 5.2 | Proved |
-| 16 | Strong Normalisation, Theorem 5.3 | Pending |
+| 16 | Strong Normalisation, Theorem 5.3 | Proved |
 | 17 | Denotational semantics, Section 4 | Implemented |
 | 18 | Semantic substitution lemma, Appendix C.5 | Proved |
 | 19 | Soundness, Theorem 5.4, original semantics | Counterexample |
@@ -127,6 +127,7 @@ Finished theorems will be marked Proved. A stated theorem that fails on the pape
 * [`LambdaRhoCirc/Semantics/Denotational.lean`](LambdaRhoCirc/Semantics/Denotational.lean) denotational semantics, Section 4
 * [`LambdaRhoCirc/Semantics/SemanticSubstitution.lean`](LambdaRhoCirc/Semantics/SemanticSubstitution.lean) semantic substitution lemma, Appendix C.5
 * [`LambdaRhoCirc/Semantics/Progress.lean`](LambdaRhoCirc/Semantics/Progress.lean) Progress, Theorem 5.2 and Appendix C.3
+* [`LambdaRhoCirc/Semantics/StrongNormalisation.lean`](LambdaRhoCirc/Semantics/StrongNormalisation.lean) Strong Normalisation, Theorem 5.3 and Appendix C.4 (reducibility candidates with sum projection)
 * [`LambdaRhoCirc/Semantics/Soundness.lean`](LambdaRhoCirc/Semantics/Soundness.lean) type preservation of denotation, soundness lemmas for the original semantics, and the `letcaseSum` counterexample to Theorem 5.4
 * [`LambdaRhoCirc/Semantics/Repaired/`](LambdaRhoCirc/Semantics/Repaired/) repaired measurement semantics, semantic substitution, and soundness for every reduction rule
 * [`LambdaRhoCirc/Semantics/Adequacy.lean`](LambdaRhoCirc/Semantics/Adequacy.lean) contexts, observational equivalence, the counterexample to Theorem 5.5 for the original semantics, and compositionality for the repaired semantics

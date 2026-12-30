@@ -17,6 +17,7 @@ public import LambdaRhoCirc.Semantics.SubjectReduction
 public import LambdaRhoCirc.Semantics.Denotational
 public import LambdaRhoCirc.Semantics.SemanticSubstitution
 public import LambdaRhoCirc.Semantics.Progress
+public import LambdaRhoCirc.Semantics.StrongNormalisation
 public import LambdaRhoCirc.Semantics.Soundness
 public import LambdaRhoCirc.Semantics.Repaired.Denotational
 public import LambdaRhoCirc.Semantics.Repaired.Substitution
