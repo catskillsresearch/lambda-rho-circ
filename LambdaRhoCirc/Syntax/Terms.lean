@@ -10,16 +10,19 @@ construct `let x^{⊗n} = t in s` and by real linear combinations whose
 coefficients sum to one but need not be positive.
 
 Variables are de Bruijn indices. Index `0` is the innermost binder. This is
-a change of representation from the paper's named syntax: the typing rules,
-values, and reduction steps are unchanged, and capture-avoiding substitution
-no longer needs renaming.
+a change of representation from the paper's named syntax: capture-avoiding
+substitution no longer needs renaming.
 
 Sums are stored as lists of coefficient-term pairs. The paper treats `∑` as
 associative and commutative; list order is an implementation detail of that
 quotient.
 
-Lambda abstractions are untyped, matching the paper. The blueprint sketch
-annotated binders with types. Those annotations are not in Table 1.
+The paper writes untyped abstractions `λx.t`. The denotation of an
+application needs the argument type, and an untyped binder does not record
+that type. Each abstraction therefore carries its domain and codomain,
+`λ^{A ⊸ B}.t`. The typing rule `⊸i` checks those annotations. This is a
+representational choice: the calculus, the rewrite rules, and the typing
+judgement are otherwise the paper's.
 -/
 
 @[expose] public section
@@ -30,8 +33,9 @@ namespace LambdaRhoCirc
 inductive Term where
   /-- Variable, as a de Bruijn index. -/
   | var (i : Nat) : Term
-  /-- Abstraction `λ.t`. The bound variable is index `0` in `body`. -/
-  | lam (body : Term) : Term
+  /-- Abstraction `λ^{A ⊸ B}.t`. The bound variable is index `0` in `body`.
+  The annotations record the domain `A` and the codomain `B`. -/
+  | lam (A B : Ty) (body : Term) : Term
   /-- Application `t r`. -/
   | app (fn arg : Term) : Term
   /-- Density-matrix constant `ρ^n`. -/

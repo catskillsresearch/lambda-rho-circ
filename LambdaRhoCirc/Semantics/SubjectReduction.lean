@@ -44,7 +44,7 @@ lemma typing_app_inv {Γ : Ctx} {t r : Term} {B : Ty}
   | lolliE hs ht hr => exact ⟨_, _, _, hs, ht, hr⟩
 
 lemma typing_lam_inv {Γ : Ctx} {t : Term} {A B : Ty}
-    (h : Typing Γ (.lam t) (.lolli A B)) :
+    (h : Typing Γ (.lam A B t) (.lolli A B)) :
     Typing (Ctx.cons (some A) Γ) t B := by
   cases h with
   | lolliI h => exact h
@@ -217,9 +217,11 @@ lemma qlet_factors_typed {n : Nat} {ρ : Op n} {p : ℝ × List (Op 1)}
 theorem subject_reduction {Γ : Ctx} {t r : Term} {A : Ty}
     (ht : Typing Γ t A) (hs : Step t r) : Typing Γ r A := by
   induction hs generalizing Γ A with
-  | beta t r =>
-      obtain ⟨Γ1, Γ2, B, hsplit, hlam, hr⟩ := typing_app_inv ht
-      exact typing_subst_beta hsplit (typing_lam_inv hlam) hr
+  | beta A' B' t r =>
+      obtain ⟨Γ1, Γ2, Aarg, hsplit, hlam, hr⟩ := typing_app_inv ht
+      cases hlam with
+      | lolliI hbody =>
+          exact typing_subst_beta hsplit hbody hr
   | unitaryDens h U ρ =>
       obtain ⟨n0, hA, hle, hU, htρ⟩ := typing_unitary_inv ht
       obtain ⟨hden, hρ⟩ := typing_dens_inv htρ

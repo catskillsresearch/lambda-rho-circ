@@ -48,9 +48,9 @@ namespace LambdaRhoCirc
 
 /-- One-step reduction `t → r` of the extended calculus. -/
 inductive Step : Term → Term → Prop where
-  /-- Beta rule of Table 2: `(λ.t) r → t[r/x]`. -/
-  | beta (t r : Term) :
-      Step (.app (.lam t) r) (Term.subst (Term.subst0 r) t)
+  /-- Beta rule of Table 2: `(λ^{A ⊸ B}.t) r → t[r/x]`. -/
+  | beta (A B : Ty) (t r : Term) :
+      Step (.app (.lam A B t) r) (Term.subst (Term.subst0 r) t)
   /-- Unitary rule of Table 2: `U^m ρ^n → ρ'^n` with `ρ' = Ū ρ Ū†`. -/
   | unitaryDens {m n : Nat} (h : m ≤ n) (U : Op m) (ρ : Op n) :
       Step (.unitary m U (.dens n ρ))

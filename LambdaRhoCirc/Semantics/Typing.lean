@@ -191,10 +191,11 @@ inductive Typing : Ctx → Term → Ty → Prop where
   | ax {Γ : Ctx} {i : Nat} {A : Ty} :
       Γ i = some A →
       Typing Γ (.var i) A
-  /-- Rule `⊸i` of Table 3. -/
+  /-- Rule `⊸i` of Table 3. The abstraction carries the domain and
+  codomain of the arrow type. -/
   | lolliI {Γ : Ctx} {t : Term} {A B : Ty} :
       Typing (Ctx.cons (some A) Γ) t B →
-      Typing Γ (.lam t) (.lolli A B)
+      Typing Γ (.lam A B t) (.lolli A B)
   /-- Rule `⊸e` of Table 3. The contexts of the two premises are split. -/
   | lolliE {Γ Γ1 Γ2 : Ctx} {t r : Term} {A B : Ty} :
       Split Γ Γ1 Γ2 →
@@ -280,7 +281,7 @@ lemma typing_weaken {Γ Δ : Ctx} {t : Term} {A : Ty}
     (hw : Weakens Δ Γ) (ht : Typing Γ t A) : Typing Δ t A := by
   induction ht generalizing Δ with
   | ax h => exact Typing.ax (hw _ _ h)
-  | lolliI _ ih => exact Typing.lolliI (ih hw.cons)
+  | @lolliI Γ t A B _ ih => exact Typing.lolliI (ih hw.cons)
   | lolliE hs ht _ ih1 ih2 =>
       have h1 := ih1 (splitLeft_weakens hs hw)
       have h2 := ih2 (splitRight_weakens hs hw)
