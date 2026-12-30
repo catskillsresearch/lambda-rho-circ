@@ -67,7 +67,7 @@ def sources():
                 continue
             if line.strip() and line.strip() != "module":
                 body.append(line)
-            if f != "Challenge.lean" and SORRY.search(line):
+            if f != "LambdaRhoCircComparator/Challenge.lean" and SORRY.search(line):
                 errs.append(f"{f}:{k}: `sorry` is not allowed")
             if AXIOM.search(line):
                 errs.append(f"{f}:{k}: `axiom` is not allowed")
@@ -79,10 +79,15 @@ def sources():
     return errs
 
 
+CHALLENGE_SORRY_WARN = re.compile(
+    r"^\s*warning:\s+LambdaRhoCircComparator/Challenge\.lean:\d+:\d+:\s+declaration uses `sorry`\s*$"
+)
+
+
 def log(path):
     errs = []
     for line in open(path, encoding="utf-8", errors="replace"):
-        if re.match(r"\s*warning:", line):
+        if re.match(r"\s*warning:", line) and not CHALLENGE_SORRY_WARN.match(line):
             errs.append(line.rstrip())
     return errs
 

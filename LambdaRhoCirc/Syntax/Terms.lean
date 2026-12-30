@@ -59,20 +59,21 @@ inductive Term where
 namespace Term
 
 /-- Density-matrix terms, used by several rewrite rules of Table 2. -/
-def isDens : Term → Bool
-  | dens _ _ => true
-  | _ => false
+def isDens (t : Term) : Bool :=
+  Term.casesOn t (fun _ => false) (fun _ _ _ => false) (fun _ _ => false)
+    (fun _ _ => true) (fun _ _ _ => false) (fun _ _ => false) (fun _ _ => false)
+    (fun _ => false) (fun _ _ _ => false) (fun _ _ _ => false)
 
 mutual
   /-- Constructor size of a term. Nested lists make `Term` a nested
   inductive type, so this measure is used for well-founded recursion. -/
   def size : Term → Nat
+    | meas _ t => size t + 1
     | var _ => 1
     | lam _ _ body => size body + 1
     | app fn arg => size fn + size arg + 1
     | dens _ _ => 1
     | unitary _ _ t => size t + 1
-    | meas _ t => size t + 1
     | tensor t r => size t + size r + 1
     | sum xs => sizeSum xs + 1
     | letcase _ scrut branches => size scrut + sizeList branches + 1

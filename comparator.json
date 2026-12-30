@@ -1,6 +1,6 @@
 {
-  "challenge_module": "Challenge",
-  "solution_module": "Solution",
+  "challenge_module": "LambdaRhoCircComparator.Challenge",
+  "solution_module": "LambdaRhoCircComparator.Solution",
   "theorem_names": [
     "LambdaRhoCirc.reconstructed_eq",
     "LambdaRhoCirc.combinedDecomposition_coeff_sum",

@@ -57,20 +57,20 @@ noncomputable def pauliProj (P : Pauli) (l : Fin 2) : Op 1 :=
       Matrix.of fun i j => if i.val = 1 ∧ j.val = 1 then 1 else 0
   | .X, 0 =>
       -- |+⟩⟨+|
-      Matrix.of fun _ _ => (1 / 2 : ℂ)
+      Matrix.of fun _ _ => (1 / ((2 : ℕ) : ℂ))
   | .X, _ =>
       -- |-⟩⟨-|
-      Matrix.of fun i j => if i = j then (1 / 2 : ℂ) else (-1 / 2 : ℂ)
+      Matrix.of fun i j => if i = j then (1 / ((2 : ℕ) : ℂ)) else (-1 / ((2 : ℕ) : ℂ))
   | .Y, 0 =>
       -- |i⟩⟨i| = 1/2 [[1, -i], [i, 1]]
       Matrix.of fun i j =>
-        if i = j then (1 / 2 : ℂ)
-        else if i.val = 0 then -Complex.I / 2 else Complex.I / 2
+        if i = j then (1 / ((2 : ℕ) : ℂ))
+        else if i.val = 0 then -Complex.I / ((2 : ℕ) : ℂ) else Complex.I / ((2 : ℕ) : ℂ)
   | .Y, _ =>
       -- |-i⟩⟨-i| = 1/2 [[1, i], [-i, 1]]
       Matrix.of fun i j =>
-        if i = j then (1 / 2 : ℂ)
-        else if i.val = 0 then Complex.I / 2 else -Complex.I / 2
+        if i = j then (1 / ((2 : ℕ) : ℂ))
+        else if i.val = 0 then Complex.I / ((2 : ℕ) : ℂ) else -Complex.I / ((2 : ℕ) : ℂ)
 
 /-- Eigenvalue of a Pauli matrix for eigenspace index `l`. For `I` both
 eigenvalues are `+1`. -/
@@ -82,7 +82,7 @@ def pauliEig (P : Pauli) (l : Fin 2) : ℝ :=
 /-- Coefficient `α = 2^{-n} tr(P ρ)` of Equation (1). The paper notes that
 `α` is real because `ρ` and `P` are Hermitian; we take the real part. -/
 noncomputable def pauliCoeff {n : Nat} (P ρ : Op n) : ℝ :=
-  ((P * ρ).trace.re) / (2 ^ n : ℝ)
+  ((P * ρ).trace.re) / (((2 : ℕ) : ℝ) ^ n)
 
 /-- Cast an `(1+n)`-qubit operator to an `(n+1)`-qubit operator. -/
 def castSuccOp (n : Nat) (A : Op (1 + n)) : Op (n + 1) :=

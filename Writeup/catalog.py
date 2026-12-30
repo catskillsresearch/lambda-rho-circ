@@ -38,12 +38,12 @@ MODULES = [
     {
         "chapter": 1,
         "file": "LambdaRhoCirc/StatementDefs.lean",
-        "title": "Definitions Shared by the Palomar Challenge and the Library",
+        "title": "Shared Statement Definitions of the Library",
         "body": (
-            r"The Palomar comparison checks that each theorem stated in \texttt{Challenge.lean} is the same statement, "
-            r"over the same definitions, as the theorem proved in the library. To make that identity structural, the "
-            r"definitions that occur in the compared statements are declared once, in this module, and imported both by "
-            r"the library modules that use them and by \texttt{Challenge.lean}. Names and namespaces are unchanged. "
+            r"This module collects the headline definitions used across the later chapters of the library "
+            r"(the Palomar challenge in \texttt{LambdaRhoCircComparator/Challenge.lean} is self-contained, "
+            r"importing only Mathlib, with all statement definitions copied faithfully and compared against "
+            r"\texttt{LambdaRhoCircComparator/Solution.lean} by \texttt{lake comparator}). Names and namespaces are unchanged. "
             r"The module contains the index equivalence \texttt{succIndexEquiv} and the reconstruction maps "
             r"\texttt{combinedMatrix} and \texttt{reconstructed} of Proposition~3.1; the first-qubit partial trace "
             r"\texttt{partialTrace1} and the Bell state \texttt{bell00}; the freeness predicate \texttt{Free} and "

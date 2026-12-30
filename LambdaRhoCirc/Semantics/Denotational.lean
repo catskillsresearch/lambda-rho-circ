@@ -3,6 +3,7 @@ module
 public import Mathlib.Algebra.Module.Pi
 public import Mathlib.Algebra.Module.RingHom
 public import LambdaRhoCirc.Quantum.Pauli
+public import Mathlib.Analysis.Matrix.Order
 public import LambdaRhoCirc.Semantics.Substitution
 
 /-!
@@ -47,8 +48,8 @@ namespace LambdaRhoCirc
 /-- Semantic domains. Ground types are raw operators. Function types are
 plain functions. -/
 @[reducible] def Sem : Ty → Type
-  | .dens n => Op n
   | .meas _ n => Op n
+  | .dens n => Op n
   | .lolli A B => Sem A → Sem B
 
 /-- Real scaling of a matrix, through the `ℂ`-module structure. -/
@@ -75,8 +76,8 @@ noncomputable instance instModuleRealSem : (A : Ty) → Module ℝ (Sem A)
 
 /-- Zero of a semantic domain. -/
 noncomputable def semZero : (A : Ty) → Sem A
-  | .dens _ => 0
   | .meas _ _ => 0
+  | .dens _ => 0
   | .lolli _ B => fun _ => semZero B
 
 /-- Addition of semantic values. -/
@@ -139,9 +140,8 @@ noncomputable def Env.empty : Env :=
   fun _ => defaultVal
 
 /-- Extend an environment by one innermost value. -/
-def Env.cons (v : Val) (θ : Env) : Env
-  | 0 => v
-  | i + 1 => θ i
+def Env.cons (v : Val) (θ : Env) : Env :=
+  fun i => Nat.casesOn i v θ
 
 /-- Extend an environment by a list of innermost values. Index `0` receives
 the head of the list. -/
@@ -181,17 +181,16 @@ noncomputable def qletSem (A : Ty) (n : Nat) (ρ : Op n)
 
 mutual
   /-- Type tag of the first branch, or `0` if the branch list is empty. -/
-  noncomputable def branchTy (θ : Env) (n : Nat) : List Term → Ty
-    | [] => .dens 0
-    | b :: _ => (denote (θ.cons ⟨.dens n, (0 : Op n)⟩) b).ty
+  noncomputable def branchTy (θ : Env) (n : Nat) (bs : List Term) : Ty :=
+    List.casesOn bs (.dens 0) fun b _ => (denote (θ.cons ⟨.dens n, (0 : Op n)⟩) b).ty
 
   /-- Denotation of a term. The result is a total function of the term and
   the environment. -/
   noncomputable def denote (θ : Env) : Term → Val
+    | .app fn arg => (denote θ fn).apply (denote θ arg)
     | .var i => θ i
     | .lam A B body =>
         ⟨.lolli A B, fun x => (denote (θ.cons ⟨A, x⟩) body).proj B⟩
-    | .app fn arg => (denote θ fn).apply (denote θ arg)
     | .dens n ρ => ⟨.dens n, ρ⟩
     | .unitary m U t =>
         match (denote θ t).asDens with
@@ -206,7 +205,8 @@ mutual
     | .tensor t r =>
         match (denote θ t).asDens, (denote θ r).asDens with
         | some ⟨n, ρ⟩, some ⟨k, σ⟩ => ⟨.dens (n + k), kronOp ρ σ⟩
-        | _, _ => defaultVal
+        | none, _ => defaultVal
+        | some _, none => defaultVal
     | .sum xs => denoteSum θ xs
     | .letcase m scrut branches =>
         match denote θ scrut with
@@ -233,22 +233,22 @@ mutual
   type tag. -/
   noncomputable def denoteSum (θ : Env) : List (ℝ × Term) → Val
     | [] => defaultVal
-    | p :: ps =>
-        let A := (denote θ p.2).ty
+    | (c, t) :: ps =>
+        let A := (denote θ t).ty
         if sameTy θ A ps then
-          ⟨A, semSum A ((p.1, (denote θ p.2).proj A) :: summandSem θ A ps)⟩
+          ⟨A, semSum A ((c, (denote θ t).proj A) :: summandSem θ A ps)⟩
         else defaultVal
 
   /-- Every summand denotes a value of type `A`. -/
   noncomputable def sameTy (θ : Env) (A : Ty) : List (ℝ × Term) → Bool
     | [] => true
-    | p :: ps => (denote θ p.2).ty = A && sameTy θ A ps
+    | (_, t) :: ps => (denote θ t).ty = A && sameTy θ A ps
 
   /-- Project each summand onto `Sem A`. -/
   noncomputable def summandSem (θ : Env) (A : Ty) :
       List (ℝ × Term) → List (ℝ × Sem A)
     | [] => []
-    | p :: ps => (p.1, (denote θ p.2).proj A) :: summandSem θ A ps
+    | (c, t) :: ps => (c, (denote θ t).proj A) :: summandSem θ A ps
 
   /-- Born-weighted denotations of the `letcase^∘` branches. Index `i` uses
   the `i`-th computational-basis projector. The post-measurement matrix is
@@ -257,7 +257,7 @@ mutual
       Nat → List Term → List (ℝ × Sem A)
     | _, [] => []
     | i, b :: bs =>
-        let π := padProj m n ⟨i % (2 ^ m), Nat.mod_lt _ (Nat.pow_pos (by decide))⟩
+        let π := padProj m n ⟨i % (2 ^ m), Nat.mod_lt _ (Nat.pow_pos Nat.zero_lt_two)⟩
         let ρi := postMeas π ρ
         (bornProb π ρ, (denote (θ.cons ⟨.dens n, ρi⟩) b).proj A) ::
           letcaseBranchVals θ m n A ρ (i + 1) bs
