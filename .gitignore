@@ -4,3 +4,17 @@ build/
 *.ilean
 *.trace
 build.log
+
+# LaTeX build intermediates
+arxiv.tex
+arxiv.aux
+arxiv.bbl
+arxiv.blg
+arxiv.lof
+arxiv.log
+arxiv.out
+arxiv.toc
+arxiv.pdf
+hexagon/
+__pycache__/
+Writeup/__pycache__/

@@ -1,0 +1,259 @@
+\documentclass[11pt]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{stmaryrd}
+\usepackage{graphicx}
+\usepackage{adjustbox}
+\usepackage{float}
+\usepackage{booktabs}
+\usepackage{longtable}
+\usepackage{array}
+\usepackage{xcolor}
+\usepackage[skins,breakable]{tcolorbox}
+\usepackage{listings}
+\usepackage{fancyhdr}
+\usepackage{newunicodechar}
+\usepackage[hidelinks]{hyperref}
+
+% Paper macros from arXiv:2608.29380 for verbatim source quotes
+\newcommand\CPM{\ensuremath{\mathsf{CPM}}}
+\newcommand\D[1][n]{\ensuremath{\mathcal{D}_{#1}}}
+\newcommand\X{\ensuremath{\mathsf{X}}}
+\newcommand\Z{\ensuremath{\mathsf{Z}}}
+\providecommand\bra[1]{\ensuremath{\langle #1|}}
+\providecommand\braket[2]{\ensuremath{\langle #1|#2 \rangle}}
+\newcommand\cnot{\ensuremath{\mathsf{Cnot}}}
+\newcommand\ext[1]{\ensuremath{\overline{#1}}}
+\newcommand\fsem[2][\theta]{\ensuremath{\llbracket #2\rrbracket_{#1}}}
+\newcommand\had{\ensuremath{\mathsf{H}}}
+\newcommand\hbigotimes{\ensuremath{\widehat{\bigotimes}}}
+\newcommand\hotimes{\ensuremath{\mathbin{\hat\otimes}}}
+\newcommand\hsum{\ensuremath{\widehat{\sum}}}
+
+% Inference rule macro compatible with proof.sty used in arXiv:2608.29380
+\providecommand{\infer}[3][]{\ensuremath{\dfrac{#3}{#2}\if\relax\detokenize{#1}\relax\else\,\scriptstyle #1\fi}}
+\theoremstyle{definition}
+\newtheorem*{definition}{Definition}
+\newtheorem*{example}{Example}
+\newtheorem*{remark}{Remark}
+\theoremstyle{plain}
+\newtheorem*{theorem}{Theorem}
+\newtheorem*{proposition}{Proposition}
+\newtheorem*{lemma}{Lemma}
+\newcommand\irule[3]{\ensuremath{\dfrac{#1}{#2}\,\scriptstyle #3}}
+\providecommand\ket[1]{\ensuremath{|{#1}\rangle}}
+\newcommand\ketbra[2]{\ensuremath{|{#1}\rangle\!\langle{#2}|}}
+\newcommand\letxk[4]{\ensuremath{\mathsf{let}\ {#1}^{\otimes #2} = #3\ \mathsf{in}\ #4}}
+\newcommand\letxn[3]{\ensuremath{\mathsf{let}\ {#1}^{\otimes n} = #2\ \mathsf{in}\ #3}}
+\newcommand\qlambdens{\ensuremath{\lambda_\rho^\circ}}
+\newcommand\qletcase[3]{\ensuremath{\mathsf{letcase}^\circ\ #1 = #2\ \mathsf{in}\ \{#3\}}}
+\newcommand\sem[2][\theta]{\ensuremath{\tsem{#2}_{#1}}}
+\newcommand\toD{\ensuremath{\rightsquigarrow}}
+\newcommand\tr{\ensuremath{\mathsf{tr}}}
+\newcommand\tsem[1]{\ensuremath{\llbracket #1\rrbracket}}
+\newcommand{\id}{\mathrm{id}}
+\newcommand{\CC}{{\mathbf C}}
+\newcommand{\SN}{\mathsf{SN}}
+
+\definecolor{keywordcolor}{rgb}{0.55, 0.1, 0.25}
+\definecolor{tacticcolor}{rgb}{0.0, 0.1, 0.6}
+\definecolor{commentcolor}{rgb}{0.32, 0.45, 0.32}
+\definecolor{symbolcolor}{rgb}{0.0, 0.1, 0.6}
+\definecolor{sortcolor}{rgb}{0.1, 0.45, 0.1}
+\definecolor{attributecolor}{rgb}{0.65, 0.1, 0.1}
+\definecolor{quotegreen}{RGB}{27, 94, 32}
+\definecolor{quotebg}{RGB}{242, 248, 242}
+\definecolor{codebg}{RGB}{248, 249, 250}
+
+\tcbset{
+  sourcequote/.style={
+    enhanced,
+    breakable,
+    colback=quotebg,
+    colframe=quotegreen,
+    coltitle=white,
+    fonttitle=\bfseries\small,
+    boxrule=0.7pt,
+    arc=2pt,
+    left=6pt, right=6pt, top=5pt, bottom=5pt,
+  }
+}
+
+\newtcolorbox{sourcequote}[1]{sourcequote, title={#1}}
+
+%%LSTLEAN_PLACEHOLDER%%
+
+\lstdefinestyle{leanbox}{
+  language=lean,
+  basicstyle=\ttfamily\scriptsize,
+  backgroundcolor=\color{codebg},
+  frame=single,
+  rulecolor=\color{black!20},
+  breaklines=true,
+  breakatwhitespace=false,
+  columns=fullflexible,
+  keepspaces=true,
+  numbers=left,
+  numberstyle=\tiny\color{black!45},
+  numbersep=6pt,
+  xleftmargin=1.4em,
+  framexleftmargin=1.2em,
+  aboveskip=0.6em,
+  belowskip=0.8em,
+  showstringspaces=false,
+  extendedchars=true,
+  inputencoding=utf8,
+  morekeywords=[1]{opaque, elab, elab_rules, module, public, section},
+  literate=
+    {¬}{{\ensuremath{\neg}}}1
+    {²}{{\ensuremath{^{2}}}}1
+    {·}{{\ensuremath{\cdot}}}1
+    {¹}{{\ensuremath{^{1}}}}1
+    {×}{{\ensuremath{\times}}}1
+    {Γ}{{\ensuremath{\Gamma}}}1
+    {Δ}{{\ensuremath{\Delta}}}1
+    {Ξ}{{\ensuremath{\Xi}}}1
+    {Φ}{{\ensuremath{\Phi}}}1
+    {α}{{\ensuremath{\alpha}}}1
+    {β}{{\ensuremath{\beta}}}1
+    {γ}{{\ensuremath{\gamma}}}1
+    {θ}{{\ensuremath{\theta}}}1
+    {ι}{{\ensuremath{\iota}}}1
+    {κ}{{\ensuremath{\kappa}}}1
+    {λ}{{\ensuremath{\lambda}}}1
+    {μ}{{\ensuremath{\mu}}}1
+    {ν}{{\ensuremath{\nu}}}1
+    {π}{{\ensuremath{\pi}}}1
+    {ρ}{{\ensuremath{\rho}}}1
+    {σ}{{\ensuremath{\sigma}}}1
+    {τ}{{\ensuremath{\tau}}}1
+    {–}{{-}}1
+    {—}{{---}}1
+    {†}{{\ensuremath{\dagger}}}1
+    {•}{{\ensuremath{\bullet}}}1
+    {…}{{\ldots}}1
+    {‹}{{\guilsinglleft}}1
+    {›}{{\guilsinglright}}1
+    {⁻}{{\ensuremath{^{-}}}}1
+    {₀}{{\ensuremath{_{0}}}}1
+    {₁}{{\ensuremath{_{1}}}}1
+    {₂}{{\ensuremath{_{2}}}}1
+    {₃}{{\ensuremath{_{3}}}}1
+    {₄}{{\ensuremath{_{4}}}}1
+    {₅}{{\ensuremath{_{5}}}}1
+    {ₖ}{{\ensuremath{_{k}}}}1
+    {ℂ}{{\ensuremath{\mathbb{C}}}}1
+    {ℕ}{{\ensuremath{\mathbb{N}}}}1
+    {ℝ}{{\ensuremath{\mathbb{R}}}}1
+    {←}{{\ensuremath{\leftarrow}}}1
+    {→}{{\ensuremath{\rightarrow}}}1
+    {↓}{{\ensuremath{\downarrow}}}1
+    {↔}{{\ensuremath{\leftrightarrow}}}1
+    {↦}{{\ensuremath{\mapsto}}}1
+    {∀}{{\ensuremath{\forall}}}1
+    {∃}{{\ensuremath{\exists}}}1
+    {∈}{{\ensuremath{\in}}}1
+    {∏}{{\ensuremath{\prod}}}1
+    {∑}{{\ensuremath{\sum}}}1
+    {∘}{{\ensuremath{\circ}}}1
+    {√}{{\ensuremath{\sqrt{}}}}1
+    {∧}{{\ensuremath{\wedge}}}1
+    {∨}{{\ensuremath{\vee}}}1
+    {≃}{{\ensuremath{\simeq}}}1
+    {≈}{{\ensuremath{\approx}}}1
+    {≠}{{\ensuremath{\neq}}}1
+    {≤}{{\ensuremath{\leq}}}1
+    {≥}{{\ensuremath{\geq}}}1
+    {⊕}{{\ensuremath{\oplus}}}1
+    {⊗}{{\ensuremath{\otimes}}}1
+    {⊢}{{\ensuremath{\vdash}}}1
+    {⊸}{{\ensuremath{\multimap}}}1
+    {⋯}{{\ensuremath{\cdots}}}1
+    {▸}{{\ensuremath{\triangleright}}}1
+    {⟨}{{\ensuremath{\langle}}}1
+    {⟩}{{\ensuremath{\rangle}}}1
+}
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\textit{A Quantum Let within the Lambda Calculus in Lean 4}}
+\fancyhead[R]{\small\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+
+\newunicodechar{¬}{\ensuremath{\neg}}
+\newunicodechar{²}{\ensuremath{{}^2}}
+\newunicodechar{·}{\ensuremath{\cdot}}
+\newunicodechar{¹}{\ensuremath{{}^1}}
+\newunicodechar{×}{\ensuremath{\times}}
+\newunicodechar{Γ}{\ensuremath{\Gamma}}
+\newunicodechar{Δ}{\ensuremath{\Delta}}
+\newunicodechar{Ξ}{\ensuremath{\Xi}}
+\newunicodechar{Φ}{\ensuremath{\Phi}}
+\newunicodechar{α}{\ensuremath{\alpha}}
+\newunicodechar{β}{\ensuremath{\beta}}
+\newunicodechar{γ}{\ensuremath{\gamma}}
+\newunicodechar{θ}{\ensuremath{\theta}}
+\newunicodechar{ι}{\ensuremath{\iota}}
+\newunicodechar{κ}{\ensuremath{\kappa}}
+\newunicodechar{λ}{\ensuremath{\lambda}}
+\newunicodechar{μ}{\ensuremath{\mu}}
+\newunicodechar{ν}{\ensuremath{\nu}}
+\newunicodechar{π}{\ensuremath{\pi}}
+\newunicodechar{ρ}{\ensuremath{\rho}}
+\newunicodechar{σ}{\ensuremath{\sigma}}
+\newunicodechar{τ}{\ensuremath{\tau}}
+\newunicodechar{–}{\textendash{}}
+\newunicodechar{—}{\textemdash{}}
+\newunicodechar{†}{\ensuremath{\dagger}}
+\newunicodechar{•}{\ensuremath{\bullet}}
+\newunicodechar{…}{\ensuremath{\ldots}}
+\newunicodechar{‹}{\ensuremath{\langle}}
+\newunicodechar{›}{\ensuremath{\rangle}}
+\newunicodechar{⁻}{\ensuremath{{}^-}}
+\newunicodechar{₀}{\ensuremath{{}_0}}
+\newunicodechar{₁}{\ensuremath{{}_1}}
+\newunicodechar{₂}{\ensuremath{{}_2}}
+\newunicodechar{₃}{\ensuremath{{}_3}}
+\newunicodechar{₄}{\ensuremath{{}_4}}
+\newunicodechar{₅}{\ensuremath{{}_5}}
+\newunicodechar{ₖ}{\ensuremath{{}_k}}
+\newunicodechar{ℂ}{\ensuremath{\mathbb{C}}}
+\newunicodechar{ℕ}{\ensuremath{\mathbb{N}}}
+\newunicodechar{ℝ}{\ensuremath{\mathbb{R}}}
+\newunicodechar{←}{\ensuremath{\leftarrow}}
+\newunicodechar{→}{\ensuremath{\rightarrow}}
+\newunicodechar{↓}{\ensuremath{\downarrow}}
+\newunicodechar{↔}{\ensuremath{\leftrightarrow}}
+\newunicodechar{↦}{\ensuremath{\mapsto}}
+\newunicodechar{∀}{\ensuremath{\forall}}
+\newunicodechar{∃}{\ensuremath{\exists}}
+\newunicodechar{∈}{\ensuremath{\in}}
+\newunicodechar{∏}{\ensuremath{\prod}}
+\newunicodechar{∑}{\ensuremath{\sum}}
+\newunicodechar{∘}{\ensuremath{\circ}}
+\newunicodechar{√}{\ensuremath{\sqrt{\;}}}
+\newunicodechar{∧}{\ensuremath{\wedge}}
+\newunicodechar{∨}{\ensuremath{\vee}}
+\newunicodechar{≃}{\ensuremath{\simeq}}
+\newunicodechar{≈}{\ensuremath{\approx}}
+\newunicodechar{≠}{\ensuremath{\neq}}
+\newunicodechar{≤}{\ensuremath{\leq}}
+\newunicodechar{≥}{\ensuremath{\geq}}
+\newunicodechar{⊕}{\ensuremath{\oplus}}
+\newunicodechar{⊗}{\ensuremath{\otimes}}
+\newunicodechar{⊢}{\ensuremath{\vdash}}
+\newunicodechar{⊸}{\ensuremath{\multimap}}
+\newunicodechar{⋯}{\ensuremath{\cdots}}
+\newunicodechar{▸}{\ensuremath{\triangleright}}
+\newunicodechar{⟨}{\ensuremath{\langle}}
+\newunicodechar{⟩}{\ensuremath{\rangle}}
+\newunicodechar{’}{'}
+\newunicodechar{“}{``}
+\newunicodechar{”}{''}
+
+\newcommand{\ai}{\par\smallskip\noindent\textit{The following mathematical exposition is AI-generated.}\par\smallskip}
+\newcommand{\leanlink}[1]{\par\smallskip\noindent\textbf{Lean source:} \href{https://github.com/catskillsresearch/lambda-rho-circ/blob/main/#1}{\texttt{#1}}\par\smallskip}

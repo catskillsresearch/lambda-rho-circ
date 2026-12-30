@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="227" height="193" viewBox="-113.4 -46.2 226.8 193.2">
+<defs><marker id='arr' viewBox='0 0 10 10' refX='9' refY='5' markerWidth='7' markerHeight='7' orient='auto-start-reverse'><path d='M 0 1 L 10 5 L 0 9 z' fill='#1b5e20'/></marker></defs>
+<rect x='-113.4' y='-46.2' width='226.8' height='193.2' fill='white'/>
+<path d='M 0.0 26.2 C 0.0 50.4, 0.0 50.4, 0.0 74.5' fill='none' stroke='#1b5e20' stroke-width='1.5' marker-end='url(#arr)'/>
+<rect x='-92.4' y='74.5' width='184.8' height='52.5' rx='5' fill='#f2f8f2' stroke='#1b5e20' stroke-width='1.4'/>
+<text x='0.0' y='89.8' text-anchor='middle' font-family='Times, serif' font-size='12.5' fill='#111'>Dynamic Circuit Language</text>
+<text x='0.0' y='104.8' text-anchor='middle' font-family='Times, serif' font-size='12.5' fill='#111'>and Term-to-Circuit</text>
+<text x='0.0' y='119.8' text-anchor='middle' font-family='Times, serif' font-size='12.5' fill='#111'>Translation</text>
+<rect x='-92.4' y='-26.2' width='184.8' height='52.5' rx='5' fill='#f2f8f2' stroke='#1b5e20' stroke-width='1.4'/>
+<text x='0.0' y='-18.5' text-anchor='middle' font-family='Times, serif' font-size='12.5' fill='#111'>Circuit-to-Term</text>
+<text x='0.0' y='-3.5' text-anchor='middle' font-family='Times, serif' font-size='12.5' fill='#111'>Translation and</text>
+<text x='0.0' y='11.5' text-anchor='middle' font-family='Times, serif' font-size='12.5' fill='#111'>Physical-Fragment</text>
+<text x='0.0' y='26.5' text-anchor='middle' font-family='Times, serif' font-size='12.5' fill='#111'>Equivalence</text>
+</svg>
