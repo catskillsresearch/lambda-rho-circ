@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Build the flat Hexagon package lambda-rho-circ-hexagon.zip.
+"""Build the Hexagon package lambda-rho-circ-hexagon.zip.
 
 The package is compiled with pdfLaTeX and BibTeX, without shell escape.
-Listings are inlined, figures are flat PNG files, and the archive has no
-subdirectories, at most 99 files, and no file larger than 4 MiB.
+Listings are inlined, figures are flat PNG files, and license files go
+under anc/. The archive has at most 99 files and no file larger than 4 MiB.
 """
 import re
 import shutil
@@ -41,9 +41,10 @@ def main() -> int:
     for name in figs:
         shutil.copy2(ROOT / "figures" / name, OUT / name)
     shutil.copy2(ROOT / "references.bib", OUT / "references.bib")
-    shutil.copy2(ROOT / "LICENSE-lstlean.txt", OUT / "LICENSE-lstlean.txt")
+    (OUT / "anc").mkdir()
+    shutil.copy2(ROOT / "LICENSE-lstlean.txt", OUT / "anc" / "LICENSE-lstlean.txt")
 
-    files = sorted(p for p in OUT.iterdir() if p.is_file())
+    files = sorted(p for p in OUT.rglob("*") if p.is_file())
     if len(files) > 99:
         raise SystemExit(f"{len(files)} files exceeds Hexagon's limit of 99")
     for p in files:
@@ -51,7 +52,7 @@ def main() -> int:
             raise SystemExit(f"{p.name} is larger than 4 MiB")
     with zipfile.ZipFile(ZIP, "w", zipfile.ZIP_DEFLATED) as z:
         for p in files:
-            z.write(p, p.name)
+            z.write(p, p.relative_to(OUT).as_posix())
     # Remove temporary hexagon staging directory so repo stays clean
     shutil.rmtree(OUT)
     print(f"flattened {n_fig} figure references ({len(figs)} PNGs)")

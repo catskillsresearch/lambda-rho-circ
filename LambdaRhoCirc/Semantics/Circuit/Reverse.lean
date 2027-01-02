@@ -178,7 +178,9 @@ lemma CtxGround.consN {Γ : Ctx} (h : CtxGround Γ) (n : Nat) :
   · rw [Ctx.consN_of_ge (Nat.le_of_not_lt hi)] at hB
     exact h _ _ hB
 
-/-- The translated term denotes the circuit semantics. -/
+/-- If `CTyping Γ c A` and both the context `Γ` and the result type `A` are ground, then in every
+environment matching `Γ` the repaired denotation of `ofCircuit c` equals the circuit semantics of
+`c`. -/
 theorem ofCircuit_denote {Γ : Ctx} {c : Circ} {A : Ty} (h : CTyping Γ c A)
     (hΓ : CtxGround Γ) (hA : IsGround A) :
     ∀ θ : Repaired.Env, Repaired.Models θ Γ →
@@ -571,8 +573,9 @@ lemma branchFold_congr (θ : Repaired.Env) (m n : Nat) (ρ : Op n) :
           rw [branchFold_cons_cons, branchFold_cons_cons, hcd]
           rw [branchFold_congr θ m n ρ (c' :: cs') (d' :: ds') (i + 1) htl]
 
-/-- Translating a well-formed circuit to a term and back returns a circuit
-with the same semantics, given enough fuel. -/
+/-- If `CTyping Γ c A`, `k ≤ fuel`, and `k` is strictly greater than the depth of `c`, then translating `ofCircuit c`
+back with fuel `k` succeeds and yields a circuit with the same semantics as `c` in every
+environment. -/
 theorem toCircuit_ofCircuit : ∀ (fuel : Nat) (k : Nat), k ≤ fuel → ∀ (c : Circ), c.depth < k →
     ∀ Γ A, CTyping Γ c A →
     ∃ c', toCircuit k (ofCircuit c) = some c' ∧ ∀ θ, Circ.run θ c' = Circ.run θ c := by
@@ -942,7 +945,9 @@ lemma CtxGround.empty : CtxGround Ctx.empty := by
   intro i B h
   simp [Ctx.empty] at h
 
-/-- Round trip from terms to circuits and back preserves the repaired denotation. -/
+/-- If `toCircuit fuel t = some c` and `Repaired.WTyping b Γ t A`, and both the result type `A` and the
+context `Γ` are ground, then in every environment matching `Γ` the repaired denotation of `ofCircuit
+c` equals that of `t`. -/
 theorem ofCircuit_toCircuit_denote {fuel : Nat} {t : Term} {c : Circ} {Γ : Ctx} {A : Ty}
     (hc : toCircuit fuel t = some c) {b : Bool} (ht : Repaired.WTyping b Γ t A)
     (hA : IsGround A) (hΓ : CtxGround Γ) (θ : Repaired.Env) (hθ : Repaired.Models θ Γ) :
@@ -951,8 +956,8 @@ theorem ofCircuit_toCircuit_denote {fuel : Nat} {t : Term} {c : Circ} {Γ : Ctx}
   rw [ofCircuit_denote hct hΓ hA θ hθ]
   exact toCircuit_correct fuel t c Γ A hc b ht hA θ hθ
 
-/-- Round trip from circuits to terms and back preserves the circuit semantics,
-given enough fuel. -/
+/-- If `CTyping Γ c A` and the fuel is strictly greater than the depth of `c`, then `toCircuit fuel
+(ofCircuit c)` succeeds and yields a circuit with the same semantics as `c` in every environment. -/
 theorem toCircuit_ofCircuit_run {c : Circ} {Γ : Ctx} {A : Ty} (ht : CTyping Γ c A)
     {fuel : Nat} (hf : c.depth < fuel) :
     ∃ c', toCircuit fuel (ofCircuit c) = some c' ∧ ∀ θ, Circ.run θ c' = Circ.run θ c :=
@@ -1003,7 +1008,8 @@ lemma circToTerm_respects {c d : CCirc} (h : c ≈ d) : circToTerm c ≈ circToT
   have h2 := ofCircuit_denote d.typed CtxGround.empty d.ground θ (models_empty θ)
   exact h1.trans ((h θ).trans h2.symm)
 
-/-- The two translations are mutually inverse up to semantic equality. -/
+/-- On closed ground terms that translate to a circuit and closed well-formed ground circuits, the two
+translations are mutually inverse up to semantic equality. -/
 noncomputable def circuit_term_equiv_ground : Quotient (inferInstance : Setoid CTerm) ≃
     Quotient (inferInstance : Setoid CCirc) where
   toFun := Quotient.map termToCirc (fun _ _ h => termToCirc_respects h)
@@ -1031,7 +1037,10 @@ noncomputable def circuit_term_equiv_ground : Quotient (inferInstance : Setoid C
       show Circ.run θ (termToCirc (circToTerm c)).circ = Circ.run θ c.circ
       rw [hchosen, ← hc'run, hrun]
 
-/-! ## The physical fragment -/
+/-! ## The physical fragment
+
+Membership depends on the denoted value in every environment, not on the signs
+of coefficients in the syntax. -/
 
 noncomputable def ptermToCirc (t : PTerm) : PCirc :=
   ⟨termToCirc t.base, fun θ => by
@@ -1086,18 +1095,22 @@ noncomputable def circuit_term_equiv : Quotient (inferInstance : Setoid PTerm) �
 
 /-! ## Why the correspondence is only almost an isomorphism on raw syntax
 
-Two features of the raw syntax keep `toCircuit` and `ofCircuit` from being
-inverse on the nose.
+The translations from terms to circuits and back are not inverse on raw syntax,
+and not every well-typed ground term belongs to the physical fragment.
 
 * The translation is many-to-one. Host-side computation, such as beta
   reduction, disappears, and a lambda abstraction has no circuit at all.
-* Negative weights. A closed well-typed term may carry a negative
-  coefficient and denote a matrix that is not positive semidefinite. Such a
-  term lies outside the physical fragment, and no circuit of the physical
-  fragment has the same semantics. -/
+* Nonpositive denotations. Membership of a closed ground term that translates
+  to a circuit in the physical fragment depends on its denoted value: that
+  value must be physical in every environment. A negative coefficient in the
+  syntax does not by itself exclude a term; for a density-matrix constant `ρ`,
+  `2ρ + (-1)ρ` denotes `ρ`. The term `2 |0⟩⟨0| + (-1) |1⟩⟨1|` is excluded because
+  its denotation `diag(2, -1)` has the negative eigenvalue `-1`, and no circuit
+  of the physical fragment has the same semantics. -/
 
-/-- The term `2 |0⟩⟨0| + (-1) |1⟩⟨1|` is closed, well typed and translates to a
-circuit, but its denotation is not positive semidefinite. -/
+/-- The term `2 |0⟩⟨0| + (-1) |1⟩⟨1|` is closed, well typed and translates to a circuit, but its
+denotation `diag(2, -1)` has the negative eigenvalue `-1`, so the term is not in the physical
+fragment. -/
 theorem negative_weight_term_not_physical :
     Repaired.WTyping false Ctx.empty subjectReductionCounterTerm (.dens 1) ∧
     (∃ c, toCircuit 10 subjectReductionCounterTerm = some c) ∧
@@ -1112,8 +1125,8 @@ theorem negative_weight_term_not_physical :
   rw [hd] at h
   exact not_posSemidef_subjectReductionCounterMatrix h
 
-/-- No circuit of the physical fragment has the semantics of
-`2 |0⟩⟨0| + (-1) |1⟩⟨1|`. -/
+/-- No circuit of the physical fragment has the semantics of `2 |0⟩⟨0| + (-1) |1⟩⟨1|`, whose denotation
+has the negative eigenvalue `-1`. -/
 theorem negative_weight_term_no_physical_circuit (c : PCirc) (θ : Repaired.Env) :
     Circ.run θ c.base.circ ≠ Repaired.denote θ subjectReductionCounterTerm := by
   intro h

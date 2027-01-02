@@ -5,30 +5,24 @@ project:
   name: "Formalization of lambda calculus with quantum let in Lean 4"
   description: >-
     A Lean 4 and Mathlib v4.37.1 formalization of Alejandro Diaz-Caro and
-    Tomas Miguez, "A quantum let within the lambda calculus" (arXiv:2608.29380),
-    which extends lambda_rho^circ (Diaz-Caro, APLAS 2017, arXiv:1705.00097)
-    with a quantum let based on the combined Pauli and spectral decomposition.
-    The repository formalizes the syntax with de Bruijn indices and explicitly
-    typed abstractions, the affine type system, call-by-value reduction,
-    Proposition 3.1 (reconstruction of an n-qubit Hermitian matrix, and
-    coefficients summing to one for a density matrix), Progress (Theorem 5.2),
-    Strong Normalisation (Theorem 5.3), and discard of the first qubit as a
-    partial trace (Proposition 5.1 and Examples 5.1 and 5.2). Under the
-    definitions as written, the formalization records machine-checked
-    counterexamples to Subject Reduction (Theorem 5.1), Soundness
-    (Theorem 5.4), and Adequacy (Theorem 5.5), and proves refinements:
-    Subject Reduction for density-preserving collapses and under the
-    unit-trace Hermitian invariant WTyping, Soundness for a componentwise
-    measurement semantics, and Adequacy for ObsEqHerm with HoleFresh
-    contexts. Section 6 typing claims for teleportation and the bit-flip
-    code are proved. On input |0><0|, the printed teleportation branch order
-    and the standard branch order give different results. Beyond the paper,
-    an abstract dynamic-circuit operational semantics from the repository
-    blueprint is formalized, with translations in both directions and an
-    equivalence on a semantically defined physical fragment, up to equal
-    denotation. The 28 theorems listed in comparator.json are compared
-    between Challenge.lean and Solution.lean. The definitions used in those
-    statements are shared through LambdaRhoCirc/StatementDefs.lean.
+    Tomas Miguez, "A quantum let within the lambda calculus"
+    (arXiv:2608.29380), which extends the density-matrix lambda calculus
+    (Diaz-Caro, APLAS 2017, arXiv:1705.00097) with a quantum let based on the
+    combined Pauli and spectral decomposition. It proves reconstruction of
+    Hermitian n-qubit matrices, Progress, Strong Normalisation, and that
+    discarding the first qubit is a partial trace. The formalized reduction
+    substitutes any argument in a beta step, including a reducible non-value,
+    and either side of an application may reduce. The formalization gives
+    counterexamples to Subject Reduction, Soundness, and Adequacy under the
+    definitions as written, and proves a refinement of each. It also types the
+    teleportation and bit-flip examples and shows that the printed and
+    standard orders of teleportation corrections differ on a particular input.
+    Beyond the paper, a circuit operational semantics agrees with the
+    denotational semantics under stated typing conditions, with an equivalence
+    on a physical fragment whose membership depends on the denoted value. The
+    Challenge imports only Mathlib and contains its own copies of the
+    definitions used by the 28 compared theorems. Readers should audit the
+    definitions in the pinned Challenge.
   authors:
     - "Lars Warren Ericson"
   license: "Apache-2.0"
@@ -63,14 +57,37 @@ sources:
 status:
   scope: >-
     Syntax, typing, reduction, Proposition 3.1, Progress, Strong
-    Normalisation, and first-qubit discard, together with counterexamples
-    and refinements for Subject Reduction, Soundness, and Adequacy, Section 6
+    Normalisation, and first-qubit discard, together with counterexamples and
+    refinements for Subject Reduction, Soundness, and Adequacy, Section 6
     typing and the teleportation evaluation on |0><0|, and the blueprint
-    circuit operational semantics. Comparator checks the 28 theorems named in
-    comparator.json. Challenge.lean imports the shared definitions module
-    LambdaRhoCirc.StatementDefs and states those theorems with sorry.
-    Solution.lean imports the library. The library has no sorry and no custom
-    axioms.
+    circuit operational semantics. Progress and Strong Normalisation concern
+    Step. Its unrestricted beta rule substitutes any argument, including a
+    reducible non-value, and its congruence rules allow reduction on either
+    side of an application. In the refined semantics used for
+    Repaired.soundness, meas stores its input matrix with weight one. The
+    branching construct letcase computes Born weights and post-measurement
+    states separately for each stored matrix before combining the branch
+    results. The circuit operational semantics is an addition beyond the paper
+    and agrees with the denotational semantics under the following conditions.
+    Forward preservation assumes that translating a term succeeds and that the
+    term is typed by WTyping with a ground result type, in an environment
+    matching its context. Reverse preservation assumes a well-typed circuit
+    (CTyping), a ground context, a ground result type, and an environment
+    matching the context. The term-to-circuit-to-term round trip has the
+    conditions of forward preservation and additionally requires a ground
+    context. For a well-typed circuit, the circuit-to-term-to-circuit round
+    trip guarantees that the forward translation succeeds when the fuel
+    exceeds the circuit depth, producing a circuit with the same semantics in
+    every environment. A term belongs to the physical fragment according to
+    its denoted value. The compared counterexample 2 |0><0| + (-1) |1><1| is
+    excluded because its denotation has a negative eigenvalue. Comparator
+    checks the 28 theorems named in comparator.json.
+    LambdaRhoCircComparator/Challenge.lean imports only Mathlib, contains its
+    own copies of the definitions, and states those theorems with sorry.
+    Readers should audit the definitions in the pinned
+    LambdaRhoCircComparator/Challenge.lean.
+    LambdaRhoCircComparator/Solution.lean imports the library. The library has
+    no sorry and no custom axioms.
   sorry_count: 0
   sorry_in_definitions: 0
   axioms: ["propext", "Classical.choice", "Quot.sound"]
@@ -284,7 +301,7 @@ limitations:
   - "The teleportation comparison is evaluated on |0><0| only. Correctness for arbitrary inputs, and semantic correctness of the bit-flip code, are not proved."
   - "Enc3, Synd5, and Dec3 are explicit permutation unitaries assumed as circuits."
   - "The circuit semantics is an abstract dynamic-circuit language. It produces no Qiskit or OpenQASM output, and split keeps the Pauli decomposition as a primitive."
-  - "The forward translation toCircuit is fuel-limited, and its totality is not proved. The physical fragment is defined semantically."
+  - "The forward translation toCircuit is fuel-limited, and its totality is not proved. Membership in the physical fragment depends on the denoted value, not on the signs of coefficients in the term."
   - "circuit_term_equiv and circuit_term_equiv_ground are definitions, not theorems, and are not listed in comparator.json."
   - >-
     The repository is licensed under Apache-2.0, copyright 2026 Lars Warren

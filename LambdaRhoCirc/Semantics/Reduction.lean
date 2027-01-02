@@ -7,6 +7,10 @@ public import LambdaRhoCirc.Semantics.Values
 /-!
 # Reduction
 
+The unrestricted beta rule substitutes any argument, including a reducible
+non-value. The congruence rules allow either side of an application to reduce.
+Progress and Strong Normalisation are proved for this relation `Step`.
+
 The rewrite system is Table 2 of arXiv:2608.29380 together with the `let`
 rules of Table 4. Measurement does not reduce by itself: `π^m ρ^n` is a
 value, and the Born-rule split happens only under `letcase^∘`.
@@ -46,7 +50,8 @@ namespace LambdaRhoCirc
 
 /-- One-step reduction `t → r` of the extended calculus. -/
 inductive Step : Term → Term → Prop where
-  /-- Beta rule of Table 2: `(λ^{A ⊸ B}.t) r → t[r/x]`. -/
+  /-- Beta rule of Table 2: `(λ^{A ⊸ B}.t) r → t[r/x]`, for any argument `r`,
+whether or not `r` is a value. -/
   | beta (A B : Ty) (t r : Term) :
       Step (.app (.lam A B t) r) (Term.subst (Term.subst0 r) t)
   /-- Unitary rule of Table 2: `U^m ρ^n → ρ'^n` with `ρ' = Ū ρ Ū†`. -/
