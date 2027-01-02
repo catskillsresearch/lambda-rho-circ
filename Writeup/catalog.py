@@ -40,22 +40,21 @@ MODULES = [
         "file": "LambdaRhoCirc/StatementDefs.lean",
         "title": "Shared Statement Definitions of the Library",
         "body": (
-            r"This module collects the headline definitions used across the later chapters of the library "
-            r"(the Palomar challenge in \texttt{LambdaRhoCircComparator/Challenge.lean} is self-contained, "
-            r"importing only Mathlib, with all statement definitions copied faithfully and compared against "
-            r"\texttt{LambdaRhoCircComparator/Solution.lean} by \texttt{lake comparator}). Names and namespaces are unchanged. "
-            r"The module contains the index equivalence \texttt{succIndexEquiv} and the reconstruction maps "
-            r"\texttt{combinedMatrix} and \texttt{reconstructed} of Proposition~3.1; the first-qubit partial trace "
-            r"\texttt{partialTrace1} and the Bell state \texttt{bell00}; the freeness predicate \texttt{Free} and "
-            r"strong normalisation \texttt{SNStep}; the one-hole contexts \texttt{Ctx'} with \texttt{Ctx'.plug} and "
-            r"\texttt{Ctx'.fillVar}, and observational equivalence \texttt{ObsEq}; the environment predicate "
-            r"\texttt{Models}; and the refined notions \texttt{IsUnitHerm}, \texttt{WTyping}, \texttt{HoleFresh}, "
-            r"and \texttt{ObsEqHerm}. It also contains the counterexample term "
-            r"$2\,|0\rangle\langle 0| + (-1)\,|1\rangle\langle 1|$, the Section~6 gates and protocol terms, and the "
-            r"circuit language \texttt{Circ}, its semantics \texttt{Circ.run}, the translations \texttt{toCircuit} and "
-            r"\texttt{ofCircuit}, and the physical fragment \texttt{PTerm} and \texttt{PCirc}. No theorem of the "
-            r"formalization is proved here, apart from the elementary index identity \texttt{succPow} used by "
-            r"\texttt{succIndexEquiv}."
+            r"This module collects the headline definitions used across the later chapters of the library. The Palomar "
+            r"Challenge in \texttt{LambdaRhoCircComparator/Challenge.lean} imports only Mathlib and contains its own copies "
+            r"of the definitions, which \texttt{lake comparator} compares against "
+            r"\texttt{LambdaRhoCircComparator/Solution.lean}. Readers should audit the definitions in the pinned Challenge "
+            r"at the submitted commit. Names and namespaces are unchanged. The module contains the index equivalence "
+            r"\texttt{succIndexEquiv} and the reconstruction maps \texttt{combinedMatrix} and \texttt{reconstructed} of "
+            r"Proposition~3.1; the first-qubit partial trace \texttt{partialTrace1} and the Bell state \texttt{bell00}; the "
+            r"freeness predicate \texttt{Free} and strong normalisation \texttt{SNStep}; the one-hole contexts \texttt{Ctx'} "
+            r"with \texttt{Ctx'.plug} and \texttt{Ctx'.fillVar}, and observational equivalence \texttt{ObsEq}; the "
+            r"environment predicate \texttt{Models}; and the refined notions \texttt{IsUnitHerm}, \texttt{WTyping}, "
+            r"\texttt{HoleFresh}, and \texttt{ObsEqHerm}. It also contains the counterexample term $2\,|0\rangle\langle 0| + "
+            r"(-1)\,|1\rangle\langle 1|$, the Section~6 gates and protocol terms, and the circuit language \texttt{Circ}, "
+            r"its semantics \texttt{Circ.run}, the translations \texttt{toCircuit} and \texttt{ofCircuit}, and the physical "
+            r"fragment \texttt{PTerm} and \texttt{PCirc}. No theorem of the formalization is proved here, apart from the "
+            r"elementary index identity \texttt{succPow} used by \texttt{succIndexEquiv}."
         ),
     },
     {
@@ -252,18 +251,19 @@ MODULES = [
     {
         "chapter": 2,
         "file": "LambdaRhoCirc/Semantics/Reduction.lean",
-        "title": "Call-by-Value Reduction Rules",
+        "title": "Reduction Rules",
         "quote": "reduction",
         "body": (
-            r"The one-step reduction relation $\mathrm{Step}\,t\,r$ formalizes Tables~2 and~4: "
-            r"$\beta$-reduction, unitary and tensor evaluation on density constants, measurement elimination "
-            r"$\mathrm{letcaseMeas}$ via Born probabilities and post-measurement states, sum collapse on "
-            r"density constants ($\mathrm{sumDens}$), merging equal summands ($\mathrm{sumSame}$) and flattening "
-            r"nested sums ($\mathrm{sumMerge}$), linear distribution of sums across applications and "
-            r"$\mathsf{letcase}^\circ$ ($\mathrm{appSum}$, $\mathrm{letcaseSum}$), the quantum $\mathsf{let}$ "
-            r"decomposition rule $\mathrm{qletDens}$ using $\mathrm{combinedDecomposition}$, and congruence "
-            r"rules. Reflexive-transitive closure $\mathrm{Steps}$ and common-reduct joinability $\mathrm{Join}$ "
-            r"are defined atop $\mathrm{Step}$."
+            r"The one-step reduction relation $\mathrm{Step}\,t\,r$ formalizes Tables~2 and~4: unrestricted "
+            r"$\beta$-reduction $(\lambda^{A \multimap B}.\,t)\,r \to t[r/x]$, which substitutes any argument $r$, including "
+            r"a reducible non-value, unitary and tensor evaluation on density constants, measurement elimination "
+            r"$\mathrm{letcaseMeas}$ via Born probabilities and post-measurement states, sum collapse on density constants "
+            r"($\mathrm{sumDens}$), merging equal summands ($\mathrm{sumSame}$) and flattening nested sums "
+            r"($\mathrm{sumMerge}$), linear distribution of sums across applications and $\mathsf{letcase}^\circ$ "
+            r"($\mathrm{appSum}$, $\mathrm{letcaseSum}$), the quantum $\mathsf{let}$ decomposition rule $\mathrm{qletDens}$ "
+            r"using $\mathrm{combinedDecomposition}$, and congruence rules. In particular, either side of an application may "
+            r"reduce. Progress and Strong Normalisation use this relation. Reflexive-transitive closure $\mathrm{Steps}$ and "
+            r"common-reduct joinability $\mathrm{Join}$ are defined atop $\mathrm{Step}$."
         ),
     },
     # Chapter 3: Metatheory of the Original Semantics
@@ -385,13 +385,15 @@ MODULES = [
         "title": "Componentwise Measurement Denotational Semantics",
         "quote": "repaired_denotational",
         "body": (
-            r"To make measurement elimination linear in signed combinations of measurements, the refined "
-            r"semantics (kept in Lean namespace $\mathrm{Repaired}$) interprets $\mathrm{meas}\,m\,n$ as "
-            r"finitely supported real-valued functions $\mathrm{Op}\,n \to_0 \mathbb{R}$ rather than collapsing "
-            r"a measurement sum into a single matrix. A single measurement $\mathrm{meas}\,m\,(\mathrm{dens}\,n\,\rho)$ "
-            r"maps to the point mass $1 \cdot \delta_\rho$; linear combinations add finitely supported functions "
-            r"pointwise; and $\mathrm{letcaseSem}$ sums the Born-weighted branch denotations over every matrix "
-            r"in the support. On $\mathrm{dens}\,n$ and $A \multimap B$, the semantic domains are unchanged."
+            r"To make measurement elimination linear in signed combinations of measurements, the refined semantics (kept in "
+            r"Lean namespace $\mathrm{Repaired}$) interprets $\mathrm{meas}\,m\,n$ as finitely supported real-valued "
+            r"functions $\mathrm{Op}\,n \to_0 \mathbb{R}$ rather than collapsing a measurement sum into a single matrix. A "
+            r"measurement $\mathrm{meas}\,m\,t$ stores the input matrix $\rho$ denoted by $t$ with weight one, as the point "
+            r"mass $1 \cdot \delta_\rho$; linear combinations add finitely supported functions pointwise. For each stored "
+            r"matrix separately, $\mathrm{letcase}$ computes the Born weights and post-measurement states and evaluates its "
+            r"branches on those states ($\mathrm{letcaseSem}$). It then combines the branch results, weighting each stored "
+            r"matrix's contribution by that matrix's coefficient. On $\mathrm{dens}\,n$ and $A \multimap B$, the semantic "
+            r"domains are unchanged."
         ),
     },
     {
@@ -411,13 +413,15 @@ MODULES = [
         "title": "Unconditional Soundness of the Refined Semantics",
         "quote": "soundness",
         "body": (
-            r"Under the componentwise measurement semantics, every reduction rule in Tables~2 and~4 preserves "
-            r"denotation unconditionally: $\mathrm{Repaired.soundness}$ proves that for every "
-            r"$\mathrm{Models}\,\theta\,\Gamma$, $\mathrm{Typing}\,\Gamma\,t\,A$, and $\mathrm{Step}\,t\,r$, "
-            r"one has $\mathrm{Repaired.denote}\,\theta\,t = \mathrm{Repaired.denote}\,\theta\,r$. "
-            r"Moreover, $\mathrm{Repaired.single\_measurement\_agrees}$ confirms that the refined semantics "
-            r"agrees with the original semantics on single (unmixed) measurements, and "
-            r"$\mathrm{Repaired.counterexample\_sound}$ verifies invariance on the original counterexample step."
+            r"In the refined semantics, $\mathrm{meas}$ stores its input matrix with weight one, and $\mathrm{letcase}$ "
+            r"computes Born weights and post-measurement states separately for each stored matrix before combining the "
+            r"branch results. Under this componentwise measurement semantics, every reduction rule in Tables~2 and~4 "
+            r"preserves denotation unconditionally: $\mathrm{Repaired.soundness}$ proves that for every "
+            r"$\mathrm{Models}\,\theta\,\Gamma$, $\mathrm{Typing}\,\Gamma\,t\,A$, and $\mathrm{Step}\,t\,r$, one has "
+            r"$\mathrm{Repaired.denote}\,\theta\,t = \mathrm{Repaired.denote}\,\theta\,r$. Moreover, "
+            r"$\mathrm{Repaired.single\_measurement\_agrees}$ confirms that the refined semantics agrees with the original "
+            r"semantics on single (unmixed) measurements, and $\mathrm{Repaired.counterexample\_sound}$ verifies invariance "
+            r"on the original counterexample step."
         ),
     },
     {
@@ -536,18 +540,19 @@ MODULES = [
         "title": "Dynamic Circuit Language and Term-to-Circuit Translation",
         "quote": "blueprint_circuit",
         "body": (
-            r"This chapter formalizes a hardware operational semantics derived from the repository blueprint "
-            r"(an addition not present in the source paper). An abstract dynamic-circuit language $\mathrm{Circ}$ "
-            r"comprises circuit variables, state preparations $\mathrm{prep}$, unitary gates $\mathrm{gate}$, "
-            r"tensor composition $\mathrm{tensor}$, weighted mixtures $\mathrm{mix}$, "
-            r"dynamic classical branching $\mathrm{measureCase}$, measurement tags $\mathrm{measureTag}$, and a primitive Pauli-decomposition split "
-            r"$\mathrm{split}$. Its operational semantics $\mathrm{Circ.run}$ evaluates circuits directly into "
-            r"$\mathrm{Repaired.Val}$. A fuelled translator $\mathrm{toCircuit}$ normalizes host-side $\beta$-redexes "
-            r"via $\mathrm{hostStep}$ and translates ground constructs structurally; $\mathrm{circuit\_semantics\_agrees}$ "
-            r"proves that whenever $\mathrm{toCircuit}\,\mathit{fuel}\,t = \mathrm{some}\,c$ for a well-typed "
-            r"ground term $t$, $\mathrm{Circ.run}\,\theta\,c = \mathrm{Repaired.denote}\,\theta\,t$. "
-            r"Totality of $\mathrm{toCircuitClosed}$ at the default fuel $\mathrm{toCircuitFuel}$ is not proved, "
-            r"and no Qiskit or OpenQASM code generation is included."
+            r"This chapter formalizes a circuit operational semantics that agrees with the refined denotational semantics, "
+            r"derived from the repository blueprint (an addition not present in the source paper). An abstract "
+            r"dynamic-circuit language $\mathrm{Circ}$ comprises circuit variables, state preparations $\mathrm{prep}$, "
+            r"unitary gates $\mathrm{gate}$, tensor composition $\mathrm{tensor}$, weighted mixtures $\mathrm{mix}$, dynamic "
+            r"classical branching $\mathrm{measureCase}$, measurement tags $\mathrm{measureTag}$, and a primitive "
+            r"Pauli-decomposition split $\mathrm{split}$. Its operational semantics $\mathrm{Circ.run}$ evaluates circuits "
+            r"directly into $\mathrm{Repaired.Val}$. A fuelled translator $\mathrm{toCircuit}$ normalizes host-side "
+            r"$\beta$-redexes via $\mathrm{hostStep}$ and translates ground constructs structurally; "
+            r"$\mathrm{circuit\_semantics\_agrees}$ proves that whenever $\mathrm{toCircuit}\,\mathit{fuel}\,t = "
+            r"\mathrm{some}\,c$ and $\mathrm{Repaired.WTyping}\,b\,\Gamma\,t\,A$ with $A$ ground, then for every environment "
+            r"$\theta$ matching $\Gamma$ ($\mathrm{Repaired.Models}\,\theta\,\Gamma$), $\mathrm{Circ.run}\,\theta\,c = "
+            r"\mathrm{Repaired.denote}\,\theta\,t$. Totality of $\mathrm{toCircuitClosed}$ at the default fuel "
+            r"$\mathrm{toCircuitFuel}$ is not proved, and no Qiskit or OpenQASM code generation is included."
         ),
     },
     {
@@ -556,19 +561,32 @@ MODULES = [
         "title": "Circuit-to-Term Translation and Physical-Fragment Equivalence",
         "quote": "blueprint_circuit",
         "body": (
-            r"The reverse translation $\mathrm{ofCircuit}$ embeds every well-formed circuit "
-            r"($\mathrm{CTyping}\,\Gamma\,c\,A$) back into a $\lambda_\rho^\circ$ term typed under "
-            r"$\mathrm{Repaired.WTyping}\,\mathrm{false}$ ($\mathrm{ofCircuit\_typed}$) with identical "
-            r"refined denotation ($\mathrm{ofCircuit\_denote}$). Both round trips preserve semantics "
-            r"($\mathrm{ofCircuit\_toCircuit\_denote}$, $\mathrm{toCircuit\_ofCircuit\_run}$), inducing an "
-            r"equivalence $\mathrm{circuit\_term\_equiv\_ground}$ between closed ground terms that translate "
-            r"and closed well-formed circuits modulo semantic equality. Restricting to the semantically defined "
-            r"physical fragment $\mathrm{PhysicalVal}$ (positive-semidefinite matrices and nonnegative combinations "
-            r"thereof) yields the headline equivalence $\mathrm{circuit\_term\_equiv}$. Explicit witnesses show "
-            r"why the correspondence on raw syntax is only almost an isomorphism: $\beta$-redexes collapse to "
-            r"the same circuit ($\mathrm{beta\_redex\_same\_circuit}$), and the negative-weight term "
-            r"$2|0\rangle\langle 0| + (-1)|1\rangle\langle 1|$ translates to a circuit but lies outside "
-            r"$\mathrm{PhysicalVal}$ and matches no physical circuit ($\mathrm{negative\_weight\_term\_not\_physical}$, "
+            r"The reverse translation $\mathrm{ofCircuit}$ embeds every well-typed circuit "
+            r"($\mathrm{CTyping}\,\Gamma\,c\,A$) into a $\lambda_\rho^\circ$ term typed under "
+            r"$\mathrm{Repaired.WTyping}\,\mathrm{false}\,\Gamma$ at type $A$ ($\mathrm{ofCircuit\_typed}$). The following "
+            r"results relate the circuit operational semantics to the refined denotational semantics. \begin{itemize} \item "
+            r"Reverse preservation ($\mathrm{ofCircuit\_denote}$): if $\mathrm{CTyping}\,\Gamma\,c\,A$ and both $\Gamma$ and "
+            r"$A$ are ground, then the refined denotation of $\mathrm{ofCircuit}\,c$ equals the circuit semantics of $c$ in "
+            r"every environment matching $\Gamma$. \item Term to circuit to term ($\mathrm{ofCircuit\_toCircuit\_denote}$): "
+            r"if $\mathrm{toCircuit}\,\mathit{fuel}\,t = \mathrm{some}\,c$ and $\mathrm{Repaired.WTyping}\,b\,\Gamma\,t\,A$, "
+            r"and both $A$ and $\Gamma$ are ground, then the refined denotations of $\mathrm{ofCircuit}\,c$ and $t$ agree in "
+            r"every environment matching $\Gamma$. \item Circuit to term to circuit ($\mathrm{toCircuit\_ofCircuit\_run}$): "
+            r"if $\mathrm{CTyping}\,\Gamma\,c\,A$ and the fuel is strictly greater than the depth of $c$, then translating "
+            r"$\mathrm{ofCircuit}\,c$ back succeeds and yields a circuit with the same semantics as $c$ in every "
+            r"environment. \end{itemize} Circuit typing permits mixtures of function-valued variables. The circuit evaluator "
+            r"keeps the first function in such a mixture, whereas the term denotation takes a pointwise weighted sum, so the "
+            r"ground restrictions are needed for reverse preservation.  These results induce an equivalence "
+            r"$\mathrm{circuit\_term\_equiv\_ground}$ between closed ground terms that translate and closed well-formed "
+            r"ground circuits modulo semantic equality. A closed ground term that translates belongs to the physical "
+            r"fragment when its denoted value is physical in every environment. Thus membership depends on the denoted "
+            r"value, $\mathrm{PhysicalVal}$: a positive-semidefinite matrix, or a measurement combination with nonnegative "
+            r"coefficients on positive-semidefinite matrices. A negative coefficient in the syntax does not itself exclude a "
+            r"term: for a density-matrix constant $\rho$, $2\rho + (-1)\rho$ denotes the positive-semidefinite matrix "
+            r"$\rho$.  Explicit witnesses show why the correspondence on raw syntax is only almost an isomorphism: "
+            r"$\beta$-redexes collapse to the same circuit ($\mathrm{beta\_redex\_same\_circuit}$). The term "
+            r"$2|0\rangle\langle 0| + (-1)|1\rangle\langle 1|$ translates to a circuit but is excluded from the physical "
+            r"fragment because its denotation $\mathrm{diag}(2,-1)$ has the negative eigenvalue $-1$, and it matches no "
+            r"physical circuit ($\mathrm{negative\_weight\_term\_not\_physical}$, "
             r"$\mathrm{negative\_weight\_term\_no\_physical\_circuit}$)."
         ),
     },

@@ -397,6 +397,8 @@ def build_tex() -> None:
 
     for c in CHAPTERS:
         parts.append(f"\\section{{{c['title']}}}")
+        if c["id"] == 6:
+            parts.append(r"\label{sec:circuit-operational-semantics}")
         mods = [m for m in MODULES if m["chapter"] == c["id"]]
         if len(mods) >= 2:
             parts.append(

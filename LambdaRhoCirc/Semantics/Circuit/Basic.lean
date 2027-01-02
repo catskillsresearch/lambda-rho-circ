@@ -8,12 +8,12 @@ public import LambdaRhoCirc.Examples.Terms
 /-!
 # Circuit operational semantics (README row 24)
 
-The paper arXiv:2608.29380 does not mention Qiskit or OpenQASM. The circuit
-target comes from the blueprint (`lambda-rho-circ-blueprint-mpe.md`,
-"Compiling to Qiskit"): closed ground-type programs translate to dynamic
-circuits with state preparation, unitary gates, mid-circuit measurement and
-classical branching, and the semantics of the translated circuit agrees with
-the denotation of the term.
+This circuit operational semantics agrees with the refined denotational
+semantics under the conditions stated in `circuit_semantics_agrees`. The paper
+arXiv:2608.29380 does not mention Qiskit or OpenQASM. The circuit language comes
+from the blueprint (`lambda-rho-circ-blueprint-mpe.md`,
+"Compiling to Qiskit"): terms translate to dynamic circuits with state
+preparation, unitary gates, mid-circuit measurement and classical branching.
 
 This module gives the forward translation `toCircuit` and its correctness
 theorem `circuit_semantics_agrees`. Both are additions beyond the paper.
@@ -883,8 +883,9 @@ theorem correct_bundle : ∀ fuel, CorrectC fuel ∧ CorrectS fuel ∧ CorrectB 
             · simp at h
 
 theorem toCircuit_correct (fuel : Nat) : CorrectC fuel := (correct_bundle fuel).1
-/-- The circuit operational semantics agrees with the repaired denotational
-semantics on every closed ground term that translates to a circuit. -/
+/-- If `toCircuit fuel t = some c` and `Repaired.WTyping b Γ t A` with `A` ground,
+then in every environment matching `Γ` the circuit operational semantics of `c`
+agrees with the repaired denotational semantics of `t`. -/
 theorem circuit_semantics_agrees (fuel : Nat) : CorrectC fuel := toCircuit_correct fuel
 
 theorem toCircuitSum_correct (fuel : Nat) : CorrectS fuel := (correct_bundle fuel).2.1

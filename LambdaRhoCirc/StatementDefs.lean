@@ -9,13 +9,14 @@ public import LambdaRhoCirc.Semantics.Repaired.Denotational
 public import LambdaRhoCirc.Semantics.SubstitutionLemma
 
 /-!
-# Definitions shared by the Palomar Challenge and the library
+# Statement definitions used by the library
 
-The definitions that occur in the Palomar challenge statements live here,
-with their names and namespaces unchanged. The library modules that used to
-declare them import this module, and so does Challenge.lean. Challenge and
-Solution therefore refer to the same constants, including the auxiliary
-proofs and matcher declarations that Lean generates for a definition.
+The definitions that occur in the Palomar challenge statements live here for
+the library. The library modules that used to declare them import this module.
+The Palomar Challenge, `LambdaRhoCircComparator/Challenge.lean`, imports only
+Mathlib and contains its own copies of these definitions. Readers should audit
+the definitions in the pinned Challenge. The comparator checks that those
+copies agree with the definitions used by the Solution.
 -/
 
 @[expose] public section

@@ -20,5 +20,5 @@ Human lead: Lars Warren Ericson (Catskills Research Company).
 ## grok-bot
 
 - **Toolchain:** `leanprover/lean4:v4.37.1`, Mathlib `v4.37.1`.
-- **Verification:** `lake build` and `lake build Challenge Solution` pass with 0 errors and 0 warnings; all library modules in `LambdaRhoCirc/` have 0 `sorry` and 0 custom `axiom`; all headline theorems depend only on `propext`, `Classical.choice`, and `Quot.sound`.
+- **Verification:** `lake build` and `lake build LambdaRhoCircComparator.Challenge LambdaRhoCircComparator.Solution` pass with 0 errors and 0 warnings; all library modules in `LambdaRhoCirc/` have 0 `sorry` and 0 custom `axiom`; all headline theorems depend only on `propext`, `Classical.choice`, and `Quot.sound`.
 - **Provenance:** Based on Díaz-Caro & Miguez (2026) (`arXiv:2608.29380`), Díaz-Caro (2017) (`arXiv:1705.00097`), and the repository blueprint `lambda-rho-circ-blueprint-mpe.md`. None of the authors of the source papers was contacted during this formalization.

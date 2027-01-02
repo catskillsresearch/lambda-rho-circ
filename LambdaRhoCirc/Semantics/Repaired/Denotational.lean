@@ -14,9 +14,7 @@ while a projector sandwich is nonzero, and `letcaseSum` does not preserve
 that denotation.
 
 The repaired interpretation of `(m, n)` is the free real vector space on
-`n`-qubit matrices, `Op n →₀ ℝ`. A measurement `π^m t` denotes the single
-component of weight `1` keyed by the matrix of `t`. `letcase^∘` applies the
-Section 4 clause to each component and takes the weighted sum. Every other
+`n`-qubit matrices, `Op n →₀ ℝ`. A measurement `π^m t` (`meas`) stores the input matrix denoted by `t` with weight one. `letcase^∘` computes Born weights and post-measurement states separately for each stored matrix and evaluates the branches on those states. It then combines the branch results, weighted by the coefficients of the stored matrices. Every other
 clause is the clause of Section 4. Addition and scaling are the
 `Module ℝ` operations of each domain.
 -/
@@ -216,7 +214,8 @@ noncomputable def clause (θ : Env) (m n : Nat) (A : Ty) (ρ : Op n)
     (branches : List Term) : Sem A :=
   semSum A (letcaseBranchVals θ m n A ρ 0 branches)
 
-/-- Apply the clause to every component of a measurement combination. -/
+/-- Apply the clause separately to every stored matrix of a measurement combination,
+then combine the results with the coefficients of the stored matrices. -/
 noncomputable def letcaseSem (θ : Env) (m n : Nat) (A : Ty) (μ : Op n →₀ ℝ)
     (branches : List Term) : Sem A :=
   μ.sum fun ρ w => w • clause θ m n A ρ branches

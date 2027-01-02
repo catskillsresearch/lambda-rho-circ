@@ -9,7 +9,10 @@ public import LambdaRhoCirc.Semantics.SubjectReduction
 /-!
 # Soundness of the repaired semantics
 
-Theorem 5.4 for the repaired interpretation. Every reduction rule,
+Theorem 5.4 for the repaired interpretation. In this interpretation, `meas`
+stores its input matrix with weight one, and `letcase` computes Born weights and
+post-measurement states separately for each stored matrix before combining the
+branch results. Every reduction rule,
 including `letcaseSum`, preserves the denotation of a well-typed term.
 -/
 
